@@ -22,3 +22,8 @@ export function createHttpUrlSchema(messages: HttpUrlSchemaMessages = {}) {
 }
 
 export const httpUrlSchema = createHttpUrlSchema();
+
+/** 사이트 안 경로나 이미 절대인 주소를 절대 주소로 바꾼다. 구조화 데이터(JSON-LD)의 url·image가 쓴다(행사·가볼만한 곳 seo.ts에 같은 함수가 따로 있었음, 2026-11-29). */
+export function absoluteUrl(value: string, siteUrl: string) {
+  return new URL(value, siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`).toString();
+}

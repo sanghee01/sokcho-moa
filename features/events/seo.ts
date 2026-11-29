@@ -6,7 +6,7 @@ import { eventTopicPath } from "@/features/events/model/topics";
 import { resolveEventAddress } from "@/features/events/model/venue";
 import { SITE_NAME } from "@/lib/seo/site-identity";
 import { formatSeoulIsoDate, formatSeoulIsoDateTime, toSeoulWallClock } from "@/lib/seoul-time";
-import { isHttpUrl } from "@/lib/url";
+import { absoluteUrl, isHttpUrl } from "@/lib/url";
 
 type EventStructuredData = Record<string, unknown>;
 
@@ -237,10 +237,6 @@ function topicParticle(word: string) {
   if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 === 0 ? "는" : "은";
   if (/\d/.test(last)) return DIGITS_WITH_FINAL_CONSONANT.includes(last) ? "은" : "는";
   return "은(는)";
-}
-
-function absoluteUrl(value: string, siteUrl: string) {
-  return new URL(value, siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`).toString();
 }
 
 function cleanUrl(value: string | null | undefined, allowRootRelative = false) {

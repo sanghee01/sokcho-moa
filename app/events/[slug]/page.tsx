@@ -31,7 +31,7 @@ import {
 import { getPublicEnv } from "@/lib/env";
 import { PUBLIC_PAGE_CACHE_LIFE } from "@/lib/public-cache-life";
 import { withEmptyStaticParam } from "@/lib/static-params";
-import { INDEXABLE_ROBOTS, SITE_NAME, SITE_OPEN_GRAPH_IMAGE_PATH } from "@/lib/seo/site-identity";
+import { INDEXABLE_ROBOTS, SITE_NAME, SITE_OPEN_GRAPH_IMAGES } from "@/lib/seo/site-identity";
 
 // 미리 만든 정적 결과로만 응답해야 하는 페이지다. 누가 요청 값(searchParams·cookies)이나 캐시하지 않은 조회를 더하면 빌드가 멈춘다.
 // 루트 layout의 instant = false가 사이트 전체의 미리 만들기 검사를 끄므로, 검색 유입을 받는 정적 페이지는 여기서 따로 지킨다(2026-11-24 리뷰).
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: PageProps<"/events/[slug]">):
   // 공유 미리보기 그림이 비었다(운영 HTML에서 확인, 2026-11-15 사용자 결정).
   const images = imageUrl
     ? [{ url: imageUrl, alt: `${event.title} 행사 대표 이미지` }]
-    : [{ url: SITE_OPEN_GRAPH_IMAGE_PATH, width: 1200, height: 630, alt: `${SITE_NAME} 로고` }];
+    : SITE_OPEN_GRAPH_IMAGES;
   return {
     title: `${event.title} 일정·장소·신청 안내`,
     description,

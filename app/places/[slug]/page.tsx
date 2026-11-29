@@ -41,7 +41,7 @@ import {
 import { getPublicEnv } from "@/lib/env";
 import { PUBLIC_PAGE_CACHE_LIFE } from "@/lib/public-cache-life";
 import { withEmptyStaticParam } from "@/lib/static-params";
-import { INDEXABLE_ROBOTS, SITE_NAME, SITE_OPEN_GRAPH_IMAGE_PATH } from "@/lib/seo/site-identity";
+import { INDEXABLE_ROBOTS, SITE_NAME, SITE_OPEN_GRAPH_IMAGES } from "@/lib/seo/site-identity";
 
 // 미리 만든 정적 결과로만 응답해야 하는 페이지다. 누가 요청 값(searchParams·cookies)이나 캐시하지 않은 조회를 더하면 빌드가 멈춘다.
 // 루트 layout의 instant = false가 사이트 전체의 미리 만들기 검사를 끄므로, 검색 유입을 받는 정적 페이지는 여기서 따로 지킨다(2026-11-24 리뷰).
@@ -67,7 +67,7 @@ export async function generateMetadata({ params }: PageProps<"/places/[slug]">):
   // 사진이 없으면 사이트 기본 공유 이미지를 쓴다(행사 상세와 같은 이유: openGraph를 새로 정하면 루트의 기본 이미지를 물려받지 못한다).
   const images = photo !== null
     ? [{ url: photo.url, alt: photo.alt }]
-    : [{ url: SITE_OPEN_GRAPH_IMAGE_PATH, width: 1200, height: 630, alt: `${SITE_NAME} 로고` }];
+    : SITE_OPEN_GRAPH_IMAGES;
   return {
     title,
     description,

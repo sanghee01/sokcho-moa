@@ -9,6 +9,7 @@ import {
   INDEXABLE_ROBOTS,
   SITE_NAME,
   SITE_OPEN_GRAPH_IMAGE_PATH,
+  SITE_OPEN_GRAPH_IMAGES,
 } from "@/lib/seo/site-identity";
 
 // 예전에는 dynamicParams = false로 목록에 없는 주제를 막았지만 cacheComponents에서는 쓸 수 없다(2026-11-24).
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: PageProps<"/topics/[topic]">)
       siteName: SITE_NAME,
       title: topic.title,
       description: topic.description,
-      images: [{ url: SITE_OPEN_GRAPH_IMAGE_PATH, width: 1200, height: 630, alt: `${SITE_NAME} 로고` }],
+      images: SITE_OPEN_GRAPH_IMAGES,
     },
     twitter: {
       card: "summary_large_image",

@@ -9,12 +9,9 @@ import type { ActivityPlace } from "@/features/places/model/place";
 import { selectPlacePhoto } from "@/features/places/model/place-photo";
 import { choiceOfRegion, DEFAULT_LIST_REGION, filterPlacesByRegion, getPlaceRegion, placeRegionHref, placeRegionLabels } from "@/features/places/model/region";
 import { SITE_NAME } from "@/lib/seo/site-identity";
+import { absoluteUrl } from "@/lib/url";
 
 export const ACTIVITY_LIST_TITLE = "속초 가볼만한 곳";
-
-function absoluteUrl(path: string, siteUrl: string) {
-  return new URL(path, siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`).toString();
-}
 
 /**
  * 목록 페이지의 검색 결과 설명. 화면에는 쓰지 않는 문장이라 여기에만 둔다(.ai/DESIGN.md Do's and Don'ts).

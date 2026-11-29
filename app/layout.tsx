@@ -23,6 +23,7 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_OPEN_GRAPH_IMAGE_PATH,
+  SITE_OPEN_GRAPH_IMAGES,
 } from "@/lib/seo/site-identity";
 import { getSeoulDateParts } from "@/lib/seoul-time";
 // 그림은 예전 로고에서 그라데이션·구름·갈매기를 빼고 산·바다를 한 색씩으로, 글자는 G마켓 산스 Bold 남색으로 바꿨다.
@@ -58,7 +59,7 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: HOME_TITLE,
     description: SITE_DESCRIPTION,
-    images: [{ url: SITE_OPEN_GRAPH_IMAGE_PATH, width: 1200, height: 630, alt: `${SITE_NAME} 로고` }],
+    images: SITE_OPEN_GRAPH_IMAGES,
   },
   twitter: {
     card: "summary_large_image",

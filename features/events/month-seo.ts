@@ -12,6 +12,7 @@ import {
   NOINDEX_FOLLOW_ROBOTS,
   SITE_NAME,
   SITE_OPEN_GRAPH_IMAGE_PATH,
+  SITE_OPEN_GRAPH_IMAGES,
 } from "@/lib/seo/site-identity";
 
 /**
@@ -48,7 +49,7 @@ export function buildEventMonthMetadata({ month, category, events, description: 
       siteName: SITE_NAME,
       title,
       description,
-      images: [{ url: SITE_OPEN_GRAPH_IMAGE_PATH, width: 1200, height: 630, alt: `${SITE_NAME} 로고` }],
+      images: SITE_OPEN_GRAPH_IMAGES,
     },
     twitter: {
       card: "summary_large_image",

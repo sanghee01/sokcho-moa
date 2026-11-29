@@ -9,6 +9,7 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_OPEN_GRAPH_IMAGE_PATH,
+  SITE_OPEN_GRAPH_IMAGES,
 } from "@/lib/seo/site-identity";
 
 export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
@@ -28,7 +29,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/">): Promis
         siteName: SITE_NAME,
         title: topic.title,
         description: topic.description,
-        images: [{ url: SITE_OPEN_GRAPH_IMAGE_PATH, width: 1200, height: 630, alt: `${SITE_NAME} 로고` }],
+        images: SITE_OPEN_GRAPH_IMAGES,
       },
       twitter: {
         card: "summary_large_image",
@@ -52,7 +53,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/">): Promis
       siteName: SITE_NAME,
       title: HOME_TITLE,
       description: SITE_DESCRIPTION,
-      images: [{ url: SITE_OPEN_GRAPH_IMAGE_PATH, width: 1200, height: 630, alt: `${SITE_NAME} 로고` }],
+      images: SITE_OPEN_GRAPH_IMAGES,
     },
     twitter: {
       card: "summary_large_image",
