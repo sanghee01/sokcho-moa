@@ -69,7 +69,7 @@
 ## 아키텍처
 
 <p align="center">
-  <img src="./docs/images/architecture.webp" alt="방문자·운영자 브라우저가 Vercel의 Next.js에 접속하고, Next.js가 Supabase의 Postgres(행사 데이터)·Storage(포스터 이미지)·Auth(관리자 로그인)를 조회·저장한다. Aside 에이전트는 수집한 행사를 검수 대기로 등록하고, 방문 기록은 Google Analytics로 간다. GitHub 저장소에서 GitHub Actions로 자동 검사하고 Vercel로 배포한다" width="100%" />
+  <img src="./docs/images/architecture.webp" alt="방문자·운영자 브라우저가 Vercel의 Next.js에 접속하고, Next.js가 Supabase의 Postgres(행사 데이터)·Storage(포스터 이미지)·Auth(관리자 로그인)를 조회·저장한다. Aside 에이전트는 수집한 행사를 검수 대기로 등록하고, 행사·장소 지도는 Naver Maps로 표시하며, 방문 기록은 Google Analytics로 간다. GitHub 저장소에서 GitHub Actions로 자동 검사하고 Vercel로 배포한다" width="100%" />
 </p>
 
 ### 기술 스택
