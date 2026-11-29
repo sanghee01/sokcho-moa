@@ -139,13 +139,13 @@ test.describe("가볼만한 곳", () => {
   });
 
   // 버튼은 행사 상세와 같은 하단 행동 바(BottomActionBar)에 있고, 길찾기는 행사처럼 주소 아래 "네이버 지도" 링크다(2026-11-29 사용자 결정).
-  test("상세 첫 화면에 이름과 하단 바의 장소 안내·공유하기가 보이고, 주소 아래에 지도 링크와 확인일·제보 링크가 있다", async ({ page }) => {
+  test("상세 첫 화면에 이름과 하단 바의 공식 홈페이지·공유하기가 보이고, 주소 아래에 지도 링크와 확인일·제보 링크가 있다", async ({ page }) => {
     await page.goto(SAMPLE_PLACE.path);
     const main = page.getByRole("main");
     const actionBar = page.locator("[data-bottom-action-bar]");
 
     await expect(main.getByRole("heading", { level: 1, name: SAMPLE_PLACE.name })).toBeInViewport();
-    const official = actionBar.getByRole("link", { name: /장소 안내/ });
+    const official = actionBar.getByRole("link", { name: /공식 홈페이지/ });
     await expect(official).toBeInViewport();
     // 여기서 사지 않고 공식 사이트로 보낸다: 새 창으로 열리는 외부 주소여야 한다.
     await expect(official).toHaveAttribute("target", "_blank");
@@ -161,13 +161,13 @@ test.describe("가볼만한 곳", () => {
     await expect(main.getByRole("link", { name: "정보가 다른가요? 알려 주세요" })).toHaveAttribute("href", "/feedback");
   });
 
-  // 행사의 신청·예매 → 행사 안내 → 공유하기와 같은 순서다(2026-11-29).
-  test("예매처가 있는 장소의 하단 바는 예매하기 → 장소 안내 → 공유하기 순서다", async ({ page }) => {
+  // 행사의 신청·예매 → 행사 안내 → 공유하기와 같은 순서다(2026-11-29). 가볼만한 곳은 버튼이 3개면 모바일의 공유하기가 아이콘만 보이지만 이름은 남는다.
+  test("예매처가 있는 장소의 하단 바는 예매하기 → 공식 홈페이지 → 공유하기 순서다", async ({ page }) => {
     await page.goto("/places/alive-heart-sokcho");
     const actionBar = page.locator("[data-bottom-action-bar]");
     const items = [
       actionBar.getByRole("link", { name: /예매하기/ }),
-      actionBar.getByRole("link", { name: /장소 안내/ }),
+      actionBar.getByRole("link", { name: /공식 홈페이지/ }),
       actionBar.getByRole("button", { name: "공유하기" }),
     ];
     const boxes = await Promise.all(items.map(async (item) => (await item.boundingBox())!));
@@ -197,16 +197,16 @@ test.describe("가볼만한 곳", () => {
     await expect.poll(() => analyticsEventParams(page, "place_detail_viewed")).toHaveLength(3);
   });
 
-  // 공식 안내 주소가 없는 곳은 길찾기가 장소 안내 자리를 잇는다(2026-11-29 사용자 결정).
+  // 공식 안내 주소가 없는 곳은 길찾기가 공식 홈페이지 자리를 잇는다(2026-11-29 사용자 결정).
   test("공식 안내 주소가 없는 장소는 하단 바에 길찾기와 공유하기가 있다", async ({ page }) => {
     await page.goto(SAMPLE_NO_OFFICIAL_PLACE.path);
     const actionBar = page.locator("[data-bottom-action-bar]");
     await expect(actionBar.getByRole("link", { name: /길찾기/ })).toBeInViewport();
-    await expect(actionBar.getByRole("link", { name: /장소 안내/ })).toHaveCount(0);
+    await expect(actionBar.getByRole("link", { name: /공식 홈페이지/ })).toHaveCount(0);
     await expect(actionBar.getByRole("button", { name: "공유하기" })).toBeInViewport();
   });
 
-  test("상세에서 장소 안내와 주소의 지도 링크를 누르면 GA 이벤트를 보낸다", async ({ context, page }) => {
+  test("상세에서 공식 홈페이지와 주소의 지도 링크를 누르면 GA 이벤트를 보낸다", async ({ context, page }) => {
     // 새 창이 바깥 사이트를 실제로 열지 않게 막는다. CI(GitHub Actions)에서는 리조트 누리집 응답을 기다리다 새 창 이벤트가 오지 않아
     // 계속 실패했다(2026-11-24). 행사 상세의 원문 링크 E2E와 같은 방법이다(public-event-flow.spec.ts).
     await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
@@ -217,7 +217,7 @@ test.describe("가볼만한 곳", () => {
 
     // 새 창이 열려도 원래 화면의 기록을 본다.
     const officialPopup = page.waitForEvent("popup");
-    await page.locator("[data-bottom-action-bar]").getByRole("link", { name: /장소 안내/ }).click();
+    await page.locator("[data-bottom-action-bar]").getByRole("link", { name: /공식 홈페이지/ }).click();
     await (await officialPopup).close();
     const mapPopup = page.waitForEvent("popup");
     await page.getByRole("region", { name: "핵심 정보" }).getByRole("link", { name: /네이버 지도/ }).click();
@@ -261,7 +261,7 @@ test.describe("가볼만한 곳", () => {
     const main = page.getByRole("main");
     // 사진이 들어가도 제목과 밖으로 나가는 버튼은 첫 화면에 남는다.
     await expect(main.getByRole("heading", { level: 1, name: SAMPLE_PHOTO_PLACE.name })).toBeInViewport();
-    await expect(page.locator("[data-bottom-action-bar]").getByRole("link", { name: /장소 안내/ })).toBeInViewport();
+    await expect(page.locator("[data-bottom-action-bar]").getByRole("link", { name: /공식 홈페이지/ })).toBeInViewport();
 
     const photo = main.getByRole("img", { name: SAMPLE_PHOTO_PLACE.photoAlt });
     await expect(photo).toBeVisible();

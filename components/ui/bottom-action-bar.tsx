@@ -1,12 +1,14 @@
+import type { ReactNode } from "react";
 import { VisiblePageStyle } from "@/components/layout/visible-page-style";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { ShareButton, type ShareContentType } from "@/components/ui/share-button";
 import type { AnalyticsDataAttributes } from "@/lib/analytics/events";
 
-/** 하단 바의 밖으로 나가는 버튼 하나(새 창). analytics는 analyticsData로 만든 클릭 이벤트 속성이다. */
+/** 하단 바의 밖으로 나가는 버튼 하나(새 창). analytics는 analyticsData로 만든 클릭 이벤트 속성이다. icon은 글자 앞 16px 아이콘(없어도 됨). */
 export interface ActionBarLink {
   href: string;
   label: string;
+  icon?: ReactNode;
   analytics: AnalyticsDataAttributes;
 }
 
@@ -20,7 +22,7 @@ const BOTTOM_ACTION_BAR_PAGE_CSS = `@layer base {
 
 /**
  * 상세의 행동 버튼 줄(.ai/DESIGN.md Components > BottomActionBar). 행사·가볼만한 곳 상세가 함께 쓴다(2026-11-29 사용자 결정: 같은 배치로 통일).
- * 순서는 accent(신청·예매, 있을 때만) → primary(행사 안내·장소 안내) → 공유하기다. 모바일은 화면 아래에 고정하고 lg에서는 본문 안에 둔다.
+ * 순서는 accent(신청·예매·예매하기, 있을 때만) → primary(행사 안내·공식 홈페이지) → 공유하기다. 모바일은 화면 아래에 고정하고 lg에서는 본문 안에 둔다.
  * 둘 다 눈에 띄어야 해서 채운 버튼으로 두고 색으로 구분한다(상황마다 색이 바뀌어 헷갈렸음, 2026-11-07 사용자 결정).
  * accent가 있으면 accent가 남는 폭을 쓰고 primary는 글자 폭만, 없으면 primary가 남는 폭을 쓴다.
  * 아래 여백은 20px + safe area다. 12px이면 실제 iPhone에서 화면 둥근 모서리에 버튼 왼쪽 아래가 잘렸다(2026-11-07).
@@ -33,7 +35,8 @@ export function BottomActionBar({
 }: {
   accentLink: ActionBarLink | null;
   primaryLink: ActionBarLink;
-  share: { path: string; contentType: ShareContentType; itemId: string };
+  /** isCompactOnMobile: sm 미만에서 공유하기를 아이콘만 보인다. 버튼 글자가 길어 자리가 모자란 화면만 켠다. */
+  share: { path: string; contentType: ShareContentType; itemId: string; isCompactOnMobile?: boolean };
 }) {
   const hasAccentLink = accentLink !== null;
 
@@ -46,7 +49,7 @@ export function BottomActionBar({
       <VisiblePageStyle css={BOTTOM_ACTION_BAR_PAGE_CSS} />
       {accentLink !== null && (
         <a href={accentLink.href} target="_blank" rel="noreferrer" {...accentLink.analytics} className={`${getButtonClassName({ variant: "accent" })} min-w-0 flex-1`}>
-          {accentLink.label} <span className="sr-only">(새 창)</span>
+          {accentLink.icon}{accentLink.label}<span className="sr-only"> (새 창)</span>
         </a>
       )}
       <a
@@ -56,9 +59,9 @@ export function BottomActionBar({
         {...primaryLink.analytics}
         className={`${getButtonClassName({ variant: "primary" })} ${hasAccentLink ? "shrink-0" : "min-w-0 flex-1"}`}
       >
-        {primaryLink.label} <span className="sr-only">(새 창)</span>
+        {primaryLink.icon}{primaryLink.label}<span className="sr-only"> (새 창)</span>
       </a>
-      <ShareButton path={share.path} contentType={share.contentType} itemId={share.itemId} />
+      <ShareButton path={share.path} contentType={share.contentType} itemId={share.itemId} isCompactOnMobile={share.isCompactOnMobile} />
     </div>
   );
 }

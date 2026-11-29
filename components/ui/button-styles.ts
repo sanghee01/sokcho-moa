@@ -32,27 +32,22 @@ const buttonClassNamesByWidth: Record<ButtonWidth, string> = {
   fullOnMobile: "w-full sm:w-auto",
 };
 
-// 글자 앞에 16px 아이콘이 있는 버튼은 오른쪽에 같은 크기의 빈 자리(::after)를 둔다. 아이콘+글자 묶음이 아니라 글자가
-// 버튼 한가운데 오게 하려는 것이다(2026-11-21 사용자 피드백: "텍스트 기준 가운데 정렬"). 아이콘 크기는 16px로 맞춘다.
-const leadingIconBalanceClassName = "after:size-4 after:shrink-0 after:content-['']";
+// 아이콘이 있는 버튼은 아이콘+글자 묶음을 가운데에 둔다(justify-center). 2026-11-21에는 글자가 한가운데 오도록 오른쪽에
+// 아이콘만큼 빈 자리를 뒀는데, 오른쪽이 비어 묶음이 왼쪽으로 쏠려 보이고 버튼이 넓어져 되돌렸다(2026-11-29 사용자 결정).
 
 export function getButtonClassName({
   variant,
   size = "md",
   width = "content",
-  hasLeadingIcon = false,
 }: {
   variant: ButtonVariant;
   size?: ButtonSize;
   width?: ButtonWidth;
-  /** 글자 앞에 16px 아이콘이 있으면 true. 글자가 버튼 가운데 오도록 오른쪽 빈 자리를 맞춘다. */
-  hasLeadingIcon?: boolean;
 }) {
   return [
     buttonBaseClassName,
     buttonClassNamesByVariant[variant],
     buttonClassNamesBySize[size],
     buttonClassNamesByWidth[width],
-    hasLeadingIcon ? leadingIconBalanceClassName : "",
   ].join(" ");
 }
