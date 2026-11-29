@@ -47,14 +47,14 @@
 <table align="center">
   <tr>
     <td align="center"><img src="./docs/images/screen-home.webp" alt="분야 탭과 지금 많이 보는 행사 배너, 진행중·마감·월별 탭, 2열 포스터 카드, 하단 행사·가볼만한 곳·지도 탭이 있는 모바일 홈 화면" width="240" /><br /><sub>행사 홈</sub></td>
-    <td align="center"><img src="./docs/images/screen-event-detail.webp" alt="포스터와 분야 배지, 일정·회차 시간·장소·요금을 정리하고 하단에 신청·예매, 행사 안내, 공유 버튼이 있는 모바일 행사 상세 화면" width="240" /><br /><sub>행사 상세</sub></td>
+    <td align="center"><img src="./docs/images/screen-event-detail.webp" alt="포스터와 대상·종료 배지, 일정·회차 시간·장소·요금·신청 기간을 정리하고 하단에 신청·예매, 행사 안내, 공유 버튼이 있는 모바일 행사 상세 화면" width="240" /><br /><sub>행사 상세</sub></td>
   </tr>
 </table>
 
 <table align="center">
   <tr>
     <td align="center"><img src="./docs/images/screen-places.webp" alt="물놀이·온천, 전시·박물관, 전망·탈것 분류 칩과 운영 정보 안내, 사진·한 줄 소개·요금이 있는 장소 목록 화면" width="240" /><br /><sub>가볼만한 곳</sub></td>
-    <td align="center"><img src="./docs/images/screen-place-detail.webp" alt="비룡폭포 상세 화면. 공식 홈페이지·길찾기 버튼, 사진, 입산 가능 시간·요금·주소·전화·주차 정보" width="240" /><br /><sub>가볼만한 곳 상세</sub></td>
+    <td align="center"><img src="./docs/images/screen-place-detail.webp" alt="공룡능선 상세 화면. 분류·요금 배지와 한 줄 소개, 사진, 통제 기간·요금·주소·전화·주차 정보와 하단 공식 홈페이지·공유 버튼" width="240" /><br /><sub>가볼만한 곳 상세</sub></td>
     <td align="center"><img src="./docs/images/screen-map.webp" alt="네이버 지도 위에 장소 이름 핀과 개수로 묶인 핀이 있고, 아래 카드에 고른 장소의 사진·소개·자세히 보기 버튼이 있는 지도 화면" width="240" /><br /><sub>지도</sub></td>
   </tr>
 </table>
