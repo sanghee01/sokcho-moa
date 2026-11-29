@@ -18,10 +18,13 @@ export function FactRow({ icon, label, children }: { icon: ReactNode; label: str
   );
 }
 
-/** 장소·주소 행 아래의 "네이버 지도" 글자 링크(새 창). 길찾기는 버튼이 아니라 이 링크로 간다(행사·가볼만한 곳 같음, 2026-11-29). */
+/**
+ * 장소·주소 행 아래의 "네이버 지도" 글자 링크(새 창). 길찾기는 버튼이 아니라 이 링크로 간다(행사·가볼만한 곳 같음, 2026-11-29).
+ * 누르는 높이 44px은 지키되 위아래 음수 margin으로 행 높이에는 글자 높이만 남긴다. 44px이 그대로 행을 밀어 주소 행이 너무 높았다(2026-11-29).
+ */
 export function FactMapLink({ href, analytics }: { href: string; analytics: AnalyticsDataAttributes }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" {...analytics} className={`mt-1 ${textLinkClassName}`}>
+    <a href={href} target="_blank" rel="noreferrer" {...analytics} className={`-mb-2.5 -mt-2 ${textLinkClassName}`}>
       네이버 지도 <ExternalLink {...iconProps} size={14} /><span className="sr-only">(새 창)</span>
     </a>
   );

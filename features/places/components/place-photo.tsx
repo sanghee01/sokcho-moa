@@ -13,11 +13,12 @@ export function PlacePhotoFigure({ photo }: { photo: PlacePhoto }) {
       <div className="relative aspect-3/2 overflow-hidden rounded-card bg-surface-muted">
         <Image src={photo.url} alt={photo.alt} fill unoptimized loading="eager" fetchPriority="high" sizes="(min-width: 640px) 640px, 100vw" className="object-cover" />
       </div>
-      <figcaption className="mt-1 text-caption text-content-subtle">
+      <figcaption className="mt-2 flex justify-end text-right text-caption text-content-subtle">
         {photo.sourceUrl !== null
-          // 누르는 높이 44px을 지키려고 링크를 줄 전체 높이로 둔다.
-          ? <a href={photo.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline decoration-line-strong underline-offset-4">{photo.credit}<span className="sr-only">(새 창)</span></a>
-          : <span className="inline-flex min-h-11 items-center">{photo.credit}</span>}
+          // 출처는 꼭 보여야 하지만 방문자가 자주 누르는 정보는 아니라 자리는 글자 높이만 차지하게 한다(2026-11-29).
+          // 누르는 높이 44px은 링크 위아래로 넓힌 투명한 after 영역으로 지킨다. 고정 음수 margin은 긴 출처가 두 줄이 되면 사진에 붙었다.
+          ? <a href={photo.sourceUrl} target="_blank" rel="noreferrer" className="relative underline decoration-line-strong underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5">{photo.credit}<span className="sr-only">(새 창)</span></a>
+          : <span>{photo.credit}</span>}
       </figcaption>
     </figure>
   );
