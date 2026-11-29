@@ -91,7 +91,7 @@ export interface AnalyticsEventParams {
     // 장소의 지역(sokcho·goseong·yangyang, 2026-11-22). 고성·양양 장소 상세 조회를 slug 없이 나눠 보려고 더했다.
     place_region: string;
   };
-  // 즐길거리 상세에서 공식 홈페이지·예매·지도로 나갈 때. place_detail_viewed 대비 비율로 상세가 쓸모 있는지 본다.
+  // 즐길거리 상세에서 공식 홈페이지(장소 안내)·예매·지도(길찾기 버튼, 주소 아래 지도 링크)로 나갈 때. place_detail_viewed 대비 비율로 상세가 쓸모 있는지 본다.
   place_link_clicked: {
     place_slug: string;
     place_category: string;
@@ -102,9 +102,10 @@ export interface AnalyticsEventParams {
     event_slug: string;
     event_category: string;
   };
+  // 장소(place)는 가볼만한 곳 상세에 공유하기를 둔 2026-11-29에 더했다.
   share: {
     method: "native_share_sheet" | "link_copy";
-    content_type: "event";
+    content_type: "event" | "place";
     item_id: string;
   };
   // 헤더 아래 공지 띠가 보였을 때(viewed, 페이지를 처음 열 때 한 번), 눌러 공지 글로 가거나(clicked) 닫았을 때(dismissed).

@@ -5,18 +5,15 @@ import { useEffect, useState } from "react";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { iconProps } from "@/components/ui/icon";
 import { toShareUrl } from "@/lib/analytics/acquisition";
-import { trackAnalyticsEvent } from "@/lib/analytics/events";
+import { trackAnalyticsEvent, type AnalyticsEventParams } from "@/lib/analytics/events";
 
 type ShareStatus = "idle" | "copied" | "error";
+export type ShareContentType = AnalyticsEventParams["share"]["content_type"];
 
 const feedbackByStatus: Record<Exclude<ShareStatus, "idle">, { message: string; tone: string }> = {
   copied: { message: "링크를 복사했어요.", tone: "text-primary-text" },
   error: { message: "복사 실패. 다시 눌러 주세요.", tone: "text-danger" },
 };
-
-function eventShareUrl(slug: string) {
-  return toShareUrl(`/events/${encodeURIComponent(slug)}`, window.location.origin);
-}
 
 function fallbackCopy(text: string) {
   const textarea = document.createElement("textarea");
@@ -39,7 +36,11 @@ async function copyText(text: string) {
   if (!fallbackCopy(text)) throw new Error("copy failed");
 }
 
-export function ShareEventButton({ slug }: { slug: string }) {
+/**
+ * 상세의 공유 버튼(행사·가볼만한 곳 공통, 2026-11-29 events에서 옮김). 터치 기기는 공유 시트, 나머지는 링크 복사다.
+ * path는 사이트 안 경로이고, 공유 꼬리표(utm)를 붙인 주소를 보낸다. itemId는 GA share 이벤트의 item_id(slug)다.
+ */
+export function ShareButton({ path, contentType, itemId }: { path: string; contentType: ShareContentType; itemId: string }) {
   const [status, setStatus] = useState<ShareStatus>("idle");
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function ShareEventButton({ slug }: { slug: string }) {
 
   async function handleShare() {
     setStatus("idle");
-    const url = eventShareUrl(slug);
+    const url = toShareUrl(path, window.location.origin);
     const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
     const canShareNatively = isTouchDevice
       && typeof navigator.share === "function"
@@ -60,7 +61,7 @@ export function ShareEventButton({ slug }: { slug: string }) {
       try {
         await navigator.share({ url });
         // 공유 시트에서 실제로 공유했을 때만 집계한다(취소하면 AbortError로 아래 catch에 간다).
-        trackAnalyticsEvent("share", { method: "native_share_sheet", content_type: "event", item_id: slug });
+        trackAnalyticsEvent("share", { method: "native_share_sheet", content_type: contentType, item_id: itemId });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -69,7 +70,7 @@ export function ShareEventButton({ slug }: { slug: string }) {
 
     try {
       await copyText(url);
-      trackAnalyticsEvent("share", { method: "link_copy", content_type: "event", item_id: slug });
+      trackAnalyticsEvent("share", { method: "link_copy", content_type: contentType, item_id: itemId });
       setStatus("copied");
     } catch {
       setStatus("error");

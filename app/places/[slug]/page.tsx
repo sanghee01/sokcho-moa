@@ -13,7 +13,7 @@ import { selectEventsNearPlace } from "@/features/events/model/location";
 import { PUBLIC_EVENTS_CACHE_TAG } from "@/features/events/cache";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { ActivityPlaceRow } from "@/features/places/components/activity-place-row";
-import { PlaceActions } from "@/features/places/components/place-actions";
+import { PlaceActionBar } from "@/features/places/components/place-action-bar";
 import { PlaceFactList } from "@/features/places/components/place-fact-list";
 import { PlacePhotoFigure } from "@/features/places/components/place-photo";
 import {
@@ -139,7 +139,7 @@ async function PlaceDetail({ slug }: { slug: string }) {
         {place.name}
       </nav>
 
-      {/* 글을 읽는 화면이라 본문 최대 폭 40rem. 제목 → 버튼 → 사진 → 핵심 정보 순서다. 사진을 맨 위에 두지 않는 이유:
+      {/* 글을 읽는 화면이라 본문 최대 폭 40rem. 제목 → 사진 → 핵심 정보 순서다(버튼은 하단 행동 바). 사진을 맨 위에 두지 않는 이유:
           사진 없는 장소와 윗부분이 같아지고, 검색으로 들어온 방문자가 제목으로 맞는 페이지인지 먼저 확인하며,
           이 화면의 목표가 핵심 정보와 공식 사이트로 가는 버튼이기 때문이다(2026-11-21). */}
       <article>
@@ -150,7 +150,8 @@ async function PlaceDetail({ slug }: { slug: string }) {
         <h1 className="mt-2 text-title-1 text-content-strong lg:text-title-1-lg">{place.name}</h1>
         {place.summary !== null && <p className="mt-2 text-body text-content-muted">{place.summary}</p>}
         {statusNote !== null && <p className="mt-3 rounded-control bg-surface-subtle px-4 py-3 text-label font-medium text-content-strong">{statusNote}</p>}
-        <PlaceActions place={place} />
+        {/* 행사 상세와 같은 하단 행동 바다. 모바일은 화면 아래에 고정되고 lg에서는 이 자리(제목 아래)에 놓인다(2026-11-29 사용자 결정). */}
+        <PlaceActionBar place={place} />
         {photo !== null && <PlacePhotoFigure photo={photo} />}
         <PlaceFactList place={place} />
 

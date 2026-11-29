@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { analyticsEventParams, loginAsAdmin, SAMPLE_NO_PHOTO_PLACE, SAMPLE_NOTICE, SAMPLE_PHOTO_PLACE, SAMPLE_PLACE, SAMPLE_REGION_PLACES, searchFromHeader } from "@/tests/e2e/fixtures";
+import { analyticsEventParams, loginAsAdmin, SAMPLE_NO_OFFICIAL_PLACE, SAMPLE_NO_PHOTO_PLACE, SAMPLE_NOTICE, SAMPLE_PHOTO_PLACE, SAMPLE_PLACE, SAMPLE_REGION_PLACES, searchFromHeader } from "@/tests/e2e/fixtures";
 import { routeFakeNaverMaps } from "@/tests/e2e/naver-maps-stub";
 
 const NOTICE_PATH_PATTERN = /^\/notices\/[0-9a-f-]{36}$/;
@@ -138,37 +138,41 @@ test.describe("가볼만한 곳", () => {
     await expect(main.getByText("양양에는 아직 올라온 곳이 없어요.")).toBeHidden();
   });
 
-  test("상세 첫 화면에 이름과 밖으로 나가는 버튼이 보이고, 확인일과 제보 링크가 있다", async ({ page }) => {
+  // 버튼은 행사 상세와 같은 하단 행동 바(BottomActionBar)에 있고, 길찾기는 행사처럼 주소 아래 "네이버 지도" 링크다(2026-11-29 사용자 결정).
+  test("상세 첫 화면에 이름과 하단 바의 장소 안내·공유하기가 보이고, 주소 아래에 지도 링크와 확인일·제보 링크가 있다", async ({ page }) => {
     await page.goto(SAMPLE_PLACE.path);
     const main = page.getByRole("main");
+    const actionBar = page.locator("[data-bottom-action-bar]");
 
     await expect(main.getByRole("heading", { level: 1, name: SAMPLE_PLACE.name })).toBeInViewport();
-    const official = main.getByRole("link", { name: /공식 홈페이지/ });
+    const official = actionBar.getByRole("link", { name: /장소 안내/ });
     await expect(official).toBeInViewport();
     // 여기서 사지 않고 공식 사이트로 보낸다: 새 창으로 열리는 외부 주소여야 한다.
     await expect(official).toHaveAttribute("target", "_blank");
     await expect(official).toHaveAttribute("href", /^https:\/\//);
-    await expect(main.getByRole("link", { name: /길찾기/ })).toBeInViewport();
+    await expect(actionBar.getByRole("button", { name: "공유하기" })).toBeInViewport();
+    // 공식 홈페이지가 있으면 길찾기 버튼을 따로 두지 않는다.
+    await expect(main.getByRole("link", { name: /길찾기/ })).toHaveCount(0);
+
+    const facts = main.getByRole("region", { name: "핵심 정보" });
+    await expect(facts.getByRole("link", { name: /네이버 지도/ })).toHaveAttribute("href", /^https:\/\/map\.naver\.com\//);
 
     await expect(main.getByText(/\d{4}년 \d{1,2}월 확인/)).toBeVisible();
     await expect(main.getByRole("link", { name: "정보가 다른가요? 알려 주세요" })).toHaveAttribute("href", "/feedback");
   });
 
-  // 버튼은 공식 홈페이지(primary) → 예매하기 → 길찾기 순서다(.ai/DESIGN.md 가볼만한 곳 상세). 넓은 화면에서 예매하기가 먼저 놓이던 것을 고쳤다(2026-11-22).
-  test("예매처가 있는 장소의 버튼은 공식 홈페이지 → 예매하기 → 길찾기 순서다", async ({ page }, testInfo) => {
+  // 행사의 신청·예매 → 행사 안내 → 공유하기와 같은 순서다(2026-11-29).
+  test("예매처가 있는 장소의 하단 바는 예매하기 → 장소 안내 → 공유하기 순서다", async ({ page }) => {
     await page.goto("/places/alive-heart-sokcho");
-    const main = page.getByRole("main");
-    const links = [/공식 홈페이지/, /예매하기/, /길찾기/].map((name) => main.getByRole("link", { name }));
-    const boxes = await Promise.all(links.map(async (link) => (await link.boundingBox())!));
-    if (testInfo.project.name === "desktop-chromium") {
-      // 한 줄에 나란히: 왼쪽부터
-      expect(boxes[0].x).toBeLessThan(boxes[1].x);
-      expect(boxes[1].x).toBeLessThan(boxes[2].x);
-    } else {
-      // 모바일: 공식 홈페이지가 맨 위 한 줄, 그 아래에 예매하기·길찾기
-      expect(boxes[0].y).toBeLessThan(boxes[1].y);
-      expect(boxes[1].x).toBeLessThan(boxes[2].x);
-    }
+    const actionBar = page.locator("[data-bottom-action-bar]");
+    const items = [
+      actionBar.getByRole("link", { name: /예매하기/ }),
+      actionBar.getByRole("link", { name: /장소 안내/ }),
+      actionBar.getByRole("button", { name: "공유하기" }),
+    ];
+    const boxes = await Promise.all(items.map(async (item) => (await item.boundingBox())!));
+    expect(boxes[0].x).toBeLessThan(boxes[1].x);
+    expect(boxes[1].x).toBeLessThan(boxes[2].x);
   });
 
   // 행사 상세(event_detail_viewed)와 같이 장소 상세가 보일 때마다 센다. 예전에는 같은 장소를 연달아 보면 한 번만 셌다.
@@ -193,7 +197,16 @@ test.describe("가볼만한 곳", () => {
     await expect.poll(() => analyticsEventParams(page, "place_detail_viewed")).toHaveLength(3);
   });
 
-  test("상세를 열고 공식 홈페이지를 누르면 GA 이벤트를 보낸다", async ({ context, page }) => {
+  // 공식 안내 주소가 없는 곳은 길찾기가 장소 안내 자리를 잇는다(2026-11-29 사용자 결정).
+  test("공식 안내 주소가 없는 장소는 하단 바에 길찾기와 공유하기가 있다", async ({ page }) => {
+    await page.goto(SAMPLE_NO_OFFICIAL_PLACE.path);
+    const actionBar = page.locator("[data-bottom-action-bar]");
+    await expect(actionBar.getByRole("link", { name: /길찾기/ })).toBeInViewport();
+    await expect(actionBar.getByRole("link", { name: /장소 안내/ })).toHaveCount(0);
+    await expect(actionBar.getByRole("button", { name: "공유하기" })).toBeInViewport();
+  });
+
+  test("상세에서 장소 안내와 주소의 지도 링크를 누르면 GA 이벤트를 보낸다", async ({ context, page }) => {
     // 새 창이 바깥 사이트를 실제로 열지 않게 막는다. CI(GitHub Actions)에서는 리조트 누리집 응답을 기다리다 새 창 이벤트가 오지 않아
     // 계속 실패했다(2026-11-24). 행사 상세의 원문 링크 E2E와 같은 방법이다(public-event-flow.spec.ts).
     await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
@@ -203,12 +216,43 @@ test.describe("가볼만한 곳", () => {
     ]);
 
     // 새 창이 열려도 원래 화면의 기록을 본다.
-    const popupPromise = page.waitForEvent("popup");
-    await page.getByRole("main").getByRole("link", { name: /공식 홈페이지/ }).click();
-    await (await popupPromise).close();
+    const officialPopup = page.waitForEvent("popup");
+    await page.locator("[data-bottom-action-bar]").getByRole("link", { name: /장소 안내/ }).click();
+    await (await officialPopup).close();
+    const mapPopup = page.waitForEvent("popup");
+    await page.getByRole("region", { name: "핵심 정보" }).getByRole("link", { name: /네이버 지도/ }).click();
+    await (await mapPopup).close();
     await expect.poll(() => analyticsEventParams(page, "place_link_clicked")).toEqual([
       { place_slug: SAMPLE_PLACE.slug, place_category: SAMPLE_PLACE.category, link_type: "official" },
+      { place_slug: SAMPLE_PLACE.slug, place_category: SAMPLE_PLACE.category, link_type: "map" },
     ]);
+  });
+
+  // 행사 상세와 같은 공유 버튼이다. 공유 꼬리표를 붙인 장소 주소를 보내고 content_type은 place로 센다(2026-11-29).
+  test("공유하기는 장소 주소를 공유하고 GA에 장소 공유로 센다", async ({ page }) => {
+    await page.addInitScript(() => {
+      const capture = window as Window & { __sharedPlaceUrl?: string };
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: ({ url }: { url?: string }) => {
+          capture.__sharedPlaceUrl = url;
+          return Promise.resolve();
+        },
+      });
+      Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: (url: string) => { capture.__sharedPlaceUrl = url; return Promise.resolve(); } },
+      });
+    });
+
+    await page.goto(`${SAMPLE_PLACE.path}?from=search`);
+    await page.locator("[data-bottom-action-bar]").getByRole("button", { name: "공유하기" }).click();
+
+    await expect.poll(() => page.evaluate(() => (window as Window & { __sharedPlaceUrl?: string }).__sharedPlaceUrl))
+      .toBe(`http://127.0.0.1:3100${SAMPLE_PLACE.path}?utm_source=share&utm_medium=social`);
+    await expect.poll(async () => (await analyticsEventParams(page, "share")).map((params) => [params.content_type, params.item_id]))
+      .toEqual([["place", SAMPLE_PLACE.slug]]);
   });
 
   // 사진은 재게시 조건이 출처 표시인 것만 쓴다. 사진이 보이면 바로 아래에 출처가 원본 페이지 링크로 있어야 한다(2026-11-21).
@@ -217,7 +261,7 @@ test.describe("가볼만한 곳", () => {
     const main = page.getByRole("main");
     // 사진이 들어가도 제목과 밖으로 나가는 버튼은 첫 화면에 남는다.
     await expect(main.getByRole("heading", { level: 1, name: SAMPLE_PHOTO_PLACE.name })).toBeInViewport();
-    await expect(main.getByRole("link", { name: /공식 홈페이지/ })).toBeInViewport();
+    await expect(page.locator("[data-bottom-action-bar]").getByRole("link", { name: /장소 안내/ })).toBeInViewport();
 
     const photo = main.getByRole("img", { name: SAMPLE_PHOTO_PLACE.photoAlt });
     await expect(photo).toBeVisible();

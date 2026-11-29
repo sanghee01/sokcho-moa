@@ -59,6 +59,9 @@ export const SAMPLE_REGION_PLACES = {
   yangyang: { path: "/places/naksan-beach", name: "낙산해수욕장" },
 };
 
+/** supabase/seed.sql의 즐길거리 가운데 공식 안내 주소(official_url)가 없는 장소. 하단 바에서 길찾기가 장소 안내 자리를 잇는지 본다(2026-11-29). */
+export const SAMPLE_NO_OFFICIAL_PLACE = { path: "/places/dynamic-maze-sokcho", name: "다이나믹메이즈 속초" };
+
 /** supabase/seed.sql의 즐길거리 가운데 사진이 없는 장소. 사진 자리를 비워 두지 않는지 확인한다. */
 // 사진을 찾지 못한 장소. 스포츠 넥스트레벨은 2026-11-21 공식 누리집 사진이 생겨 바꿨다(레이저어택은 쓸 수 있는 사진이 없어 비워 둠).
 export const SAMPLE_NO_PHOTO_PLACE = { path: "/places/laser-attack-sokcho", name: "레이저어택 속초점" };

@@ -4,6 +4,7 @@ import { selectEventsNearPlace } from "@/features/events/model/location";
 import { mapPlaceRow } from "@/features/places/mappers";
 import {
   formatVerifiedOn,
+  getPlaceMapUrl,
   listActivityCategories,
   parseCautions,
   selectActivityPlaces,
@@ -282,5 +283,18 @@ describe("getVisibleStatusNote", () => {
 
   it("안내가 없으면 끝나는 날과 상관없이 없다", () => {
     expect(getVisibleStatusNote(makePlace({ statusNoteUntil: "2026-12-10" }), new Date("2026-12-01T00:00:00Z"))).toBeNull();
+  });
+});
+
+// 길찾기(하단 바)와 주소 아래 "네이버 지도" 링크가 같은 주소를 쓴다(2026-11-29).
+describe("getPlaceMapUrl", () => {
+  it("저장된 지도 주소가 있으면 그대로 쓴다", () => {
+    expect(getPlaceMapUrl(makePlace({ mapUrl: "https://naver.me/abc" }))).toBe("https://naver.me/abc");
+  });
+
+  it("저장된 지도 주소가 없으면 이름과 좌표로 네이버 지도 주소를 만든다", () => {
+    const url = getPlaceMapUrl(makePlace({ mapUrl: null }));
+    expect(url).toMatch(/^https:\/\/map\.naver\.com\//);
+    expect(url).toContain(encodeURIComponent("샘플 전시관"));
   });
 });

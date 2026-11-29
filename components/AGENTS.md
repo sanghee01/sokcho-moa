@@ -16,6 +16,7 @@
   - 배지: `ui/badge.tsx`, 폼 입력: `ui/form-styles.ts`(관리자·로그인 폼 포함), 제출 버튼: `ui/form-submit-button.tsx`
   - 아이콘: Lucide(`lucide-react`)만 쓰고 `ui/icon.ts`의 `iconProps`를 펼쳐 씁니다
   - 페이지 이동 표시가 필요한 링크: `ui/transition-link.tsx`, 넘기는 배너: `ui/banner-carousel.tsx`
+  - 상세 화면: 하단 행동 바 `ui/bottom-action-bar.tsx`(공유하기 `ui/share-button.tsx` 포함), 핵심 정보 행 `ui/fact-list.tsx`, 목록 링크 `ui/back-to-list-link.tsx`
 - 새 부품의 이름과 variant는 앱(React Native)에서도 쓸 수 있게 짓습니다(`primary`, `md`. `card-hover` 같은 웹 용어 X).
 - 만드는 순서와 각 부품의 규칙은 [DESIGN.md의 Components](../.ai/DESIGN.md#components)를 따릅니다.
 

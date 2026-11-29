@@ -1,5 +1,6 @@
 import type { ActivityPlace, Place } from "@/features/places/model/place";
 import { choiceOfRegion, getPlaceRegion, placeRegionHref, placeRegionLabels, placeRegions } from "@/features/places/model/region";
+import { createNaverMapUrl } from "@/lib/map";
 
 // 즐길거리 분류. 값의 원본은 DB check 제약(migration 20261121050439)이고 순서는 화면의 칩 순서다.
 // 이름은 설명 없이 뜻이 통하는 구체적인 말로 지었다("레저", "즐길거리 & 랜드마크"처럼 뭉뚱그린 이름은 쓰지 않음, 2026-11-21).
@@ -67,6 +68,11 @@ export function activityListPathForPlace(place: Pick<Place, "id" | "address">) {
 
 export function activityPlacePath(slug: string) {
   return `${ACTIVITY_LIST_PATH}/${slug}`;
+}
+
+/** 장소의 네이버 지도 주소. 하단 바의 길찾기와 주소 아래 "네이버 지도" 링크가 함께 쓴다(2026-11-29). */
+export function getPlaceMapUrl(place: Pick<Place, "name" | "mapUrl" | "latitude" | "longitude">) {
+  return place.mapUrl ?? createNaverMapUrl(place.name, place.latitude, place.longitude);
 }
 
 export function isActivityPlace(place: Place): place is ActivityPlace {
