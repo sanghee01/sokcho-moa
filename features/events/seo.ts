@@ -16,11 +16,16 @@ export function buildEventStructuredData(
   now = new Date(),
 ): EventStructuredData | null {
   const locationAddress = resolveEventAddress(event);
-  if (!locationAddress) return null;
+  const isOnline = !locationAddress && isOnlineLocation(event.locationName);
+  if (!locationAddress && !isOnline) return null;
 
   const eventUrl = absoluteUrl(`/events/${encodeURIComponent(event.slug)}`, siteUrl);
   const eventId = `${eventUrl}#event`;
   const applicationUrl = cleanUrl(event.applicationUrl);
+  // 온라인 행사는 Google이 주소 대신 참여 주소(VirtualLocation.url)를 요구한다. 신청 주소가 없으면 공식 원문을 쓴다(2026-11-30).
+  const location = locationAddress
+    ? buildPlaceLocation(event, locationAddress)
+    : { "@type": "VirtualLocation", url: applicationUrl ?? cleanUrl(event.sourceUrl) ?? eventUrl };
   const imageUrl = cleanUrl(event.imageUrl, true);
   const offer = applicationUrl ? buildEventOffer(event, applicationUrl, now) : undefined;
   const performers = event.performers.map((performer) => ({
@@ -38,25 +43,12 @@ export function buildEventStructuredData(
     startDate: structuredDataDate(event.eventStartAt, "start"),
     endDate: event.eventEndAt ? structuredDataDate(event.eventEndAt, "end") : undefined,
     eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventAttendanceMode: isOnline
+      ? "https://schema.org/OnlineEventAttendanceMode"
+      : "https://schema.org/OfflineEventAttendanceMode",
     inLanguage: "ko-KR",
     isAccessibleForFree: event.isFree ?? undefined,
-    location: compactObject({
-      "@type": "Place",
-      name: event.locationName?.trim() || undefined,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: locationAddress,
-        addressCountry: "KR",
-      },
-      geo: event.latitude != null && event.longitude != null
-        ? {
-            "@type": "GeoCoordinates",
-            latitude: event.latitude,
-            longitude: event.longitude,
-          }
-        : undefined,
-    }),
+    location,
     image: imageUrl ? [absoluteUrl(imageUrl, siteUrl)] : undefined,
     offers: offer,
     performer: performers.length > 0 ? performers : undefined,
@@ -237,6 +229,30 @@ function topicParticle(word: string) {
   if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 === 0 ? "는" : "은";
   if (/\d/.test(last)) return DIGITS_WITH_FINAL_CONSONANT.includes(last) ? "은" : "는";
   return "은(는)";
+}
+
+function buildPlaceLocation(event: Event, address: string) {
+  return compactObject({
+    "@type": "Place",
+    name: event.locationName?.trim() || undefined,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: address,
+      addressCountry: "KR",
+    },
+    geo: event.latitude != null && event.longitude != null
+      ? {
+          "@type": "GeoCoordinates",
+          latitude: event.latitude,
+          longitude: event.longitude,
+        }
+      : undefined,
+  });
+}
+
+/** 장소 칸이 "온라인", "온라인 (구글 설문)", "온라인·문자 인증 참여"처럼 온라인으로 시작하는 행사. */
+function isOnlineLocation(locationName: string | null) {
+  return locationName?.trim().startsWith("온라인") ?? false;
 }
 
 function cleanUrl(value: string | null | undefined, allowRootRelative = false) {

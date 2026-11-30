@@ -34,8 +34,14 @@ describe("장소 사전", () => {
     expect(findVenueAddress("속초문화예술회관 / 엑스포 광장", SAMPLE_VENUES)).toBeNull();
     expect(findVenueAddress("속초문화예술회관·청초호", SAMPLE_VENUES)).toBeNull();
     expect(findVenueAddress("속초문화예술회관, 엑스포 광장", SAMPLE_VENUES)).toBeNull();
-    expect(findVenueAddress("아트플랫폼 갯배 일원", SAMPLE_VENUES)).toBeNull();
     expect(findVenueAddress("속초문화예술회관 등 협력기관", SAMPLE_VENUES)).toBeNull();
+    expect(findVenueAddress("속초시립도서관 및 아트플랫폼 갯배 일원", SAMPLE_VENUES)).toBeNull();
+  });
+
+  // "X 일원"은 X 둘레에서 열린다는 뜻이라 X 주소를 대표 주소로 쓴다(2026-11-30 사용자 결정). 이전에는 넓은 구역으로 보고 비웠다.
+  it("한 장소 뒤에 '일원'이 붙으면 그 장소 주소를 쓴다", () => {
+    expect(findVenueAddress("아트플랫폼 갯배 일원", SAMPLE_VENUES)).toBe("강원특별자치도 속초시 갯배로 4");
+    expect(findVenueAddress("속초문화예술회관일원", SAMPLE_VENUES)).toBe("강원특별자치도 속초시 문화로 1");
   });
 
   it("사전에 없는 장소나 빈 장소는 null이다", () => {

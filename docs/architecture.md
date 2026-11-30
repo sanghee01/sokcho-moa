@@ -152,6 +152,7 @@ flowchart LR
 
 - 행사 저장은 행사·회차·출처를 RPC 하나로 처리합니다. 행사 삭제는 DB가 직접 delete를 막아 RPC로만 되고, 재수집 제외 기록을 남깁니다.
 - 저장 직후 캐시는 `updateTag`로 즉시 만료합니다(이전 `revalidateTag(…, "max")`는 저장한 사람에게 옛 값을 먼저 보여 줬음).
+- IndexNow(네이버에 바뀐 주소 알림)는 공개된 행사와, 공개 + 가볼만한 곳 분류가 있는 장소를 저장할 때 보냅니다(장소는 2026-11-30부터, `features/places/cache.ts`의 `placeIndexNowPaths`).
 
 ### Supabase client 세 종류
 

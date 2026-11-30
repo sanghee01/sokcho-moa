@@ -26,7 +26,7 @@ import {
   operationStatusLabels,
   selectSimilarPlaces,
 } from "@/features/places/model/activity";
-import { selectPlacePhoto } from "@/features/places/model/place-photo";
+import { getPlacePhotoSize, selectPlacePhoto } from "@/features/places/model/place-photo";
 import { getVisibleStatusNote } from "@/features/places/model/place-status";
 import { getPlaceRegion } from "@/features/places/model/region";
 import { PUBLIC_PLACES_CACHE_TAG } from "@/features/places/cache";
@@ -65,8 +65,9 @@ export async function generateMetadata({ params }: PageProps<"/places/[slug]">):
   const path = activityPlacePath(place.slug);
   const photo = selectPlacePhoto(place);
   // 사진이 없으면 사이트 기본 공유 이미지를 쓴다(행사 상세와 같은 이유: openGraph를 새로 정하면 루트의 기본 이미지를 물려받지 못한다).
+  // 우리 사이트에 올린 사진은 크기를 함께 알려, 공유 미리보기가 사진을 받기 전에 자리를 잡게 한다(2026-11-30).
   const images = photo !== null
-    ? [{ url: photo.url, alt: photo.alt }]
+    ? [{ url: photo.url, alt: photo.alt, ...getPlacePhotoSize(photo.url) }]
     : SITE_OPEN_GRAPH_IMAGES;
   return {
     title,

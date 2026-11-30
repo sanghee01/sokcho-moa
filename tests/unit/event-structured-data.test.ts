@@ -134,6 +134,35 @@ describe("event structured data", () => {
     });
   });
 
+  it("장소가 온라인인 행사는 주소 대신 온라인 참여 주소로 Event를 만든다", () => {
+    // 독서퀴즈·챌린지처럼 온라인으로만 하는 행사는 주소가 없어 Event가 통째로 빠졌다(2026-11-30 SEO 점검: 36개 중 9개).
+    const result = buildEventStructuredData({
+      ...event,
+      locationName: "온라인 (구글 설문)",
+      address: null,
+      latitude: null,
+      longitude: null,
+    }, "https://sokchomoa.com");
+
+    expect(result).toMatchObject({
+      eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+      location: { "@type": "VirtualLocation", url: "https://booking.example.org/summer-concert" },
+    });
+  });
+
+  it("신청 주소가 없는 온라인 행사는 공식 원문을 참여 주소로 쓴다", () => {
+    const result = buildEventStructuredData({
+      ...event,
+      locationName: "온라인",
+      address: null,
+      latitude: null,
+      longitude: null,
+      applicationUrl: null,
+    }, "https://sokchomoa.com");
+
+    expect(result?.location).toEqual({ "@type": "VirtualLocation", url: "https://example.org/events/summer-concert" });
+  });
+
   it("상세 주소가 있으면 확인되지 않은 장소명을 꾸며내지 않는다", () => {
     const result = buildEventStructuredData({
       ...event,

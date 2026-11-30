@@ -10,7 +10,7 @@ import {
   summarizeNoticeBody,
 } from "@/features/notices/model/notice";
 import { getPublicNotices } from "@/features/notices/queries";
-import { SITE_NAME, SITE_OPEN_GRAPH_IMAGES, SITE_OPEN_GRAPH_IMAGE_PATH } from "@/lib/seo/site-identity";
+import { NOINDEX_FOLLOW_ROBOTS, SITE_NAME, SITE_OPEN_GRAPH_IMAGES, SITE_OPEN_GRAPH_IMAGE_PATH } from "@/lib/seo/site-identity";
 import { withEmptyStaticParam } from "@/lib/static-params";
 import { isUuid } from "@/lib/uuid";
 
@@ -35,6 +35,8 @@ export async function generateMetadata({ params }: PageProps<"/notices/[id]">): 
     title: notice.title,
     description,
     alternates: { canonical: noticePath(notice.id) },
+    // 공지 글은 검색 결과에 올리지 않는다(목록과 같음, 2026-11-30 사용자 결정). 공유 미리보기는 그대로 쓴다.
+    robots: NOINDEX_FOLLOW_ROBOTS,
     // 공유 미리보기 이미지가 비지 않게 사이트 기본 이미지를 넣는다(2026-11-21 SEO 점검).
     openGraph: { type: "article", locale: "ko_KR", url: noticePath(notice.id), siteName: SITE_NAME, title: notice.title, description, images: SITE_OPEN_GRAPH_IMAGES },
     twitter: { card: "summary_large_image", title: notice.title, description, images: [SITE_OPEN_GRAPH_IMAGE_PATH] },

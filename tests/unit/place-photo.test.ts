@@ -1,6 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { placeFormSchema } from "@/features/places/admin/schemas";
-import { getPlaceThumbnailUrl, selectPlacePhoto } from "@/features/places/model/place-photo";
+import { getPlacePhotoSize, getPlaceThumbnailUrl, selectPlacePhoto } from "@/features/places/model/place-photo";
 
 const base = { name: "속초 엑스포타워", imageUrl: "/places/expo-tower.webp", imageCredit: "사진: 홍길동, CC BY-SA 4.0 (위키미디어 공용)", imageSourceUrl: "https://commons.wikimedia.org/wiki/File:Example.jpg", imageAlt: "청초호 옆에 선 엑스포타워 전경" };
 
@@ -34,6 +36,23 @@ describe("selectPlacePhoto", () => {
     expect(getPlaceThumbnailUrl("https://example.com/photo.jpg")).toBeNull();
     expect(getPlaceThumbnailUrl("/places/../secret.webp")).toBeNull();
     expect(selectPlacePhoto({ ...base, imageUrl: "https://example.com/photo.jpg" })?.thumbnailUrl).toBeNull();
+  });
+});
+
+// 공유 미리보기(og:image)에 사진 크기를 함께 알린다(2026-11-30). 크기 목록은 scripts/place-photo-sizes.mjs가 만든다.
+describe("getPlacePhotoSize", () => {
+  it("우리 사이트에 올린 사진은 크기를 알고, 바깥 주소는 모른다", () => {
+    expect(getPlacePhotoSize("/places/seorak-waterpia.webp")).toEqual({ width: expect.any(Number), height: expect.any(Number) });
+    expect(getPlacePhotoSize("https://example.com/photo.jpg")).toBeNull();
+    expect(getPlacePhotoSize("/places/no-such-photo.webp")).toBeNull();
+  });
+
+  it("public/places의 사진은 모두 크기 목록에 있다", () => {
+    const photos = fs.readdirSync(path.join(process.cwd(), "public", "places"))
+      .filter((file) => file.endsWith(".webp") && !file.endsWith("-thumb.webp"));
+    const missing = photos.filter((file) => getPlacePhotoSize(`/places/${file}`) === null);
+    // 사진을 더했으면 `node scripts/place-photo-sizes.mjs`로 크기 목록을 다시 만든다.
+    expect(missing).toEqual([]);
   });
 });
 

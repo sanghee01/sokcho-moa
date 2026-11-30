@@ -1,6 +1,17 @@
 import { revalidatePath, updateTag } from "next/cache";
+import {
+  ACTIVITY_LIST_PATH,
+  activityCategoryPath,
+  activityPlacePath,
+  type ActivityCategory,
+} from "@/features/places/model/activity";
 
 export const PUBLIC_PLACES_CACHE_TAG = "public-places";
+
+/** 장소를 공개·수정했을 때 검색엔진(IndexNow)에 알릴 주소: 상세와 그 장소가 보이는 목록·분류 페이지. */
+export function placeIndexNowPaths(slug: string, category: ActivityCategory) {
+  return [activityPlacePath(slug), ACTIVITY_LIST_PATH, activityCategoryPath(category)];
+}
 
 /**
  * 관리자가 명소를 바꾼 직후 호출한다(server action 전용).

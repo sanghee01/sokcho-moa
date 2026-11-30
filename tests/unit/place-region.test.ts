@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { activityListPathForPlace, searchActivityPlaces, selectActivityPlaces, selectSimilarPlaces } from "@/features/places/model/activity";
 import type { Place } from "@/features/places/model/place";
-import { buildActivityCategorySeoTitle, buildActivityListDescription, buildActivityListStructuredData, buildPlaceBreadcrumbStructuredData, buildPlaceSeoDescription } from "@/features/places/seo";
+import { buildActivityCategorySeoTitle, buildActivityListDescription, buildActivityListStructuredData, buildPlaceBreadcrumbStructuredData, buildPlaceSeoDescription, buildPlaceSeoTitle } from "@/features/places/seo";
 import {
   filterPlacesByRegion,
   getPlaceRegion,
@@ -176,17 +176,33 @@ describe("목록 검색 설명의 예시 장소", () => {
 });
 
 describe("장소 상세 경로의 지역", () => {
+  // 구조화 데이터의 경로 주소는 정식 주소(canonical)를 쓴다. ?region= 주소의 canonical은 속초 목록이라 둘이 어긋났다(2026-11-30 사용자 결정).
+  // 이름은 고성 목록·고성 분류를 그대로 말하고, 화면의 경로 링크는 지금처럼 ?region=으로 고성 목록을 연다.
   it("고성 장소의 경로는 고성 목록과 고성 분류를 거치고, 속초 장소는 지금처럼 속초다", () => {
     const goseongItems = buildPlaceBreadcrumbStructuredData({ ...goseong, activityCategory: "nature" }, "https://sokchomoa.com").itemListElement;
     expect(goseongItems.slice(1, 3).map((item) => [item.name, item.item])).toEqual([
-      ["고성 가볼만한 곳", "https://sokchomoa.com/places?region=goseong"],
-      ["고성 자연·명소", "https://sokchomoa.com/places/category/nature?region=goseong"],
+      ["고성 가볼만한 곳", "https://sokchomoa.com/places"],
+      ["고성 자연·명소", "https://sokchomoa.com/places/category/nature"],
     ]);
     const sokchoItems = buildPlaceBreadcrumbStructuredData({ ...sokcho, activityCategory: "nature" }, "https://sokchomoa.com").itemListElement;
     expect(sokchoItems.slice(1, 3).map((item) => [item.name, item.item])).toEqual([
       ["속초 가볼만한 곳", "https://sokchomoa.com/places"],
       ["속초 자연·명소", "https://sokchomoa.com/places/category/nature"],
     ]);
+  });
+
+  // 검색 결과 제목에 지역이 없어 "고성 가진해변"을 찾는 사람에게 속초 장소처럼 보였다(2026-11-30 SEO 점검). 속초 장소는 지금처럼 이름만 쓴다.
+  it("고성·양양 장소의 검색 결과 제목은 지역 이름으로 시작하고, 이름이 이미 지역으로 시작하면 되풀이하지 않는다", () => {
+    expect(buildPlaceSeoTitle({ ...goseong, activityCategory: "nature" })).toBe("고성 화진포해변 위치 안내");
+    expect(buildPlaceSeoTitle({ ...yangyang, activityCategory: "nature" })).toBe("양양 낙산해변 위치 안내");
+    expect(buildPlaceSeoTitle({ ...jinburyeong, activityCategory: "exhibition" })).toBe("고성군 진부령미술관 위치 안내");
+    expect(buildPlaceSeoTitle({ ...sokcho, activityCategory: "nature" })).toBe("속초해변 위치 안내");
+  });
+
+  // "권금성" 검색 노출 1,296회에 클릭 0회였고, 함께 찾는 말이 "권금성 케이블카 시간"이었다. 운영시간·요금도 케이블카 기준이다(2026-11-30 사용자 결정).
+  it("권금성 검색 결과 제목은 케이블카를 함께 말한다", () => {
+    const gwongeumseong = makePlace({ id: "9", slug: "gwongeumseong", name: "권금성", activityCategory: "view", address: "강원특별자치도 속초시 설악동" });
+    expect(buildPlaceSeoTitle({ ...gwongeumseong, activityCategory: "view" })).toBe("권금성 케이블카 위치 안내");
   });
 });
 

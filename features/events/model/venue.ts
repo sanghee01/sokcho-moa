@@ -29,9 +29,12 @@ export type Venue = z.infer<typeof venueSchema>;
 
 export const venues: Venue[] = z.object({ venues: z.array(venueSchema) }).parse(venueCatalog).venues;
 
-// 여러 장소("A 및 B", "A / B", "A·B", "A, B")나 넓은 구역("일원", "등")은 한 시설 주소로 대신하지 않는다.
+// 여러 장소("A 및 B", "A / B", "A·B", "A, B")나 넓은 구역("등")은 한 시설 주소로 대신하지 않는다.
 // "등대해수욕장"처럼 이름 안의 "등"은 걸리지 않게 앞뒤 공백이 있을 때만 본다.
+// 한 장소 뒤의 "일원"("아트플랫폼 갯배 일원")은 그 장소 둘레라는 뜻이라 떼고 찾는다. 축제 대부분이 이렇게 써서
+// Event 구조화 데이터와 지도 핀이 빠졌다(2026-11-30 사용자 결정). 여러 장소 + 일원은 위 규칙대로 비운다.
 const MULTI_PLACE_OR_AREA_PATTERN = /및|\/|·|,|일원|(?:^|\s)등(?:\s|$)/;
+const TRAILING_AREA_SUFFIX_PATTERN = /\s*일원$/;
 
 export interface Coordinates {
   latitude: number;
@@ -72,7 +75,7 @@ export function resolveEventCoordinates(
 }
 
 function findVenue(locationName: string | null, venueList: readonly Venue[]) {
-  const name = locationName?.trim();
+  const name = locationName?.trim().replace(TRAILING_AREA_SUFFIX_PATTERN, "");
   if (!name || MULTI_PLACE_OR_AREA_PATTERN.test(name)) return null;
 
   const compactLocation = compactName(name);

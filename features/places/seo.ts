@@ -49,13 +49,27 @@ function isCommonFact(places: readonly ActivityPlace[], hasFact: (place: Activit
 /**
  * 장소 상세의 검색 결과 제목. "이름 운영시간·요금·위치 안내"에서 이 페이지에 없는 항목은 뺀다.
  * 예전에는 모든 장소가 "운영시간·요금"을 약속해, 운영시간이 없는 자연 명소 16곳은 검색 결과가 없는 정보를 내세웠다(2026-11-22 리뷰).
+ * 고성·양양 장소는 지역 이름으로 시작한다("고성 가진해변 …"). 속초 사이트라 지역이 없으면 속초 장소로 읽혔다(2026-11-30 SEO 점검).
  */
 export function buildPlaceSeoTitle(place: ActivityPlace) {
   const facts = [place.hoursSummary !== null ? "운영시간" : null, place.priceSummary !== null ? "요금" : null, "위치"]
     .filter((fact) => fact !== null)
     .join("·");
-  return `${place.name} ${facts} 안내`;
+  const region = getPlaceRegion(place);
+  const regionLabel = region === null || region === "sokcho" ? null : placeRegionLabels[region];
+  const name = PLACE_SEO_TITLE_NAMES[place.slug] ?? place.name;
+  const subject = regionLabel === null || name.startsWith(regionLabel) ? name : `${regionLabel} ${name}`;
+  return `${subject} ${facts} 안내`;
 }
+
+/**
+ * 검색 결과 제목에서 장소 이름 대신 쓸 말(slug → 이름). Search Console에서 사람들이 다른 말과 함께 찾는 것이 확인된 장소만 둔다.
+ * 장소가 하나뿐이라 DB 칸을 두지 않고 여기 둔다. 늘어나면 places 테이블의 칸으로 옮긴다(2026-11-30).
+ */
+const PLACE_SEO_TITLE_NAMES: Readonly<Record<string, string>> = {
+  // "권금성" 노출 1,296회·클릭 0회, 함께 찾는 말 "권금성 케이블카 시간". 운영시간·요금도 케이블카 기준이다(2026-11-30 사용자 결정).
+  gwongeumseong: "권금성 케이블카",
+};
 
 /**
  * 장소 상세의 검색 결과 설명(meta description). "지역 + 이름: 소개. 운영시간·요금·주차·위치를 확인하세요."
@@ -155,9 +169,18 @@ export function buildPlaceBreadcrumbItems(place: ActivityPlace) {
   ];
 }
 
+/**
+ * 구조화 데이터의 경로 주소는 정식 주소(canonical)만 쓴다. ?region= 주소는 canonical이 속초 목록이라 구글 권장과 어긋났다(2026-11-30 사용자 결정).
+ * 이름은 장소 지역("고성 가볼만한 곳")을 그대로 쓰고, 화면의 경로 링크(buildPlaceBreadcrumbItems)는 지역 목록을 연다.
+ */
 export function buildPlaceBreadcrumbStructuredData(place: ActivityPlace, siteUrl: string) {
   const pageUrl = absoluteUrl(activityPlacePath(place.slug), siteUrl);
-  const items = [{ name: SITE_NAME, path: "/" }, ...buildPlaceBreadcrumbItems(place)];
+  const [listItem, categoryItem] = buildPlaceBreadcrumbItems(place);
+  const items = [
+    { name: SITE_NAME, path: "/" },
+    { name: listItem.name, path: ACTIVITY_LIST_PATH },
+    { name: categoryItem.name, path: activityCategoryPath(place.activityCategory) },
+  ];
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

@@ -2,11 +2,13 @@
 
 import { adminResultHref } from "@/components/admin/admin-result";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { adminActionFailed, invalidInput, type AdminActionState } from "@/lib/action-state";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formString } from "@/lib/form-data";
+import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { createSessionSupabaseClient } from "@/lib/supabase/server";
-import { expirePublicPlaces } from "@/features/places/cache";
+import { expirePublicPlaces, placeIndexNowPaths } from "@/features/places/cache";
 import { placeDeleteSchema, placeFormSchema } from "@/features/places/admin/schemas";
 
 export async function savePlaceAction(
@@ -90,6 +92,12 @@ export async function savePlaceAction(
   }
 
   expirePublicPlaces();
+  // 사이트에 보이는 장소(공개 + 가볼만한 곳 분류)만 네이버에 알린다. 행사만 알리던 때 출시 8일 동안 네이버가 장소 페이지를 수집하지 않았다(2026-11-30).
+  // 응답을 늦추지 않도록 응답 뒤(after)에 보낸다.
+  const { activityCategory } = place;
+  if (place.isPublished && activityCategory !== null) {
+    after(() => notifyIndexNow(placeIndexNowPaths(place.slug, activityCategory)));
+  }
   redirect(adminResultHref(`/admin/places/${result.data.id}`, "place-saved"));
 }
 

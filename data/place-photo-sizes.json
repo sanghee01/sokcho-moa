@@ -1,0 +1,500 @@
+{
+  "sizes": {
+    "abai-gaetbae": {
+      "width": 1080,
+      "height": 720
+    },
+    "abai-village": {
+      "width": 993,
+      "height": 662
+    },
+    "alive-heart-sokcho": {
+      "width": 847,
+      "height": 565
+    },
+    "ayajin-beach": {
+      "width": 919,
+      "height": 613
+    },
+    "bada-surf": {
+      "width": 1080,
+      "height": 720
+    },
+    "baekdo-beach": {
+      "width": 920,
+      "height": 613
+    },
+    "baekseom-sea-observatory": {
+      "width": 920,
+      "height": 613
+    },
+    "balhae-history-hall": {
+      "width": 997,
+      "height": 665
+    },
+    "banam-beach": {
+      "width": 894,
+      "height": 596
+    },
+    "banbeach": {
+      "width": 640,
+      "height": 426
+    },
+    "beombawi-rock": {
+      "width": 1000,
+      "height": 667
+    },
+    "beopsuchi-valley": {
+      "width": 1080,
+      "height": 720
+    },
+    "biryong-falls": {
+      "width": 1000,
+      "height": 667
+    },
+    "bogwangsa-temple": {
+      "width": 1000,
+      "height": 667
+    },
+    "bongpo-beach": {
+      "width": 918,
+      "height": 612
+    },
+    "bongsudae-beach": {
+      "width": 918,
+      "height": 612
+    },
+    "cheoksan-foot-spa-park": {
+      "width": 1000,
+      "height": 667
+    },
+    "cheoksan-oncheonjang": {
+      "width": 840,
+      "height": 560
+    },
+    "cheoksan-spa-resort": {
+      "width": 600,
+      "height": 400
+    },
+    "cheongan-beach": {
+      "width": 894,
+      "height": 596
+    },
+    "cheonganjeong": {
+      "width": 920,
+      "height": 613
+    },
+    "cheongcho-lake-park": {
+      "width": 1080,
+      "height": 720
+    },
+    "cheongdaesan": {
+      "width": 1000,
+      "height": 667
+    },
+    "cheongho-beach": {
+      "width": 1000,
+      "height": 667
+    },
+    "cheonjin-beach": {
+      "width": 919,
+      "height": 613
+    },
+    "cookie-castle": {
+      "width": 1080,
+      "height": 720
+    },
+    "daecheongbong": {
+      "width": 1080,
+      "height": 720
+    },
+    "daejin-lighthouse": {
+      "width": 918,
+      "height": 612
+    },
+    "daejin-port": {
+      "width": 919,
+      "height": 613
+    },
+    "daepo-port": {
+      "width": 1080,
+      "height": 720
+    },
+    "dalmabong-peak": {
+      "width": 1080,
+      "height": 720
+    },
+    "dinosaur-ridge": {
+      "width": 982,
+      "height": 655
+    },
+    "donghae-sinmyo": {
+      "width": 1080,
+      "height": 721
+    },
+    "dongho-beach": {
+      "width": 1080,
+      "height": 721
+    },
+    "dongmyeong-port": {
+      "width": 1000,
+      "height": 667
+    },
+    "dongsan-port": {
+      "width": 1080,
+      "height": 721
+    },
+    "expo-tower": {
+      "width": 1080,
+      "height": 720
+    },
+    "gajin-beach": {
+      "width": 919,
+      "height": 613
+    },
+    "geojin-port": {
+      "width": 920,
+      "height": 613
+    },
+    "geonbongsa": {
+      "width": 918,
+      "height": 612
+    },
+    "geumganggul-cave": {
+      "width": 1080,
+      "height": 720
+    },
+    "gonghyeonjin-1ri-beach": {
+      "width": 920,
+      "height": 613
+    },
+    "gonghyeonjin-2ri-beach": {
+      "width": 920,
+      "height": 613
+    },
+    "goseong-dmz-museum": {
+      "width": 918,
+      "height": 612
+    },
+    "goseong-korean-war-exhibition-hall": {
+      "width": 919,
+      "height": 613
+    },
+    "goseong-unification-observatory": {
+      "width": 918,
+      "height": 612
+    },
+    "guryongnyeong-old-road": {
+      "width": 1080,
+      "height": 720
+    },
+    "gwongeumseong": {
+      "width": 1080,
+      "height": 720
+    },
+    "gyoam-beach": {
+      "width": 918,
+      "height": 612
+    },
+    "hajodae-beach": {
+      "width": 1080,
+      "height": 721
+    },
+    "hajodae": {
+      "width": 1080,
+      "height": 720
+    },
+    "happy-owl-house": {
+      "width": 1000,
+      "height": 667
+    },
+    "heundeulbawi": {
+      "width": 945,
+      "height": 630
+    },
+    "hwaamsa": {
+      "width": 918,
+      "height": 612
+    },
+    "hwajinpo-beach": {
+      "width": 918,
+      "height": 612
+    },
+    "hwajinpo-kim-il-sung-villa": {
+      "width": 918,
+      "height": 612
+    },
+    "hwajinpo-lake": {
+      "width": 913,
+      "height": 609
+    },
+    "hwajinpo-marine-museum": {
+      "width": 774,
+      "height": 516
+    },
+    "hwajinpo-sherwood-hall": {
+      "width": 919,
+      "height": 613
+    },
+    "hwajinpo-syngman-rhee-villa": {
+      "width": 918,
+      "height": 612
+    },
+    "hyeonsan-park": {
+      "width": 1080,
+      "height": 720
+    },
+    "iloveyou-yacht-sokcho": {
+      "width": 993,
+      "height": 662
+    },
+    "jajakdo-beach": {
+      "width": 1080,
+      "height": 720
+    },
+    "jangsa-fishing-village": {
+      "width": 1000,
+      "height": 667
+    },
+    "jangsahang-marina": {
+      "width": 1000,
+      "height": 667
+    },
+    "jeongam-beach": {
+      "width": 1080,
+      "height": 721
+    },
+    "jinburyeong-art-museum": {
+      "width": 918,
+      "height": 612
+    },
+    "jinjeonsaji-samcheung-seoktap": {
+      "width": 1080,
+      "height": 721
+    },
+    "joyang-dong-prehistoric-site": {
+      "width": 997,
+      "height": 665
+    },
+    "jukdo-beach": {
+      "width": 1080,
+      "height": 720
+    },
+    "komarine-yacht": {
+      "width": 993,
+      "height": 662
+    },
+    "lotte-resort-sokcho-waterpark": {
+      "width": 1080,
+      "height": 720
+    },
+    "masanbong": {
+      "width": 920,
+      "height": 613
+    },
+    "micheongol-recreation-forest": {
+      "width": 1080,
+      "height": 720
+    },
+    "mulchi-beach": {
+      "width": 1080,
+      "height": 721
+    },
+    "munam-beach": {
+      "width": 920,
+      "height": 613
+    },
+    "museum-x": {
+      "width": 1000,
+      "height": 667
+    },
+    "naksan-beach": {
+      "width": 1080,
+      "height": 721
+    },
+    "naksansa": {
+      "width": 1080,
+      "height": 721
+    },
+    "namae-port-skywalk": {
+      "width": 1080,
+      "height": 720
+    },
+    "namae-port": {
+      "width": 1080,
+      "height": 720
+    },
+    "national-mountain-museum": {
+      "width": 1000,
+      "height": 667
+    },
+    "national-mountaineering-school": {
+      "width": 844,
+      "height": 563
+    },
+    "oeongchi-beach": {
+      "width": 1000,
+      "height": 667
+    },
+    "oeyongchi-bada-hyanggiro": {
+      "width": 1080,
+      "height": 720
+    },
+    "osaek-mineral-spring": {
+      "width": 1080,
+      "height": 721
+    },
+    "osaengnyeong-pass": {
+      "width": 1080,
+      "height": 720
+    },
+    "osanri-prehistory-museum": {
+      "width": 1080,
+      "height": 720
+    },
+    "pinodia": {
+      "width": 1000,
+      "height": 667
+    },
+    "sampo-beach": {
+      "width": 918,
+      "height": 612
+    },
+    "seokbong-ceramic-museum": {
+      "width": 1000,
+      "height": 667
+    },
+    "seorak-cable-car": {
+      "width": 1080,
+      "height": 720
+    },
+    "seorak-sunrise-park": {
+      "width": 1000,
+      "height": 667
+    },
+    "seorak-waterpia": {
+      "width": 1000,
+      "height": 667
+    },
+    "seoraksan-native-botanical-garden": {
+      "width": 1080,
+      "height": 720
+    },
+    "seoraksan-sogongwon": {
+      "width": 1000,
+      "height": 667
+    },
+    "sinheungsa-templestay": {
+      "width": 1080,
+      "height": 720
+    },
+    "sinheungsa": {
+      "width": 1080,
+      "height": 720
+    },
+    "sokcho-beach": {
+      "width": 844,
+      "height": 563
+    },
+    "sokcho-eye": {
+      "width": 1080,
+      "height": 720
+    },
+    "sokcho-lighthouse-observatory": {
+      "width": 1080,
+      "height": 720
+    },
+    "sokcho-marina": {
+      "width": 1080,
+      "height": 720
+    },
+    "sokcho-museum": {
+      "width": 1000,
+      "height": 667
+    },
+    "sokcho-port": {
+      "width": 843,
+      "height": 562
+    },
+    "sokcho-tourist-fish-market": {
+      "width": 996,
+      "height": 664
+    },
+    "sokcho-yacht-boat-club": {
+      "width": 1000,
+      "height": 667
+    },
+    "songcheon-tteok-village": {
+      "width": 1080,
+      "height": 720
+    },
+    "songjiho-beach": {
+      "width": 920,
+      "height": 613
+    },
+    "songjiho-dulle-gil": {
+      "width": 920,
+      "height": 613
+    },
+    "songjiho-lake": {
+      "width": 920,
+      "height": 613
+    },
+    "songjiho-observation-tower": {
+      "width": 919,
+      "height": 613
+    },
+    "sports-next-level": {
+      "width": 1080,
+      "height": 720
+    },
+    "subawi": {
+      "width": 918,
+      "height": 612
+    },
+    "sunrise-surf": {
+      "width": 640,
+      "height": 427
+    },
+    "teddy-bear-farm": {
+      "width": 1000,
+      "height": 667
+    },
+    "towangseong-falls-observatory": {
+      "width": 960,
+      "height": 640
+    },
+    "yangyang-namdaecheon": {
+      "width": 1080,
+      "height": 720
+    },
+    "yangyang-seorak-beach": {
+      "width": 1080,
+      "height": 721
+    },
+    "yeonggeumjeong": {
+      "width": 1000,
+      "height": 667
+    },
+    "yeongrang-lake": {
+      "width": 1080,
+      "height": 720
+    },
+    "yeongrangho-barefoot-trail": {
+      "width": 1080,
+      "height": 720
+    },
+    "yeongrangho-story-bike": {
+      "width": 1080,
+      "height": 720
+    },
+    "yeongrangho-wetland-park": {
+      "width": 1080,
+      "height": 720
+    },
+    "yukdam-falls": {
+      "width": 1000,
+      "height": 667
+    }
+  }
+}

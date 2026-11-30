@@ -158,7 +158,7 @@
     },
     {
       "name": "설악로데오거리",
-      "aliases": [],
+      "aliases": ["로데오거리"],
       "address": "강원특별자치도 속초시 중앙동 479-39",
       "sourceUrl": "https://map.naver.com/p/entry/place/1009383456",
       "coordinates": {
