@@ -179,6 +179,12 @@ pgTAP(`supabase/tests/database/`)으로 실제 권한을 확인했습니다. 정
 | `admin_users` | 접근 불가 | 접근 불가(`is_admin()` RPC로만 확인) | `07_api_role_grants` |
 | `public_submission_rate_limits`(private) | 함수 실행 불가 | 함수 실행 불가(서버만) | `02_rate_limit` |
 | `event_deletion_*` | 없음 | 읽기만(쓰기는 RPC) | `03_event_admin_rpc` |
+| `profiles` | 접근 불가(권한 오류 42501) | 로그인한 본인 행만 읽기·추가·닉네임 수정. 삭제 불가(탈퇴 때 함께 삭제). 관리자도 남의 행은 0행 | `10_profiles_and_saved_items` |
+| `saved_places`, `saved_events` | 접근 불가(권한 오류 42501) | 로그인한 본인 행만 읽기·추가·삭제. 수정 불가. 관리자도 남의 행은 0행 | `10_profiles_and_saved_items` |
+
+`profiles`·`saved_*`는 방문자 계정용 table입니다(migration `20261201074637`). 방문자가 로그인하면 관리자와 같은 `authenticated` 역할이 되므로,
+이 세 table의 조건은 `is_admin()`이 아니라 "내 행인가"(`auth.uid()`)이고, 쓰기 grant는 칸 단위입니다(`created_at`·`updated_at`은 DB가 채움).
+관리자가 아닌 로그인 사용자가 기존 table·RPC·Storage에서 관리자 권한을 얻지 못하는 것은 `04_privilege_escalation`, `08_admin_policies_per_command`, `11_non_admin_authenticated`가 확인합니다.
 
 Supabase는 table 권한(grant)을 기본으로 넓게 줍니다. migration `20261106084625`가 anon의 쓰기 grant와 새 함수의 기본 실행 권한을
 회수해서, 방문자 쓰기는 RLS에 닿기 전에 권한 오류(42501)가 납니다. 관리자(authenticated)의 쓰기와 select는 grant가 있고 RLS가 막으므로,
