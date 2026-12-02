@@ -34,7 +34,8 @@ export function EventReportForm() {
   }
 
   return (
-    <form action={formAction} className={formContainerClassName}>
+    // 방문자가 쓰는 글이라 Clarity 녹화에서 폼 전체를 가린다. 입력칸은 Clarity가 늘 가리지만 미리보기·오류 문구까지 덮는다(2026-11-30).
+    <form action={formAction} className={formContainerClassName} data-clarity-mask="true">
       <FormField id="report-title" label="제목" error={fieldErrors.title}>
         <input
           {...getFieldControlProps("report-title", { error: fieldErrors.title })}

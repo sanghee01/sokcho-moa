@@ -7,13 +7,16 @@ export const metadata: Metadata = privacyPageMetadata;
 
 // 항목 순서는 개인정보 보호법 제30조·시행령 제31조와 개인정보보호위원회 「개인정보 처리방침 작성지침(2026.4.)」을 따른다(2026-11-07).
 // 처리하는 정보, 위탁 업체, GA 설정(보관 기간 등)이 바뀌면 이 페이지와 시행일을 함께 고치고 이전 버전을 남긴다.
-const EFFECTIVE_DATE = "2026년 11월 7일";
+// 2026-12-02 Microsoft Clarity 항목을 더하며 시행일을 7일 공지 없이 바로 그날로 두었다(사용자 결정).
+const EFFECTIVE_DATE = "2026년 12월 2일";
+const PREVIOUS_VERSION_PERIOD = "2026년 11월 7일부터 12월 1일까지";
 // 보호책임자는 운영자 본인이다. 표기와 연락처는 2026-11-07 사용자 결정.
 const PRIVACY_OFFICER_NAME = "이상희";
 const PRIVACY_OFFICER_EMAIL = "dltkdgml0816@gmail.com";
 const GA_OPT_OUT_URL = "https://tools.google.com/dlpage/gaoptout";
 const GOOGLE_PRIVACY_POLICY_URL = "https://policies.google.com/privacy?hl=ko";
 const VERCEL_PRIVACY_POLICY_URL = "https://vercel.com/legal/privacy-policy";
+const MICROSOFT_PRIVACY_POLICY_URL = "https://www.microsoft.com/ko-kr/privacy/privacystatement";
 
 const listClassName = "list-disc space-y-2 pl-5";
 const linkClassName = "font-medium text-primary-text underline decoration-line-strong underline-offset-4 hover:decoration-primary";
@@ -72,6 +75,12 @@ export default function PrivacyPage() {
             사이트를 고치는 데만 쓰고, 광고에는 쓰지 않아요. 검색어 원문은 보내지 않고, 주소에 담긴 검색어도 가린 뒤 보내요.
           </li>
           <li>
+            <span className={termClassName}>화면 이용 기록</span>: Microsoft Clarity로 화면을 어디까지 내렸는지, 어디를 누르고 마우스를 어떻게 움직였는지,
+            화면 크기·기기·운영체제·브라우저 종류, IP 주소로 추정한 대략적 지역, 들어온 경로, 브라우저에 저장한 무작위 식별자(쿠키)를 처리해요.
+            이 기록으로 화면이 어떻게 쓰였는지 다시 재생해 보고, 찾기 어렵거나 눌리지 않는 곳을 고치는 데만 써요. 입력칸에 쓴 글자와 제보·의견 화면의
+            내용은 가려서 기록되지 않고, 검색 화면은 기록하지 않아요. 누구인지 알아보는 정보(로그인 정보, 이름 등)와 연결하지 않아요.
+          </li>
+          <li>
             <span className={termClassName}>반복 요청 막기</span>: 제보·의견 보내기와 조회수 집계에서 같은 곳의 반복 요청을 막으려고,
             접속 IP 주소를 비밀키로 바꾼 값과 요청 시각을 잠깐 기록해요. 이 값으로는 원래 IP 주소를 알아낼 수 없고, IP 주소 원문은 저장하지 않아요.
           </li>
@@ -96,6 +105,9 @@ export default function PrivacyPage() {
           <li>
             제보·의견과 사진: 운영자가 등록하거나 반려한 날부터 1년 동안 보관하고 지워요. 비슷한 제보가 다시 왔을 때 대조하려고 보관해요.
             그 전에 삭제를 요청하면 지체 없이 지워요.
+          </li>
+          <li>
+            화면 이용 기록: Microsoft Clarity에서 녹화는 30일, 클릭·스크롤을 모은 통계는 13개월이 지나면 지워져요. 쿠키는 브라우저에 최대 1년 남고, 직접 지울 수 있어요.
           </li>
           <li>반복 요청 막기 기록: 제한 시간(10분)이 지나면 이후 요청 때 자동으로 지워요.</li>
           <li>
@@ -131,13 +143,17 @@ export default function PrivacyPage() {
             <dt className={termClassName}>Google LLC</dt>
             <dd>Google Analytics 방문 통계 수집과 분석</dd>
           </div>
+          <div>
+            <dt className={termClassName}>Microsoft Corporation</dt>
+            <dd>Microsoft Clarity 화면 이용 기록 수집과 분석</dd>
+          </div>
         </dl>
       </PolicySection>
 
       <PolicySection id="privacy-transfer" title="5. 국외 이전">
         <p>
           아래 정보는 해외에서 처리돼요. 서비스 제공에 필요한 처리 위탁·보관으로, 「개인정보 보호법」 제28조의8 제1항 제3호에 따라 이 방침에 공개해요.
-          두 곳 모두 사이트에 접속할 때마다 네트워크로 전송돼요.
+          모두 사이트에 접속할 때마다 네트워크로 전송돼요.
         </p>
         <h3 className={subheadingClassName}>Vercel Inc.</h3>
         <dl className="space-y-3">
@@ -185,6 +201,29 @@ export default function PrivacyPage() {
             <dd>6번의 방법으로 거부할 수 있고, 거부해도 사이트는 그대로 쓸 수 있어요.</dd>
           </div>
         </dl>
+        <h3 className={`${subheadingClassName} pt-2`}>Microsoft Corporation</h3>
+        <dl className="space-y-3">
+          <div>
+            <dt className={termClassName}>연락처</dt>
+            <dd><ExternalLink href={MICROSOFT_PRIVACY_POLICY_URL}>Microsoft 개인정보처리방침</ExternalLink>의 문의 창구</dd>
+          </div>
+          <div>
+            <dt className={termClassName}>이전 국가</dt>
+            <dd>미국</dd>
+          </div>
+          <div>
+            <dt className={termClassName}>항목</dt>
+            <dd>1번의 화면 이용 기록 항목</dd>
+          </div>
+          <div>
+            <dt className={termClassName}>목적과 보유 기간</dt>
+            <dd>화면 이용 분석. 녹화는 30일, 모은 통계는 13개월이 지나면 지워져요.</dd>
+          </div>
+          <div>
+            <dt className={termClassName}>거부 방법과 효과</dt>
+            <dd>6번의 방법으로 거부할 수 있고, 거부해도 사이트는 그대로 쓸 수 있어요.</dd>
+          </div>
+        </dl>
       </PolicySection>
 
       <PolicySection id="privacy-cookies" title="6. 쿠키와 행태정보">
@@ -192,6 +231,10 @@ export default function PrivacyPage() {
           쿠키는 웹사이트가 브라우저에 저장하는 작은 기록이에요. 속초모아는 Google LLC의 Google Analytics 태그(자바스크립트)를 써서
           이름이 _ga로 시작하는 쿠키에 방문자를 구별하는 무작위 식별자와 방문 시각을 저장하고, 1번의 방문 통계 항목을 수집해요.
           목적은 이용 통계 분석이고 맞춤형 광고에는 쓰지 않아요. 수집한 정보는 미국의 Google로 전송돼 14개월 동안 보관돼요.
+        </p>
+        <p>
+          Microsoft Corporation의 Clarity 태그(자바스크립트)는 이름이 _clck, _clsk인 쿠키에 방문자와 방문을 구별하는 무작위 식별자를 저장하고,
+          1번의 화면 이용 기록 항목을 수집해요. 목적은 화면 이용 분석이고 맞춤형 광고에는 쓰지 않아요. 수집한 정보는 미국의 Microsoft로 전송돼요.
         </p>
         <p>
           같은 탭에서 한 행사의 조회수를 한 번만 세려고 브라우저 세션 저장소에도 표시를 남겨요. 탭을 닫으면 사라지고 개인을 알아볼 수 있는 정보는 없어요.
@@ -206,6 +249,7 @@ export default function PrivacyPage() {
           </li>
           <li>네이버 웨일, 삼성 인터넷: 설정의 개인정보 메뉴에서 인터넷 사용 기록(검색 데이터)을 지울 때 쿠키를 함께 골라 지워요.</li>
           <li>크롬 시크릿 창, 엣지 InPrivate 창, 웨일·삼성 인터넷 비밀 모드는 창을 닫으면 쿠키가 지워져요.</li>
+          <li>쿠키를 지우거나 막으면 Google Analytics와 Microsoft Clarity 모두 같은 방문자로 이어 기록하지 못해요.</li>
           <li>
             PC의 Chrome·Firefox·Safari·Edge에서는{" "}
             <ExternalLink href={GA_OPT_OUT_URL}>Google 애널리틱스 차단 부가기능</ExternalLink>을 설치하면 Google Analytics로 보내지 않아요.
@@ -220,7 +264,7 @@ export default function PrivacyPage() {
           제보·의견은 이름 없이 받으므로, 보낸 날짜와 제목을 알려 주시면 찾을 수 있어요.
         </p>
         <p>
-          방문 통계는 쿠키의 무작위 식별자로만 저장돼 특정인의 기록을 찾기 어려워요. 쿠키를 지우거나 차단하면 수집을 멈출 수 있어요.
+          방문 통계와 화면 이용 기록은 쿠키의 무작위 식별자로만 저장돼 특정인의 기록을 찾기 어려워요. 쿠키를 지우거나 차단하면 수집을 멈출 수 있어요.
         </p>
       </PolicySection>
 
@@ -266,7 +310,8 @@ export default function PrivacyPage() {
 
       <PolicySection id="privacy-changes" title="11. 처리방침 변경">
         <p>
-          이 방침은 {EFFECTIVE_DATE}부터 적용해요. 처음 만든 방침이라 이전 버전은 없어요.
+          이 방침은 {EFFECTIVE_DATE}부터 적용해요. 바뀐 내용: Microsoft Clarity 화면 이용 기록(1·2·4·5·6번)을 더했어요.
+          이전 버전은 {PREVIOUS_VERSION_PERIOD} 적용했고, Clarity 항목을 빼면 지금과 같아요.
           내용이 바뀌면 시행 7일 전부터 이 페이지에 바뀐 내용과 시행일을 알리고, 이전 버전과 적용 기간을 함께 공개해요.
         </p>
       </PolicySection>

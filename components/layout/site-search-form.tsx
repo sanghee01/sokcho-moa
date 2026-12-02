@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition, type FormEvent, type ReactNode } from "react";
 import { buildSiteSearchHref, SEARCH_PATH } from "@/components/layout/site-search-href";
+import { pauseClarityBeforeSearch } from "@/lib/analytics/clarity";
 
 /**
  * 통합 검색 폼(헤더 검색창과 검색 화면 입력창이 함께 쓴다). 스크립트가 없으면 일반 GET 폼으로 /search?q=에 가고,
@@ -30,6 +31,8 @@ export function SiteSearchForm({
     const query = String(formData.get("q") ?? "").trim();
     const type = formData.get("type");
     onSubmitQuery?.(query);
+    // 검색어가 담긴 주소가 Clarity 녹화에 남지 않게 주소가 바뀌기 전에 멈춘다(2026-11-30).
+    pauseClarityBeforeSearch();
     startTransition(() => router.push(buildSiteSearchHref(query, typeof type === "string" ? type : null)));
   }
 

@@ -198,6 +198,23 @@ test("공유하기는 기기에 맞는 방식으로 행사 주소를 공유하�
   ))).toBe(true);
 });
 
+// Clarity는 Vercel 운영 배포에서만 켠다(lib/analytics/clarity.ts). E2E의 production build는 Vercel 운영이 아니므로 녹화 스크립트가 없어야 한다.
+// 혹시 켜지더라도 바깥으로 나가지 않게 막아 둔다.
+test("로컬 production build에서는 Clarity를 불러오지 않는다", async ({ page }) => {
+  const clarityRequests: string[] = [];
+  await page.route((url) => url.hostname.endsWith("clarity.ms"), (route) => {
+    clarityRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto(SAMPLE_EVENT_PATH);
+  // hydration 뒤에 보내는 상세 도달 이벤트를 먼저 기다려, afterInteractive 스크립트가 돌 시간이 지난 뒤에 확인한다.
+  await expect.poll(() => analyticsEventParams(page, "event_detail_viewed")).toHaveLength(1);
+
+  await expect(page.locator("script#microsoft-clarity")).toHaveCount(0);
+  expect(await page.evaluate(() => "clarity" in window)).toBe(false);
+  expect(clarityRequests).toEqual([]);
+});
+
 test("GA 이벤트는 탐색부터 상세 도달까지 구조화된 파라미터로 수집한다", async ({ page }) => {
   await page.goto("/");
 
