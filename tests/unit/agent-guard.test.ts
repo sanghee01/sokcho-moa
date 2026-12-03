@@ -1,0 +1,134 @@
+import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+// AGENTS.md "운영 데이터"의 차단 규칙은 Claude Code·Codex·Cursor·Antigravity의 hook이 같은 스크립트로 집행한다(2026-12-03).
+// 도구마다 hook 입력과 응답 모양이 달라서, 각 도구 공식 문서의 모양으로 막힘과 통과를 확인한다.
+const REPO_ROOT = process.cwd();
+const GUARD_SCRIPT = path.join(REPO_ROOT, "scripts/agent-guard.mjs");
+// 가장 오래된 migration은 항상 Git에 커밋돼 있다.
+const COMMITTED_MIGRATION = path.join(
+  "supabase/migrations",
+  readdirSync(path.join(REPO_ROOT, "supabase/migrations"))
+    .filter((name) => name.endsWith(".sql"))
+    .sort()[0],
+);
+const NEW_MIGRATION = "supabase/migrations/29991231000000_agent_guard_test.sql";
+const SECRET_ENV_PATH = path.join(REPO_ROOT, ".env.local");
+const GENERATED_TYPES_PATH = path.join(REPO_ROOT, "lib/supabase/database.types.ts");
+
+interface GuardResult {
+  exitCode: number | null;
+  stdout: string;
+}
+
+function runGuard(input: object): GuardResult {
+  const result = spawnSync("node", [GUARD_SCRIPT], { encoding: "utf8", input: JSON.stringify(input) });
+  return { exitCode: result.status, stdout: result.stdout };
+}
+
+function codexPatch(action: "Add" | "Update" | "Delete", filePath: string): string {
+  return ["*** Begin Patch", `*** ${action} File: ${filePath}`, "+-- agent guard test", "*** End Patch"].join("\n");
+}
+
+describe("agent-guard: Claude Code PreToolUse", () => {
+  function claudeToolCall(toolName: string, toolInput: object): object {
+    return { cwd: REPO_ROOT, hook_event_name: "PreToolUse", tool_input: toolInput, tool_name: toolName };
+  }
+
+  it.each([
+    ["운영 DB에 migration 적용", claudeToolCall("Bash", { command: "pnpm exec supabase db push" })],
+    ["비밀값 파일 출력", claudeToolCall("Bash", { command: "cat .env.local" })],
+    ["비밀값 파일 읽기", claudeToolCall("Read", { file_path: SECRET_ENV_PATH })],
+    ["커밋된 migration 수정", claudeToolCall("Edit", { file_path: path.join(REPO_ROOT, COMMITTED_MIGRATION) })],
+    ["생성 타입 덮어쓰기", claudeToolCall("Write", { file_path: GENERATED_TYPES_PATH })],
+  ])("%s는 막는다", (_name, input) => {
+    expect(runGuard(input).exitCode).toBe(2);
+  });
+
+  it.each([
+    ["로컬 DB 초기화", claudeToolCall("Bash", { command: "pnpm db:reset" })],
+    ["예시 env 읽기", claudeToolCall("Read", { file_path: path.join(REPO_ROOT, ".env.example") })],
+    ["새 migration 작성", claudeToolCall("Write", { file_path: path.join(REPO_ROOT, NEW_MIGRATION) })],
+  ])("%s는 통과한다", (_name, input) => {
+    expect(runGuard(input).exitCode).toBe(0);
+  });
+});
+
+describe("agent-guard: Codex PreToolUse", () => {
+  function codexToolCall(toolName: "Bash" | "apply_patch", command: string): object {
+    return { cwd: REPO_ROOT, hook_event_name: "PreToolUse", tool_input: { command }, tool_name: toolName };
+  }
+
+  it.each([
+    ["운영 프로젝트 연결", codexToolCall("Bash", "pnpm exec supabase link --project-ref abc")],
+    ["패치로 커밋된 migration 수정", codexToolCall("apply_patch", codexPatch("Update", COMMITTED_MIGRATION))],
+    ["패치로 비밀값 파일 작성", codexToolCall("apply_patch", codexPatch("Add", ".env.local"))],
+  ])("%s는 막는다", (_name, input) => {
+    expect(runGuard(input).exitCode).toBe(2);
+  });
+
+  it("패치로 새 migration을 만들면 통과한다", () => {
+    expect(runGuard(codexToolCall("apply_patch", codexPatch("Add", NEW_MIGRATION))).exitCode).toBe(0);
+  });
+});
+
+describe("agent-guard: Cursor hooks", () => {
+  // Cursor는 permission hook이 exit 0으로 끝날 때 JSON 응답이 없으면 작업을 막는다.
+  function cursorHook(hookEventName: string, fields: object): object {
+    return { cursor_version: "2026.12.01", cwd: REPO_ROOT, hook_event_name: hookEventName, workspace_roots: [REPO_ROOT], ...fields };
+  }
+
+  it.each([
+    ["Supabase 호스트로 psql 접속", cursorHook("beforeShellExecution", { command: "psql postgres://user@db.abc.supabase.co:5432/postgres" })],
+    ["비밀값 파일 읽기", cursorHook("beforeReadFile", { file_path: SECRET_ENV_PATH })],
+    ["가져온 Claude hook의 셸 명령", cursorHook("preToolUse", { tool_input: { command: "supabase db push --linked" }, tool_name: "Shell" })],
+    ["생성 타입 덮어쓰기", cursorHook("preToolUse", { tool_input: { file_path: GENERATED_TYPES_PATH }, tool_name: "Write" })],
+  ])("%s는 막고 deny로 답한다", (_name, input) => {
+    const result = runGuard(input);
+    expect(result.exitCode).toBe(2);
+    expect(JSON.parse(result.stdout)).toMatchObject({ permission: "deny" });
+  });
+
+  it("허용하는 명령에는 allow로 답한다", () => {
+    const result = runGuard(cursorHook("beforeShellExecution", { command: "pnpm test" }));
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ permission: "allow" });
+  });
+});
+
+describe("agent-guard: Antigravity PreToolUse", () => {
+  // Antigravity는 exit 코드가 아니라 stdout JSON의 decision으로 막고 통과시킨다.
+  function antigravityToolCall(toolName: string, args: object): object {
+    return {
+      conversationId: "agent-guard-test",
+      cwd: REPO_ROOT,
+      hookEventName: "PreToolUse",
+      stepIdx: 0,
+      toolCall: { args, id: "toolu_01", name: toolName },
+      workspacePaths: [REPO_ROOT],
+    };
+  }
+
+  it.each([
+    ["운영 DB에 migration 적용", antigravityToolCall("run_command", { CommandLine: "pnpm exec supabase db push", WaitMsBeforeAsync: 0 })],
+    ["비밀값 파일 출력", antigravityToolCall("run_command", { CommandLine: "cat .env.local", WaitMsBeforeAsync: 0 })],
+    ["비밀값 파일 읽기", antigravityToolCall("read_file", { Path: SECRET_ENV_PATH })],
+    ["커밋된 migration 수정", antigravityToolCall("edit_file", { Path: path.join(REPO_ROOT, COMMITTED_MIGRATION), Replacement: "", Target: "" })],
+    ["생성 타입 덮어쓰기", antigravityToolCall("write_file", { Content: "", Path: GENERATED_TYPES_PATH })],
+  ])("%s는 deny로 답한다", (_name, input) => {
+    const result = runGuard(input);
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ decision: "deny" });
+  });
+
+  it.each([
+    ["로컬 test", antigravityToolCall("run_command", { CommandLine: "pnpm test", WaitMsBeforeAsync: 0 })],
+    ["새 migration 작성", antigravityToolCall("write_file", { Content: "", Path: path.join(REPO_ROOT, NEW_MIGRATION) })],
+  ])("%s는 allow로 답한다", (_name, input) => {
+    const result = runGuard(input);
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ decision: "allow" });
+  });
+});

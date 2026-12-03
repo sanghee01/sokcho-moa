@@ -65,7 +65,9 @@ public/              brand/(헤더 로고 wordmark.webp, 기본 포스터 defaul
                      icon.jpeg(검색엔진 로고)와 검색엔진 소유 확인 html은 URL이 외부에 알려져 있어 루트에 둔다
 tests/               unit/(Vitest), e2e/(Playwright, 로컬 Supabase)
 proxy.ts             없는 토픽 404, /months·/calendar·예전 검색 주소(?q=) 리다이렉트, 관리자 세션 갱신
-.claude/             Claude Code 설정. hooks/guard-tool-use.mjs가 운영 DB 명령·비밀값 파일·커밋된 migration 수정을 실행 전에 막음
+scripts/             장소 seed 생성·점검, 이미지 처리, agent-guard.mjs(AI 도구 hook이 운영 DB 명령·비밀값 파일·커밋된 migration 수정을 실행 전에 막는 규칙)
+.claude/, .codex/,   AI 도구별 hook 연결 설정(Antigravity는 .agents/). 지침 원본은 AGENTS.md이고,
+.cursor/, .agents/   각 도구의 hook은 scripts/agent-guard.mjs를 부르기만 함
 .ai/                 화면 명세(DESIGN.md), 리뷰 정책(review/). AI 작업 규칙은 루트·폴더별 AGENTS.md
 ```
 
