@@ -156,13 +156,13 @@ async function EventDetail({ slug }: { slug: string }) {
             {/* 조회수는 분야 줄 오른쪽 끝에 아이콘 없이 작게 둔다(모바일·PC 같음, 2026-11-07 사용자 결정). */}
             <EventViewCount value={event.viewCount} className="ml-auto text-caption text-content-subtle" />
           </div>
-          {/* 저장 버튼은 제목 오른쪽에 둔다(가볼만한 곳 상세와 같음). 하단 행동 바는 신청·예매, 행사 안내, 공유하기로 이미 찬다(2026-12-03). */}
-          <div className="mt-2 flex items-start justify-between gap-3">
-            <h1 className="min-w-0 text-title-1 text-content-strong lg:text-title-1-lg">{event.title}</h1>
-            <SaveButton contentType="event" id={event.id} returnPath={`/events/${encodeURIComponent(event.slug)}`} />
-          </div>
+          <h1 className="mt-2 text-title-1 text-content-strong lg:text-title-1-lg">{event.title}</h1>
           <EventFactList event={event} renderedAt={renderedAt} />
-          <EventActionBar event={event} />
+          {/* 저장 버튼은 하단 행동 바 맨 왼쪽에 둔다. 제목 오른쪽에 두면 내렸을 때 화면 밖으로 나갔다(2026-12-03 사용자 결정). */}
+          <EventActionBar
+            event={event}
+            leadingAction={<SaveButton contentType="event" id={event.id} returnPath={`/events/${encodeURIComponent(event.slug)}`} />}
+          />
         </div>
 
         {Boolean(introduction) && (

@@ -170,7 +170,8 @@ GA4 주요 이벤트(Key event)는 `application_link_clicked`(2026-10-25 지정)
 - `status_tab`
 - `result_count`
 - `map_category`, `event_count`, `reason`(지도 탭, 2026-11-16 등록)
-- 등록할 것(2026-11-21 출시 때): `content_type`, `place_category`, `link_type`, `select_method`, `notice_kind`, `region`·`surface`(지역 select, 2026-11-22), `place_region`(장소 상세의 지역, 2026-11-22). `place_slug`·`content_id`·`notice_id`는 값이 계속 늘어나 등록하지 않는다
+- `content_type`, `place_category`, `link_type`, `select_method`, `notice_kind`, `region`·`surface`(지역 select), `place_region`(장소 상세의 지역). 2026-12-03에 GA 속성에서 모두 등록된 것을 확인했다. `place_slug`·`content_id`·`notice_id`는 값이 계속 늘어나 등록하지 않는다
+- 계정 이벤트(2026-12-03)는 새로 등록할 것이 없다. `content_saved`·`content_unsaved`·`login_required`는 위의 `content_type`을 쓴다. `login`·`sign_up`의 `method`는 따로 등록하지 않았고, GA4 기본 측정기준 "방법"으로 보이는지는 배포 뒤 첫 이벤트로 확인한다
 - `in_app_browser`(유입 경로, 2026-11-17 등록)
 
 `event_slug`, `place_name`, 날짜처럼 값 종류가 계속 늘어나는 항목은 등록하지 않는다. 행사 상세에서 일어난 이벤트는 모든 이벤트에 자동으로 붙는 페이지 경로로 행사를 구분한다.

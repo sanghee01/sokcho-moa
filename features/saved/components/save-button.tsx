@@ -26,7 +26,7 @@ async function fetchSavedState() {
 }
 
 /**
- * 상세 화면 제목 옆의 저장 버튼(.ai/DESIGN.md SaveButton). 상세는 모두에게 같은 HTML로 캐시되므로 빈 책갈피로 먼저 그리고,
+ * 상세 화면 하단 행동 바 맨 왼쪽의 저장 버튼(.ai/DESIGN.md SaveButton). 상세는 모두에게 같은 HTML로 캐시되므로 빈 책갈피로 먼저 그리고,
  * 화면이 뜬 뒤 내 상태를 받아 채운다. 로그인하지 않고 누르면 로그인 화면으로 가고, 로그인하면 returnPath(이 상세)로 돌아온다.
  * 돌아온 뒤 저장을 대신 눌러 주지는 않는다(2026-12-01 결정: 한 번 더 누르면 된다).
  */
@@ -96,7 +96,7 @@ export function SaveButton({ contentType, id, returnPath }: { contentType: Saved
         저장
       </button>
       {errorMessage !== null && (
-        <p role="alert" className="absolute right-0 top-full z-10 mt-1 w-max max-w-64 rounded-badge bg-surface px-2 py-1 text-caption font-semibold text-danger shadow-floating">
+        <p role="alert" className="absolute bottom-full left-0 z-10 mb-2 w-max max-w-64 rounded-badge bg-surface px-2 py-1 text-caption font-semibold text-danger shadow-floating">
           {errorMessage}
         </p>
       )}

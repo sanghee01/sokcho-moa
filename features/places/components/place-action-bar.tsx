@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ExternalLink, MapPin, Ticket } from "lucide-react";
 import { BottomActionBar } from "@/components/ui/bottom-action-bar";
 import { iconProps } from "@/components/ui/icon";
@@ -11,7 +12,7 @@ import { analyticsData } from "@/lib/analytics/events";
  * 공식 홈페이지는 시설 누리집이나 지자체 관광 안내 페이지(official_url)다. 버튼 이름은 "장소 안내"로 했다가 길 안내로 읽혀 되돌렸고, 아이콘도 예전처럼 둔다(2026-11-29 사용자 결정). 길찾기는 행사처럼 핵심 정보의 주소 아래 "네이버 지도" 링크로 둔다.
  * official_url이 없는 곳(2026-11-29 seed 기준 129곳 중 2곳)은 바에 primary가 비지 않게 길찾기가 공식 홈페이지 자리를 잇는다(2026-11-29 사용자 결정).
  */
-export function PlaceActionBar({ place }: { place: ActivityPlace }) {
+export function PlaceActionBar({ place, leadingAction }: { place: ActivityPlace; /** 바 맨 왼쪽에 둘 저장 버튼. 다른 feature의 부품이라 app이 넘겨준다. */ leadingAction?: ReactNode }) {
   // 빈 문자열도 주소가 없는 것으로 본다.
   const officialUrl = place.officialUrl || null;
   const bookingUrl = place.bookingUrl || null;
@@ -19,6 +20,7 @@ export function PlaceActionBar({ place }: { place: ActivityPlace }) {
 
   return (
     <BottomActionBar
+      leadingAction={leadingAction}
       accentLink={bookingUrl === null ? null : {
         href: bookingUrl,
         label: "예매하기",

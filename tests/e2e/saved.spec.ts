@@ -41,6 +41,15 @@ test("로그인하지 않고 저장을 누르면 로그인 화면으로 가고, 
   expect(savedStateRequests).toBe(0);
 });
 
+for (const path of [SAMPLE_EVENT_PATH, SAMPLE_PLACE.path]) {
+  test(`${path} 모바일에서 끝까지 내려도 저장 버튼이 화면 안에 있다`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-chromium", "하단 행동 바가 화면 아래에 고정되는 모바일 폭에서만 본다");
+    await page.goto(path);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(saveButton(page)).toBeInViewport();
+  });
+}
+
 test("로그인하지 않고 MY를 열면 그 자리에 로그인 안내가 보이고, 로그인하면 MY로 돌아온다", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "MY", exact: true }).click();
