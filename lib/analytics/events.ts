@@ -1,3 +1,5 @@
+import { trackClarityEvent } from "@/lib/analytics/clarity";
+
 /** 목록의 진행중·마감 탭. 탭 전환과 검색 결과 이벤트가 함께 쓴다. */
 export type AnalyticsStatusTab = "active" | "closed";
 
@@ -273,6 +275,8 @@ export function parseAnalyticsProperties(value: string | undefined): AnalyticsPr
 function sendAnalyticsEvent(name: AnalyticsEvent, properties: AnalyticsProperties) {
   if (typeof window === "undefined") return;
   window.gtag?.("event", name, compactProperties(properties));
+  // 녹화를 고르는 데 쓰는 몇 가지만 Clarity에도 이름만 보낸다(lib/analytics/clarity.ts).
+  trackClarityEvent(name, properties);
 }
 
 function compactProperties(properties: AnalyticsProperties): AnalyticsProperties {

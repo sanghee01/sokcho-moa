@@ -49,6 +49,23 @@ export function getNaverMapClientId() {
   return process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID?.trim() || null;
 }
 
+// Clarity 프로젝트 ID는 불러오기 스크립트 문자열에 그대로 들어가므로 영문 소문자·숫자만 받는다(lib/analytics/clarity.ts).
+const clarityProjectIdSchema = z.string().regex(/^[a-z0-9]{6,32}$/, "Clarity 설정 > 개요의 프로젝트 ID(영문 소문자·숫자)를 넣어 주세요.");
+
+/**
+ * Microsoft Clarity 프로젝트 ID(2026-11-30). 없으면 Clarity를 불러오지 않을 뿐 사이트는 그대로 동작한다.
+ * 값을 잘못 넣으면 빌드에서 멈춰, 엉뚱한 문자열이 운영 화면 스크립트에 들어가지 않게 한다.
+ */
+export function getClarityProjectId() {
+  const value = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID?.trim();
+  if (!value) return null;
+  const parsed = clarityProjectIdSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error(`NEXT_PUBLIC_CLARITY_PROJECT_ID가 올바르지 않습니다: ${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
+}
+
 export function getPublicEnv(): PublicEnv {
   const parsed = publicEnvSchema.safeParse({
     NEXT_PUBLIC_SITE_URL: resolveSiteUrl(),

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [{ "command": "node scripts/agent-guard.mjs", "failClosed": true }],
+    "beforeReadFile": [{ "command": "node scripts/agent-guard.mjs", "failClosed": true }],
+    "preToolUse": [{ "command": "node scripts/agent-guard.mjs", "matcher": "Write", "failClosed": true }]
+  }
+}

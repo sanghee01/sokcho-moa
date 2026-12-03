@@ -3,28 +3,70 @@
 AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유만 둡니다. 이 문서는 사람이 읽는 기록으로, 규칙을 **언제, 무엇을 근거로**
 정했는지 남깁니다. 규칙 본문의 원본은 각 `AGENTS.md`입니다.
 
-## AI 지침 구조 (2026-11-06)
+## AI 지침 구조 (2026-11-06, 여러 도구로 넓힘 2026-12-03)
 
-- **결정**: 폴더마다 `AGENTS.md`를 원본으로 두고, 같은 폴더의 `CLAUDE.md`는 `@AGENTS.md` 한 줄로 불러옵니다.
+- **결정**: 폴더마다 `AGENTS.md`를 원본으로 두고, 도구별 파일은 원본을 불러오는 연결만 둡니다. Codex·Cursor·Antigravity는 `AGENTS.md`를 바로 읽고,
+  Claude Code는 같은 폴더의 `CLAUDE.md`(`@AGENTS.md` 한 줄)로 읽습니다.
   예전의 `.ai/RULES.md`, `.ai/CONVENTIONS.md`는 루트와 폴더별 `AGENTS.md`로 나눠 옮겼습니다. 화면 명세(`.ai/DESIGN.md`)와 리뷰 정책(`.ai/review/`)은 그대로 둡니다.
-- **이유**: Supabase 규칙은 `supabase/`를 고칠 때만, 화면 규칙은 화면을 고칠 때만 읽히게 하면서 Claude Code와 Codex가 같은 원본을 읽게 하려고.
+- **이유**: Supabase 규칙은 `supabase/`를 고칠 때만, 화면 규칙은 화면을 고칠 때만 읽히게 하면서 여러 에이전트 도구가 같은 원본을 읽게 하려고.
+  2026-12-03 사용자가 Claude Code 외에 Codex·Cursor·Antigravity CLI를 함께 쓰기로 해, Claude 메모리에만 있던 결정을 저장소와 개인 메모로 옮기고 연결을 네 도구로 넓혔습니다.
   - Claude Code는 하위 폴더 파일을 다룰 때 그 폴더의 `CLAUDE.md`를 불러오고, 루트에 `CLAUDE.md`가 있으면 `AGENTS.md`를 따로 읽지 않습니다.
     다른 도구와 파일을 함께 쓸 때 `@AGENTS.md` import를 안내합니다([Claude Code memory](https://code.claude.com/docs/en/memory)).
   - Codex는 루트부터 작업 폴더까지의 `AGENTS.md`를 이어 붙이고, 합계 32KiB까지만 읽습니다. `@` import는 지원하지 않습니다
-    ([Codex AGENTS.md](https://developers.openai.com/codex/agent-configuration/agents-md), [agents.md](https://agents.md/)).
+    ([Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [agents.md](https://agents.md/)).
+  - Cursor(2026-11-30부터 이름이 Grok Build)는 루트와 하위 폴더의 `AGENTS.md`와 `CLAUDE.md`를 읽습니다. `.cursor/rules`는 선택이라 쓰지 않습니다
+    ([Grok Build rules](https://docs.grok.com/build/agents-window/rules)).
+  - Antigravity(CLI는 `agy`)는 시작한 폴더부터 저장소 루트까지의 `AGENTS.md`·`GEMINI.md`를 읽고, 그 아래 하위 폴더의 `AGENTS.md`는
+    파일을 다뤄도 읽지 않습니다. 루트 `AGENTS.md`의 "자동으로 불러오지 않았으면 직접 읽습니다"가 이 경우를 맡습니다. 파일당 24KB까지 읽습니다
+    ([Antigravity rules](https://antigravity.google/docs/rules), [customization discovery](https://antigravity.google/docs/customization-discovery)).
   - `.claude/rules`의 경로 지정은 Claude 전용이라 쓰지 않았습니다.
   - supabase/supabase 저장소가 같은 방식(폴더별 `AGENTS.md` + `CLAUDE.md`의 `@AGENTS.md`)을 씁니다.
 - **고르지 않은 대안**: 봄봄(Bombom-Team/client)처럼 `.ai/`에 원본을 모으고 폴더마다 symlink를 두는 방식. 한 곳에서 볼 수 있지만,
   symlink 위치에서 상대 링크가 깨지고 Claude의 편집이 symlink를 거쳐 쓰지 않으며, 링크를 검사하는 장치가 따로 필요합니다.
-- **실행 전 차단(2026-11-06)**: 예외 없는 운영 안전 규칙은 문장 대신 Claude Code 설정으로 막습니다.
-  `.claude/settings.json`의 PreToolUse hook(`.claude/hooks/guard-tool-use.mjs`)이 운영 Supabase 명령(`--remote`, `link`, `db push`,
-  `migration repair`, Supabase 호스트로의 `psql`), 비밀값 파일(.env, .env*.local) 읽기·쓰기, 커밋된 migration과 `database.types.ts` 수정을
-  막고, 같은 파일은 deny 규칙에도 둡니다. Bash deny 규칙은 명령 앞부분만 비교해 `pnpm exec supabase … --remote`를 놓치므로 hook으로 검사합니다
-  ([permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks)).
-  Codex는 이 설정을 읽지 않고, 사용자가 터미널에서 직접 실행하는 명령은 거치지 않습니다.
-  `main` 직접 커밋은 리팩토링 기간(로드맵 0~9단계)에 사용자가 허용했으므로 막지 않고, 끝난 뒤 GitHub ruleset으로 보호합니다.
+- **실행 전 차단(2026-11-06, 도구 공용으로 2026-12-03)**: 예외 없는 운영 안전 규칙은 문장 대신 hook으로 실행 전에 막습니다.
+  막는 것은 운영 Supabase 명령(`--remote`, `--linked`, `link`, `db push`, `migration repair`, Supabase 호스트로의 `psql`), 비밀값 파일(.env, .env*.local) 읽기·쓰기,
+  커밋된 migration과 `database.types.ts` 수정입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
+  스크립트가 도구마다 다른 hook 입력을 같은 모양으로 바꿔 검사하고, 도구가 "막음"으로 받는 방식(Claude Code·Codex·Cursor는 exit 2, Antigravity는 JSON)으로 답합니다.
+  도구별 입력과 응답은 `tests/unit/agent-guard.test.ts`가 확인합니다.
+  - Claude Code: `.claude/settings.json`의 PreToolUse. 같은 파일을 deny 규칙에도 둡니다. Bash deny 규칙은 명령 앞부분만 비교해 `pnpm exec supabase … --remote`를
+    놓치므로 hook으로 검사합니다([permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks)).
+  - Codex: `.codex/hooks.json`의 PreToolUse(`Bash`, 파일 수정 `apply_patch`). 프로젝트를 신뢰하고 `/hooks`에서 검토·승인해야 실행되며,
+    linked worktree는 원래 체크아웃의 `.codex/`를 읽습니다([Codex hooks](https://learn.chatgpt.com/docs/hooks)).
+  - Cursor: `.cursor/hooks.json`의 `beforeShellExecution`·`beforeReadFile`·`preToolUse`(Write). Cursor는 `.claude/settings.json` hook도 기본으로 가져오지만,
+    가져온 hook은 오류가 나면 통과시키므로 `failClosed`를 단 hook을 따로 둡니다. permission hook이 JSON 응답 없이 끝나면 작업을 막아서 허용도 JSON으로 답합니다
+    ([Agents Window hooks](https://docs.grok.com/build/agents-window/hooks), [third-party hooks](https://docs.grok.com/build/agents-window/reference/third-party-hooks)).
+  - Antigravity: `.agents/hooks.json`의 PreToolUse(`run_command`·`read_file`·`write_file`·`edit_file`). 입력은 `toolCall.name`·`toolCall.args`(`CommandLine`, `Path`)이고,
+    exit 코드가 아니라 stdout JSON의 `decision`(`allow`·`deny`)으로 답합니다. hook 명령은 `.agents/` 폴더에서 실행되므로 스크립트 경로를 `git rev-parse --show-toplevel`로 찾습니다.
+    `.claude/settings.json`의 hook과 권한은 가져오지 않고, deny 권한 규칙은 개인 설정(`~/.gemini/antigravity-cli/settings.json`)에만 둘 수 있습니다
+    ([Antigravity hooks](https://antigravity.google/docs/hooks), [Migrate from Claude Code](https://antigravity.google/docs/migration/claude-code)).
+    2026-12-03 `agy` 1.5.21로 임시 저장소에서 운영 Supabase 명령과 생성 타입 쓰기가 막히고 일반 명령은 통과하는 것을 확인했습니다.
+  - 각 도구 문서가 hook을 완전한 경계가 아닌 가드레일로 설명합니다. 사용자가 터미널에서 직접 실행하는 명령은 거치지 않습니다.
 - 결정 기록(이 문서)을 AI 문서 밖에 둔 이유: [Claude Code best practices](https://code.claude.com/docs/en/best-practices)는 AI 지침을 짧게,
-  코드로 알 수 없는 것만 쓰라고 권합니다. 두 도구 모두 매번 읽는 문서의 토큰을 줄입니다.
+  코드로 알 수 없는 것만 쓰라고 권합니다. 모든 도구가 매번 읽는 문서의 토큰을 줄입니다.
+
+## Git (2026-11-06, 2026-12-03)
+
+규칙 본문: [루트 AGENTS.md의 Git](../../AGENTS.md#git).
+
+| 규칙 | 이유와 근거 |
+| --- | --- |
+| 커밋은 작업 묶음 단위로 적게, 피드백 수정은 push 전이면 직전 커밋에 합침 | 2026-11-06 사용자 결정. 단계마다 커밋을 나눠 커밋이 너무 잦았음 |
+| 커밋 메시지에 AI 공동 작업 표시를 넣지 않고 본문은 짧은 개조식 | 2026-11-06 사용자 결정 |
+| branch(worktree)에서 작업하고 PR 없이 `main`에 fast-forward | 2026-12-03 사용자 결정. 리팩토링 기간(2026-11-06~)에는 `main`에 바로 커밋했고, 2026-11-15 "작업 흐름을 다듬는 중"이라 PR을 쓰지 않기로 함. 그 뒤 실제로 worktree 브랜치에서 작업해 fast-forward로 합쳐 와서 이를 규칙으로 정함. `main` 보호(GitHub ruleset)는 정하지 않음 |
+| 동시에 하는 작업은 worktree로 나누고 커밋 전 `git diff --cached --stat` | 2026-11-06 한 작업 폴더에서 세 작업이 동시에 돌다 남이 스테이징한 파일이 커밋에 섞임(push 전에 분리). Git의 스테이징 영역은 작업 폴더마다 하나 |
+
+## 기존 코드 고치기 (2026-11-06)
+
+- **결정**: 이상한 기존 코드는 근거(공식 문서, 저장소의 일관된 패턴, 실패하는 test)를 들어 고치고 보고합니다. 이유를 모르는 코드를 설명할 때는 추측하지 않습니다.
+  규칙 본문: [루트 AGENTS.md의 작업 원칙](../../AGENTS.md#작업-원칙).
+- **이유**: 기존 코드는 설계 없이 AI에게 기능을 시켜 만들어 사용자도 의도를 모릅니다. 매번 묻는 것은 진행만 막습니다.
+  삭제·구조 변경, 운영 DB 쓰기, 공개 URL 변경, 되돌릴 수 없는 작업, 의존성·설정 변경은 그대로 먼저 묻습니다.
+
+## 운영 설정 문서 (2026-12-03)
+
+- **결정**: 코드 밖 운영 설정(도메인·리다이렉트, 검색 등록 확인 파일·레코드, Auth Site URL)과 장소 좌표 찾는 법을 [docs/operations.md](../operations.md)에 둡니다.
+- **이유**: 대시보드에만 있거나 코드가 부르지 않는 파일이라, 저장소만 보는 에이전트가 정리 대상으로 오해할 수 있습니다.
+  장소 좌표에서 캡차를 요구하는 검색 API를 쓰지 않는 것은 2026-11-21 사용자 결정입니다.
 
 ## 테스트 (2026-11-06)
 

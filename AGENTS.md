@@ -17,8 +17,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 지침 파일 구조
 
-- 규칙의 원본은 각 폴더의 `AGENTS.md`입니다. 같은 폴더의 `CLAUDE.md`는 `@AGENTS.md` 한 줄로 원본을 불러옵니다.
-  Codex는 `AGENTS.md`를, Claude Code는 `CLAUDE.md`를 읽어 두 도구가 같은 원본을 씁니다.
+- 규칙의 원본은 각 폴더의 `AGENTS.md`입니다. Codex·Cursor·Antigravity는 `AGENTS.md`를 바로 읽고,
+  Claude Code는 `CLAUDE.md`(`@AGENTS.md` 한 줄)로 같은 원본을 불러옵니다.
+- 개인 맥락(목적, 남은 결정, 일하는 방식)은 Git에서 뺀 `docs/my-docs/portfolio/00-purpose.md`부터 읽습니다. worktree에는 없고 원래 저장소 폴더에만 있습니다.
 - **작업할 파일이 아래 경로에 있으면 그 폴더의 `AGENTS.md`를 먼저 읽습니다.** 도구가 자동으로 불러오지 않았으면 직접 읽습니다.
 
 | 작업 경로 | 먼저 읽을 문서 | 내용 |
@@ -36,7 +37,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 작업 원칙
 
 - 삭제·리팩토링·구조 변경은 사용자가 이해하고 결정한 뒤에만, 그 범위 안에서 합니다. 필요해 보이면 작업하지 않고 근거와 함께 제안합니다.
-- 이유를 모르는 기존 코드는 추측해 설명하지 않고 "이유 확인 필요"로 남깁니다.
+- 이상한 기존 코드는 근거(공식 문서, 저장소의 일관된 패턴, 실패하는 test)를 들어 고치고 보고합니다. 이유를 모르는 코드는 추측해 설명하지 않고 "이유 확인 필요"로 남깁니다.
 - 한 작업은 한 영역의 좁은 변경으로 제한합니다. 관련 없는 refactor, rename, reformatting, dependency 변경을 섞지 않습니다.
 - 사용자 요청이 목표와 범위를 정합니다. 요청한 결과에 직접 필요한 supporting file은 함께 고칠 수 있습니다.
 - code와 configuration으로 확인할 수 있는 사실은 먼저 확인합니다. 제품 동작, 데이터 계약(table·RPC·server action의 입력과 반환),
@@ -74,8 +75,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `.env.local` 등 실제 비밀값 파일을 읽거나 출력하지 않습니다. 변수 이름은 `.env.example`에서 확인합니다.
 - `supabase/review/`는 운영 행사 정보가 담긴 수집 검토 자료라 Git에 넣지 않고, 사용자가 지정하지 않으면 근거로 쓰지 않습니다.
 - migration 작성 규칙은 [supabase/AGENTS.md](supabase/AGENTS.md)에 있습니다.
-- Claude Code에서는 이 중 운영 Supabase 명령, 비밀값 파일, 커밋된 migration·생성 타입 수정을 `.claude/hooks/guard-tool-use.mjs`가
-  실행 전에 막습니다. 막히면 우회하지 말고 사용자에게 알립니다.
+- 이 중 운영 Supabase 명령, 비밀값 파일, 커밋된 migration·생성 타입 수정은 `scripts/agent-guard.mjs`가 Claude Code·Codex·Cursor·Antigravity hook으로
+  실행 전에 막습니다. hook이 없는 도구에서도 규칙은 같고, 막히면 우회하지 말고 사용자에게 알립니다.
+- 지우면 안 되는 운영 설정(도메인, 검색 등록 확인 파일)과 장소 좌표 찾는 법은 [docs/operations.md](docs/operations.md)에 있습니다.
 
 ## 검증 및 완료
 
@@ -149,14 +151,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - commit은 사용자가 요청할 때만, push는 사용자가 채팅에서 직접 요청할 때만 합니다.
 - 커밋은 작업 묶음 단위로 적게 만듭니다. 사용자 피드백으로 이어지는 작은 수정은 커밋마다 나누지 않고, 아직 push하지 않았으면 같은 주제의 직전 커밋에 합치거나
-  사용자가 커밋을 요청할 때 한 번에 묶습니다(2026-11-06 사용자 결정: 커밋이 너무 잦았음).
-- 커밋 메시지에 `Co-Authored-By` 같은 AI 공동 작업 표시를 넣지 않습니다. 본문은 핵심만 짧은 개조식(`- `)으로 씁니다(2026-11-06 사용자 결정).
-- `main`에 직접 commit하지 않고 작업 branch에서 진행합니다. PR 본문은 [PR 템플릿](.github/pull_request_template.md)을 따릅니다.
+  사용자가 커밋을 요청할 때 한 번에 묶습니다.
+- 커밋 메시지에 `Co-Authored-By` 같은 AI 공동 작업 표시를 넣지 않습니다. 본문은 핵심만 짧은 개조식(`- `)으로 씁니다.
+- 작업은 branch(worktree)에서 하고, 합칠 때는 PR 없이 `main`에 fast-forward합니다. `main` push는 곧 Vercel 운영 배포입니다.
+- 동시에 하는 작업은 worktree를 나누고, 커밋 전 `git diff --cached --stat`으로 내 파일만 있는지 확인합니다.
 
 ## AI가 읽는 문서 작성
 
 - 규칙은 해당 폴더의 `AGENTS.md`에 한 줄 bullet로 쓰고, 이유가 필요하면 한 구절만 붙입니다. 코드 예시를 복사하지 않고 파일 경로를 가리킵니다.
-- `CLAUDE.md`에는 `@AGENTS.md` 한 줄만 둡니다. 도구가 `CLAUDE.md`에 내용을 추가하라고 제안하면 같은 폴더의 `AGENTS.md`에 반영합니다.
+- `CLAUDE.md`에는 `@AGENTS.md` 한 줄만 둡니다. 도구가 자기 지침 파일(`CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, `.agents/rules`)에 내용을 넣으라고 해도 같은 폴더의 `AGENTS.md`에 씁니다.
 - 한 정보의 원본은 하나만 둡니다. `package.json` script, 설정값, route 목록처럼 다른 파일에 원본이 있으면 복사하지 않고 경로를 안내합니다.
 - 규칙은 사용자가 결정한 것만 추가합니다. AI 리뷰 지적을 사용자가 "앞으로도 지킬 규칙"으로 수용하면 해당 `AGENTS.md`에, 반박한 지적은
   [false-positives.md](.ai/review/false-positives.md)에 씁니다. 결정 날짜와 근거는 [docs/decisions/conventions.md](docs/decisions/conventions.md)에 남깁니다.

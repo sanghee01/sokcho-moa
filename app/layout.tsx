@@ -6,6 +6,7 @@ import Link from "next/link";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import { AnalyticsRuntime } from "@/components/analytics/analytics-runtime";
+import { ClarityRuntime } from "@/components/analytics/clarity-runtime";
 import { CopyrightYear } from "@/components/layout/copyright-year";
 import { PathnameRecorder } from "@/components/layout/pathname-recorder";
 import { ScrollToTopButton } from "@/components/layout/scroll-to-top-button";
@@ -14,9 +15,10 @@ import { TransitionLink } from "@/components/ui/transition-link";
 import { DesktopHeaderActions, MobileHeaderActions } from "@/components/layout/site-header-actions";
 import { BottomNavigation, HeaderNavigation } from "@/components/layout/site-navigation";
 import { NoticeBanner } from "@/features/notices/components/notice-banner";
+import { buildClarityLoaderScript, shouldCollectClarity } from "@/lib/analytics/clarity";
 import { GOOGLE_ANALYTICS_ID, shouldCollectGoogleAnalytics } from "@/lib/analytics/google-analytics";
 import { INTERNAL_TRAFFIC_STORAGE_KEY, INTERNAL_TRAFFIC_TYPE } from "@/lib/analytics/internal-traffic";
-import { getPublicEnv, getRuntimeEnv } from "@/lib/env";
+import { getClarityProjectId, getPublicEnv, getRuntimeEnv } from "@/lib/env";
 import {
   HOME_TITLE,
   INDEXABLE_ROBOTS,
@@ -42,6 +44,8 @@ const pretendard = localFont({
 
 const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;
 const collectGoogleAnalytics = shouldCollectGoogleAnalytics(getRuntimeEnv().vercelEnv);
+const clarityProjectId = getClarityProjectId();
+const collectClarity = shouldCollectClarity(getRuntimeEnv().vercelEnv, clarityProjectId);
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -127,6 +131,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         {/* 새 공지가 있으면 헤더 아래 한 줄로 알린다. 헤더와 달리 화면에 고정하지 않아 내리면 사라진다(2026-11-21 사용자 결정). */}
         <NoticeBanner />
         <AnalyticsRuntime />
+        {Boolean(collectClarity) && <ClarityRuntime />}
         <PathnameRecorder />
         <div className="flex-1">{children}</div>
         {/* 회색 바탕 푸터. 로고 이미지는 바탕이 투명해 그대로 얹는다(2026-11-07). 묶음 제목 없이 링크만 한 줄로 둔다(2026-11-06). */}
@@ -178,6 +183,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               strategy="afterInteractive"
             />
           </>
+        )}
+        {/* Clarity(lib/analytics/clarity.ts). GA처럼 첫 화면이 그려진 뒤 불러와 첫 표시를 늦추지 않는다.
+            운영자 기기와 관리자·검색 화면에서 시작한 방문은 스크립트 안에서 불러오지 않는다. */}
+        {Boolean(collectClarity) && clarityProjectId !== null && (
+          <Script id="microsoft-clarity" strategy="afterInteractive">
+            {buildClarityLoaderScript(clarityProjectId)}
+          </Script>
         )}
       </body>
     </html>

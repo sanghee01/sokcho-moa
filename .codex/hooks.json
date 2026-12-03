@@ -1,0 +1,18 @@
+{
+  "description": "AGENTS.md 운영 데이터 규칙을 실행 전에 막는다. 막는 패턴의 원본은 scripts/agent-guard.mjs이다.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-guard.mjs\"",
+            "timeout": 10,
+            "statusMessage": "운영 DB·비밀값·migration 규칙 확인"
+          }
+        ]
+      }
+    ]
+  }
+}
