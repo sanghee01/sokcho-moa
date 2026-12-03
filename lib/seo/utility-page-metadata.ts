@@ -27,3 +27,18 @@ export const feedbackPageMetadata: Metadata = {
   alternates: { canonical: "/feedback" },
   robots: { index: false, follow: true },
 };
+
+// 로그인·개인 화면은 사람마다 내용이 다르고 검색으로 들어올 화면이 아니라 검색엔진에 올리지 않는다(2026-12-03).
+export const loginPageMetadata: Metadata = {
+  title: "로그인",
+  description: "카카오나 Google 계정으로 속초모아에 로그인해 가고 싶은 행사와 장소를 저장하세요.",
+  alternates: { canonical: "/login" },
+  robots: { index: false, follow: true },
+};
+
+export const nicknamePageMetadata: Metadata = {
+  title: "닉네임",
+  description: "속초모아에서 쓸 닉네임을 정합니다.",
+  alternates: { canonical: "/my/nickname" },
+  robots: { index: false, follow: true },
+};

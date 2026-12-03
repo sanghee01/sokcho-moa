@@ -57,14 +57,29 @@ describe("topic proxy", () => {
     expect(supabaseMocks.getClaims).toHaveBeenCalledOnce();
   });
 
+  // 서버 컴포넌트는 쿠키를 쓸 수 없어, 방문자 개인 화면(/my)의 세션 갱신도 proxy가 맡는다(2026-12-03).
+  it("방문자 개인 화면(/my) 요청에서도 세션을 갱신한다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
+    supabaseMocks.createServerClient.mockReturnValue({
+      auth: { getClaims: supabaseMocks.getClaims },
+    });
+
+    const response = await proxy(new NextRequest("https://sokchomoa.com/my/nickname"));
+
+    expect(response.status).toBe(200);
+    expect(supabaseMocks.getClaims).toHaveBeenCalledOnce();
+  });
+
   // 리다이렉트를 그리기 전에 보내려고 /?q=, /months, /calendar를 더했다. cacheComponents에서는 페이지 안의 redirect()가
   // 307·308이 아니라 200 + 브라우저 이동이 되기 때문이다(2026-11-24 사용자 결정). 홈은 ?q=가 있을 때만, 그 밖의 공개 페이지에서는 돌지 않는다.
-  it("proxy matcher가 리다이렉트할 주소와 관리자·주제 경로만 포함한다", () => {
+  it("proxy matcher가 리다이렉트할 주소와 관리자·방문자 개인 화면(/my)·주제 경로만 포함한다", () => {
     expect(config.matcher).toEqual([
       { source: "/", has: [{ type: "query", key: "q" }] },
       "/months",
       "/calendar",
       "/admin/:path*",
+      "/my/:path*",
       "/topics/:path*",
     ]);
   });

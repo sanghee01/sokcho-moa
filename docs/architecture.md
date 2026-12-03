@@ -45,11 +45,12 @@ features/
   notices/           공지·업데이트와 상단 공지 띠 (model, queries, cache, mappers, components, admin/)
   reports/           방문자 행사 제보 (schemas, actions, components, admin/)
   feedback/          방문자 서비스 의견 (schemas, actions, components, admin/)
-  auth/              관리자 로그인·로그아웃
+  auth/              관리자 로그인·로그아웃, 방문자 카카오·구글 로그인·로그아웃·닉네임(model, schemas, actions, oauth-callback)
 components/          여러 feature가 쓰는 UI (ui/, layout/, admin/, analytics/)
 lib/                 도메인을 모르는 인프라
   supabase/          client 세 종류 + 생성 타입(database.types.ts)
   auth/admin.ts      requireAdmin(관리자 확인)
+  auth/user.ts       getVisitorIdentity(로그인한 방문자 확인, getClaims)
   env.ts, env.server.ts  공개·서버 환경 변수 검증
   public-submission.ts, rate-limit.ts  방문자 제출 관문과 요청 제한
   action-state.ts, form-data.ts        action 반환 형태와 폼 값 helper
@@ -64,7 +65,7 @@ public/              brand/(헤더 로고 wordmark.webp, 기본 포스터 defaul
                      places/(즐길거리 장소 사진 <slug>.webp와 목록 썸네일 <slug>-thumb.webp. 공개 라이선스 사진과 공식 누리집 사진이고, 출처·원본 주소는 data/activity-places.json의 imageProvenance에 남긴다).
                      icon.jpeg(검색엔진 로고)와 검색엔진 소유 확인 html은 URL이 외부에 알려져 있어 루트에 둔다
 tests/               unit/(Vitest), e2e/(Playwright, 로컬 Supabase)
-proxy.ts             없는 토픽 404, /months·/calendar·예전 검색 주소(?q=) 리다이렉트, 관리자 세션 갱신
+proxy.ts             없는 토픽 404, /months·/calendar·예전 검색 주소(?q=) 리다이렉트, 관리자(/admin)·방문자 개인 화면(/my) 세션 갱신
 .claude/             Claude Code 설정. hooks/guard-tool-use.mjs가 운영 DB 명령·비밀값 파일·커밋된 migration 수정을 실행 전에 막음
 .ai/                 화면 명세(DESIGN.md), 리뷰 정책(review/). AI 작업 규칙은 루트·폴더별 AGENTS.md
 ```
@@ -102,6 +103,9 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/contact` | 정적 | 문의. 헤더 "문의"의 목적지로, 행사 제보(`/report`)·의견 보내기(`/feedback`)·카카오톡 오픈채팅을 고른다. `noindex` |
 | `/report`, `/feedback` | 정적 | 방문자 제보·의견 폼 |
 | `/privacy` | 정적 | 개인정보 처리방침(GA 사용, 쿠키 거부 방법, 보호책임자) |
+| `/login` | 동적 | 방문자 로그인(카카오·구글 버튼). 쿠키를 읽어 이미 로그인했으면 보던 화면(`?next=`, 사이트 안 경로만)으로 보낸다. `noindex` |
+| `/auth/callback` | route handler | 카카오·구글에서 돌아오는 주소. code를 세션 쿠키로 바꾸고, 프로필 행이 없으면 `/my/nickname`, 있으면 보던 화면으로 보낸다. 화면 없음, `Cache-Control: private, no-store` |
+| `/my/nickname` | 동적 | 닉네임 정하기·바꾸기. 로그인하지 않았으면 다른 주소로 보내지 않고 그 자리에 로그인 안내를 그린다. `noindex` |
 | `/admin/**` | 동적(쿠키) | 모든 페이지가 `requireAdmin()`으로 시작 |
 | `POST /api/events/[slug]/view` | 동적 | 요청 제한(IP·행사별 10분 10회) 뒤 service_role로 조회수 +1 RPC |
 | `/sitemap.xml` | ISR 5분(안에서 쓰는 데이터 캐시 5분을 따름) | 검색엔진용 |

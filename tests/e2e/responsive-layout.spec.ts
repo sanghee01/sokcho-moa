@@ -24,7 +24,7 @@ const viewports = [
 ];
 
 // 개편으로 제목 문구가 바뀌어도 깨지지 않게, 화면이 다 그려졌는지는 h1이 보이는지로만 확인한다.
-const publicPages = ["/", "/topics/festival", currentSeoulMonth().path, SAMPLE_EVENT_PATH, "/report", "/feedback", "/privacy", "/places", SAMPLE_PLACE.path, SAMPLE_PHOTO_PLACE.path, "/notices"];
+const publicPages = ["/", "/topics/festival", currentSeoulMonth().path, SAMPLE_EVENT_PATH, "/report", "/feedback", "/privacy", "/places", SAMPLE_PLACE.path, SAMPLE_PHOTO_PLACE.path, "/notices", "/login"];
 
 async function horizontalOverflow(page: Page) {
   return page.evaluate(() => ({

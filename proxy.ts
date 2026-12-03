@@ -30,6 +30,13 @@ function findRedirect(request: NextRequest) {
   return null;
 }
 
+// 세션을 갱신하는 경로. "/my"로 시작하는 다른 경로(/myth 등)가 생겨도 걸리지 않게 경로 단위로 본다.
+const SESSION_REFRESH_PATH_PREFIXES = ["/admin", "/my"];
+
+function isSessionRefreshPath(pathname: string) {
+  return SESSION_REFRESH_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 /**
  * 렌더링 전에 처리해야 하는 일만 둔다. 관리자 권한은 여기서 판단하지 않고 각 페이지·action이 확인한다
  * (proxy matcher가 바뀌면 보호가 조용히 빠질 수 있기 때문).
@@ -41,7 +48,8 @@ function findRedirect(request: NextRequest) {
  * 1. 없는 토픽은 진짜 HTTP 404로 응답한다. 처음에는 토픽 페이지가 loading.tsx로 스트리밍되어 넣었고, loading.tsx를 지운 뒤(2026-11-15)에는
  *    필요 없어졌다가 위 이유로 다시 필요해졌다.
  * 2. /months(요청한 때의 이번 달), /calendar(삭제한 캘린더 북마크), 예전 검색 주소 /?q=·/topics/…?q=(통합 검색)를 307·308로 보낸다.
- * 3. 관리자 화면(/admin) 요청에서만 Supabase 로그인 세션을 갱신한다. 공개 페이지는 세션이 필요 없다.
+ * 3. 관리자 화면(/admin)과 방문자 개인 화면(/my) 요청에서만 Supabase 로그인 세션을 갱신한다. 공개 페이지는 세션이 필요 없다.
+ *    서버 컴포넌트는 쿠키를 쓸 수 없어, 만료가 가까운 출입증(access token)을 새로 받아 쿠키에 적는 일을 여기서 한다(2026-12-03 /my 추가).
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -51,7 +59,7 @@ export async function proxy(request: NextRequest) {
   const redirect = findRedirect(request);
   if (redirect !== null) return redirect;
 
-  if (!pathname.startsWith("/admin")) return NextResponse.next({ request });
+  if (!isSessionRefreshPath(pathname)) return NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -82,6 +90,7 @@ export const config = {
     "/months",
     "/calendar",
     "/admin/:path*",
+    "/my/:path*",
     "/topics/:path*",
   ],
 };
