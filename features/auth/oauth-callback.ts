@@ -3,7 +3,8 @@ import { suggestNickname } from "@/features/auth/model/nickname";
 import { loginErrorPath } from "@/features/auth/model/return-path";
 import { createSessionSupabaseClient } from "@/lib/supabase/server";
 
-export type OAuthSignInResult = { status: "failed" } | { status: "signed-in" };
+// isNewUser: 이번 로그인에서 프로필을 새로 만들었다(가입). GA의 sign_up과 login을 가른다.
+export type OAuthSignInResult = { status: "failed" } | { status: "signed-in"; isNewUser: boolean };
 
 // 추천 닉네임은 조합이 43만 가지라 겹칠 일이 드물다. 그래도 겹치면 가입이 닉네임 없이 끝나지 않게 몇 번 더 뽑는다.
 const NICKNAME_ATTEMPT_COUNT = 3;
@@ -31,14 +32,14 @@ export async function completeOAuthSignIn(code: string | null): Promise<OAuthSig
   if (profileError) {
     // 로그인은 이미 됐다. 있는지 모르는 채로 만들지 않는다. 없었다면 MY 화면이 닉네임을 정하라고 안내한다.
     console.error("Profile lookup after sign-in failed", profileError.message);
-    return { status: "signed-in" };
+    return { status: "signed-in", isNewUser: false };
   }
-  if (profile !== null) return { status: "signed-in" };
+  if (profile !== null) return { status: "signed-in", isNewUser: false };
 
   for (let attempt = 0; attempt < NICKNAME_ATTEMPT_COUNT; attempt += 1) {
     // 권한이 칸 단위라 id와 nickname만 보낸다. id는 방금 만든 세션에서만 얻는다.
     const { error: insertError } = await client.from("profiles").insert({ id: userId, nickname: suggestNickname() });
-    if (!insertError) break;
+    if (!insertError) return { status: "signed-in", isNewUser: true };
     // 닉네임이 겹친 경우만 다시 뽑는다. 같은 사람의 행이 이미 생긴 경우(pkey)와 다른 오류는 다시 해도 같다.
     const isNicknameTaken = insertError.code === UNIQUE_VIOLATION_CODE && !insertError.message.includes("profiles_pkey");
     if (!isNicknameTaken) {
@@ -46,7 +47,7 @@ export async function completeOAuthSignIn(code: string | null): Promise<OAuthSig
       break;
     }
   }
-  return { status: "signed-in" };
+  return { status: "signed-in", isNewUser: false };
 }
 
 export function getPostSignInPath(result: OAuthSignInResult, returnPath: string) {

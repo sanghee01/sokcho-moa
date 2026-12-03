@@ -5,6 +5,7 @@ import { iconProps } from "@/components/ui/icon";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { LoginPanel } from "@/features/auth/components/login-panel";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { WithdrawControl } from "@/features/auth/components/withdraw-control";
 import { readLoginRequest } from "@/features/auth/login-request";
 import { nicknamePath } from "@/features/auth/model/return-path";
 import { getOwnProfile } from "@/features/auth/queries";
@@ -114,9 +115,10 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
       )}
 
       {/* 로그아웃은 MY 맨 아래에 둔다(2026-12-03 사용자 결정: 닉네임 화면 안에만 있어 찾기 어려웠음). 드물게 누르는 버튼이라 글자 폭으로 작게 둔다.
-          계정 화면이 생기면 그쪽으로 옮긴다. */}
-      <div className="mt-16 border-t border-line pt-6">
+          탈퇴도 여기에 둔다(2026-12-03 사용자 결정: 계정 화면을 따로 만들지 않음). 실수로 누르지 않게 글자 링크로 낮추고 확인 창을 거친다. */}
+      <div className="mt-16 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-6">
         <SignOutButton width="content" />
+        <WithdrawControl />
       </div>
     </main>
   );

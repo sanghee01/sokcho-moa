@@ -1,8 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
+import { OAUTH_PROVIDER_COOKIE_NAME } from "@/features/auth/model/oauth-provider";
 import { parseReturnPath, RETURN_PATH_COOKIE_NAME, RETURN_PATH_COOKIE_PATH } from "@/features/auth/model/return-path";
 import { completeOAuthSignIn, getPostSignInPath } from "@/features/auth/oauth-callback";
-import { getPublicEnv } from "@/lib/env";
+import { oauthProviderSchema } from "@/features/auth/schemas";
+import { AUTH_ANALYTICS_COOKIE_MAX_AGE_SECONDS, AUTH_ANALYTICS_COOKIE_NAME, formatAuthAnalyticsEvent } from "@/lib/analytics/auth-event";
+import { getPublicEnv, getRuntimeEnv } from "@/lib/env";
 
 /**
  * 카카오·구글 로그인을 마치고 돌아오는 주소. 주소의 code를 세션 쿠키로 바꾸고 보던 화면으로 보낸다.
@@ -13,11 +16,22 @@ export async function GET(request: NextRequest) {
   // 쿠키도 브라우저가 보내는 값이라 쓸 때와 같은 검증을 다시 한다.
   const returnPath = parseReturnPath(cookieStore.get(RETURN_PATH_COOKIE_NAME)?.value);
   cookieStore.delete({ name: RETURN_PATH_COOKIE_NAME, path: RETURN_PATH_COOKIE_PATH });
+  const provider = oauthProviderSchema.safeParse(cookieStore.get(OAUTH_PROVIDER_COOKIE_NAME)?.value);
+  cookieStore.delete({ name: OAUTH_PROVIDER_COOKIE_NAME, path: RETURN_PATH_COOKIE_PATH });
 
   const result = await completeOAuthSignIn(request.nextUrl.searchParams.get("code"));
 
   const response = NextResponse.redirect(new URL(getPostSignInPath(result, returnPath), getPublicEnv().NEXT_PUBLIC_SITE_URL));
   // 세션 쿠키가 실린 응답이다. CDN이 저장해 다른 사람에게 주면 그 사람이 이 계정으로 로그인된다.
   response.headers.set("Cache-Control", "private, no-store");
+  // 도착한 화면의 GA가 로그인·가입을 셀 수 있게 표시만 남긴다(lib/analytics/auth-event.ts). 수단을 모르면 세지 않는다.
+  if (result.status === "signed-in" && provider.success) {
+    response.cookies.set(AUTH_ANALYTICS_COOKIE_NAME, formatAuthAnalyticsEvent(result.isNewUser ? "sign_up" : "login", provider.data), {
+      sameSite: "lax",
+      secure: getRuntimeEnv().isProduction,
+      path: "/",
+      maxAge: AUTH_ANALYTICS_COOKIE_MAX_AGE_SECONDS,
+    });
+  }
   return response;
 }

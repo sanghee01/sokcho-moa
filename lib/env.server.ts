@@ -23,3 +23,8 @@ export function getSupabaseSecretKey() {
 export function getSubmissionRateLimitHmacSecret() {
   return readSecret("SUBMISSION_RATE_LIMIT_HMAC_SECRET", z.string().min(32, "32자 이상이어야 합니다."));
 }
+
+/** 카카오 앱의 Admin 키. 탈퇴할 때 카카오 연결을 끊는 데만 쓴다(features/auth/kakao-unlink.ts). 앱 전체 권한이라 서버에서만 쓴다. */
+export function getKakaoAdminKey() {
+  return readSecret("KAKAO_ADMIN_KEY", z.string().min(1));
+}

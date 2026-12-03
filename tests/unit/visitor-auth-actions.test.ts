@@ -6,6 +6,11 @@ const mocks = vi.hoisted(() => ({
   signInWithOAuth: vi.fn(),
   signOut: vi.fn(),
   getClaims: vi.fn(),
+  getUser: vi.fn(),
+  isAdmin: vi.fn(),
+  deleteUser: vi.fn(),
+  hasAdminClient: true,
+  unlinkKakaoUser: vi.fn(),
   profileLookup: vi.fn(),
   insert: vi.fn(),
   update: vi.fn(),
@@ -16,7 +21,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createSessionSupabaseClient: async () => ({
-    auth: { signInWithOAuth: mocks.signInWithOAuth, signOut: mocks.signOut, getClaims: mocks.getClaims },
+    auth: { signInWithOAuth: mocks.signInWithOAuth, signOut: mocks.signOut, getClaims: mocks.getClaims, getUser: mocks.getUser },
+    rpc: mocks.isAdmin,
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: mocks.profileLookup }) }),
       insert: mocks.insert,
@@ -32,6 +38,11 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
   }),
 }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminSupabaseClient: () => (mocks.hasAdminClient ? { auth: { admin: { deleteUser: mocks.deleteUser } } } : null),
+}));
+vi.mock("@/features/auth/kakao-unlink", () => ({ unlinkKakaoUser: mocks.unlinkKakaoUser }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw Object.assign(new Error("NEXT_REDIRECT"), { url });
@@ -43,7 +54,7 @@ vi.mock("@/lib/env", () => ({
   getRuntimeEnv: () => ({ isVercel: false, vercelEnv: undefined, isProduction: false }),
 }));
 
-import { saveNicknameAction, signInWithOAuthAction, signOutVisitorAction } from "@/features/auth/actions";
+import { saveNicknameAction, signInWithOAuthAction, signOutVisitorAction, withdrawVisitorAction } from "@/features/auth/actions";
 import { initialFormActionState } from "@/lib/action-state";
 
 function form(values: Record<string, string>) {
@@ -57,6 +68,11 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.getClaims.mockResolvedValue({ data: { claims: { sub: USER_ID } }, error: null });
   mocks.signOut.mockResolvedValue({ error: null });
+  mocks.hasAdminClient = true;
+  mocks.getUser.mockResolvedValue({ data: { user: { id: USER_ID, identities: [{ provider: "google", id: "google-1" }] } }, error: null });
+  mocks.isAdmin.mockResolvedValue({ data: false, error: null });
+  mocks.deleteUser.mockResolvedValue({ error: null });
+  mocks.unlinkKakaoUser.mockResolvedValue(true);
 });
 
 describe("카카오·구글 로그인 시작", () => {
@@ -196,5 +212,87 @@ describe("닉네임 저장", () => {
 
     expect(result.error).toBeTruthy();
     expect(result.error).not.toContain("profiles");
+  });
+});
+
+describe("탈퇴", () => {
+  function withdraw() {
+    return withdrawVisitorAction();
+  }
+
+  it("세션의 계정을 지우고, 쿠키를 지운 뒤 홈으로 보낸다", async () => {
+    await expect(withdraw()).rejects.toMatchObject({ url: "/" });
+
+    expect(mocks.deleteUser).toHaveBeenCalledWith(USER_ID);
+    expect(mocks.signOut).toHaveBeenCalled();
+    // 구글 계정은 카카오 연결 끊기를 부르지 않는다.
+    expect(mocks.unlinkKakaoUser).not.toHaveBeenCalled();
+  });
+
+  it("로그인하지 않았으면 아무것도 지우지 않는다", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: { message: "no session" } });
+
+    const result = await withdraw();
+
+    expect(result.error).toBeTruthy();
+    expect(mocks.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("관리자 계정은 탈퇴시키지 않는다(admin_users 행이 함께 지워진다)", async () => {
+    mocks.isAdmin.mockResolvedValue({ data: true, error: null });
+
+    const result = await withdraw();
+
+    expect(result.error).toContain("관리자");
+    expect(mocks.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("관리자인지 확인하지 못하면 지우지 않는다", async () => {
+    mocks.isAdmin.mockResolvedValue({ data: null, error: { message: "db down" } });
+
+    const result = await withdraw();
+
+    expect(result.error).toBeTruthy();
+    expect(mocks.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("카카오 계정은 카카오 연결을 먼저 끊고 지운다", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: USER_ID, identities: [{ provider: "kakao", id: "4000000001" }] } }, error: null });
+
+    await expect(withdraw()).rejects.toMatchObject({ url: "/" });
+
+    expect(mocks.unlinkKakaoUser).toHaveBeenCalledWith("4000000001");
+    expect(mocks.deleteUser).toHaveBeenCalledWith(USER_ID);
+  });
+
+  it("카카오 연결을 끊지 못하면 탈퇴를 멈추고 다시 시도하라고 알린다", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: USER_ID, identities: [{ provider: "kakao", id: "4000000001" }] } }, error: null });
+    mocks.unlinkKakaoUser.mockResolvedValue(false);
+
+    const result = await withdraw();
+
+    expect(result.error).toContain("카카오");
+    expect(mocks.deleteUser).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("서버 비밀값이 없어 지울 수 없으면 카카오 연결도 끊지 않는다", async () => {
+    mocks.hasAdminClient = false;
+    mocks.getUser.mockResolvedValue({ data: { user: { id: USER_ID, identities: [{ provider: "kakao", id: "4000000001" }] } }, error: null });
+
+    const result = await withdraw();
+
+    expect(result.error).toBeTruthy();
+    expect(mocks.unlinkKakaoUser).not.toHaveBeenCalled();
+  });
+
+  it("삭제가 실패하면 로그인 상태로 두고, 오류 원문은 보이지 않는다", async () => {
+    mocks.deleteUser.mockResolvedValue({ error: { message: "Database error deleting user" } });
+
+    const result = await withdraw();
+
+    expect(result.error).toBeTruthy();
+    expect(result.error).not.toContain("Database");
+    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 });

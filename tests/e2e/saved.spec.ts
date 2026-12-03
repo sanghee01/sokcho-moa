@@ -35,6 +35,8 @@ test("로그인하지 않고 저장을 누르면 로그인 화면으로 가고, 
     await expect(page).toHaveURL(/\/login\?next=/, { timeout: 1_000 });
   }).toPass();
   await expect(page.locator('input[name="next"]').first()).toHaveValue(SAMPLE_PLACE.path);
+  // 로그인 요구에서 얼마나 떠나는지 GA로 센다.
+  await expect.poll(() => analyticsEventParams(page, "login_required")).toContainEqual({ content_type: "place" });
   // 로그인하지 않은 방문(대부분)에는 내 상태 요청을 더하지 않는다. 위에서 버튼이 동작한 뒤라 hydration은 끝났다.
   expect(savedStateRequests).toBe(0);
 });
@@ -61,6 +63,7 @@ test.describe("로그인한 방문자", () => {
       await openDetailSignedIn(page, SAMPLE_EVENT_PATH);
       await expect(saveButton(page)).toHaveAttribute("aria-pressed", "false");
       await toggleSaved(page, "true");
+      await expect.poll(() => analyticsEventParams(page, "content_saved")).toEqual([{ content_type: "event" }]);
 
       await openDetailSignedIn(page, SAMPLE_PLACE.path);
       await toggleSaved(page, "true");
@@ -86,6 +89,7 @@ test.describe("로그인한 방문자", () => {
       await openDetailSignedIn(page, SAMPLE_EVENT_PATH);
       await expect(saveButton(page)).toHaveAttribute("aria-pressed", "true");
       await toggleSaved(page, "false");
+      await expect.poll(() => analyticsEventParams(page, "content_unsaved")).toEqual([{ content_type: "event" }]);
       await page.goto("/my");
       await expect(savedPlaces.getByRole("link", { name: new RegExp(SAMPLE_PLACE.name) })).toBeVisible();
       await expect(page.locator(`main a[href="${SAMPLE_EVENT_PATH}"]`)).toHaveCount(0);
@@ -93,6 +97,35 @@ test.describe("로그인한 방문자", () => {
       // MY에서 바로 로그아웃할 수 있고, 다시 열면 로그인 안내가 보인다.
       await page.getByRole("button", { name: "로그아웃" }).click();
       await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+      await page.goto("/my");
+      await expect(page.getByRole("button", { name: "카카오 로그인" })).toBeVisible();
+    } finally {
+      await visitor.cleanup();
+    }
+  });
+
+  test("MY 맨 아래에서 확인 창을 거쳐 탈퇴하면 계정이 지워지고 홈으로 간다", async ({ page, context, baseURL }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "DB에 사용자를 만들고 지우는 test라 한 브라우저 설정에서만 실행한다");
+    const visitor = await signInAsLocalVisitor(context, baseURL ?? "");
+    try {
+      await page.goto("/my");
+      // hydration 전에는 눌러도 확인 창이 열리지 않으므로 열릴 때까지 다시 누른다.
+      const dialog = page.getByRole("dialog", { name: "속초모아에서 탈퇴할까요?" });
+      await expect(async () => {
+        await page.getByRole("button", { name: "탈퇴하기" }).first().click({ timeout: 1_000 });
+        await expect(dialog).toBeVisible({ timeout: 1_000 });
+      }).toPass();
+
+      // 취소하면 아무 일도 일어나지 않는다.
+      await dialog.getByRole("button", { name: "취소" }).click();
+      await expect(dialog).toBeHidden();
+      expect(await visitor.isDeleted()).toBe(false);
+
+      await page.getByRole("button", { name: "탈퇴하기" }).first().click();
+      await dialog.getByRole("button", { name: "탈퇴하기" }).click();
+      await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+      expect(await visitor.isDeleted()).toBe(true);
+
       await page.goto("/my");
       await expect(page.getByRole("button", { name: "카카오 로그인" })).toBeVisible();
     } finally {

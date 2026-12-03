@@ -10,6 +10,8 @@ import {
   RETURN_PATH_COOKIE_NAME,
   RETURN_PATH_COOKIE_PATH,
 } from "@/features/auth/model/return-path";
+import { OAUTH_PROVIDER_COOKIE_NAME } from "@/features/auth/model/oauth-provider";
+import { unlinkKakaoUser } from "@/features/auth/kakao-unlink";
 import { nicknameFormSchema, oauthProviderSchema } from "@/features/auth/schemas";
 import { formString } from "@/lib/form-data";
 import {
@@ -21,6 +23,7 @@ import {
   type FormActionState,
 } from "@/lib/action-state";
 import { getPublicEnv, getRuntimeEnv } from "@/lib/env";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createSessionSupabaseClient } from "@/lib/supabase/server";
 
 const credentialsSchema = z.object({
@@ -85,13 +88,15 @@ export async function signInWithOAuthAction(formData: FormData) {
 
   // 보던 화면은 서버만 읽는 쿠키에 적어 두고 callback이 읽은 뒤 지운다. 읽을 때 한 번 더 검증한다.
   const cookieStore = await cookies();
-  cookieStore.set(RETURN_PATH_COOKIE_NAME, returnPath, {
+  const callbackCookieOptions = {
     httpOnly: true,
     sameSite: "lax",
     secure: getRuntimeEnv().isProduction,
     path: RETURN_PATH_COOKIE_PATH,
     maxAge: RETURN_PATH_COOKIE_MAX_AGE_SECONDS,
-  });
+  } as const;
+  cookieStore.set(RETURN_PATH_COOKIE_NAME, returnPath, callbackCookieOptions);
+  cookieStore.set(OAUTH_PROVIDER_COOKIE_NAME, provider.data, callbackCookieOptions);
   redirect(data.url);
 }
 
@@ -144,4 +149,52 @@ export async function saveNicknameAction(_previousState: FormActionState, formDa
   }
 
   redirect(parseReturnPath(formString(formData, "next")));
+}
+
+const withdrawFailedMessage = "탈퇴를 마치지 못했어요. 잠시 후 다시 시도해 주세요.";
+
+/**
+ * 탈퇴. 계정을 지우면 프로필과 저장 목록도 함께 지워지고(on delete cascade), 복구 기간은 없다(2026-12-01 사용자 결정).
+ * 확인은 화면의 확인 창이 하고, 여기서는 지워도 되는 계정인지만 본다. 폼에서 받는 값이 없어 인자를 쓰지 않는다.
+ */
+export async function withdrawVisitorAction(): Promise<FormActionState> {
+  const client = await createSessionSupabaseClient();
+  // 되돌릴 수 없는 일이라 token 서명만 보는 getClaims가 아니라 Auth 서버에 지금도 있는 계정인지 묻는다(getUser).
+  // 지울 id와 카카오 회원번호는 폼이 아니라 여기서 얻은 것만 쓴다.
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError || !userData.user) return actionFailed("로그인이 풀렸어요. 다시 로그인한 뒤 시도해 주세요.");
+  const user = userData.user;
+
+  // 관리자도 같은 authenticated 역할이라 이 화면에 올 수 있다. 계정을 지우면 admin_users 행이 함께 지워져 관리자가 사라진다.
+  const { data: isAdmin, error: adminError } = await client.rpc("is_admin");
+  if (adminError) {
+    console.error("Admin check before withdrawal failed", adminError.message);
+    return actionFailed(withdrawFailedMessage);
+  }
+  if (isAdmin === true) return actionFailed("관리자 계정은 여기서 탈퇴할 수 없어요.");
+
+  // 사용자 삭제는 Auth 관리 API라 service_role이 필요하다(RLS로 표현할 수 없음). 위의 확인이 유일한 권한 검사다.
+  // 카카오 연결을 끊기 전에 확인한다. 연결만 끊고 지우지 못하는 상태를 줄인다.
+  const adminClient = createAdminSupabaseClient();
+  if (!adminClient) {
+    console.error("Withdrawal unavailable: SUPABASE_SECRET_KEY is not set");
+    return actionFailed(withdrawFailedMessage);
+  }
+
+  // 카카오 연결을 끊지 못하면 탈퇴를 멈춘다(2026-12-03 사용자 결정). 지운 뒤에는 카카오 회원번호를 알 수 없어 다시 끊을 길이 없다.
+  const kakaoIdentity = user.identities?.find((identity) => identity.provider === "kakao");
+  if (kakaoIdentity && !(await unlinkKakaoUser(kakaoIdentity.id))) {
+    return actionFailed("카카오 연결을 끊지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+
+  const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
+  if (deleteError) {
+    console.error("User deletion failed", deleteError.message);
+    return actionFailed(withdrawFailedMessage);
+  }
+
+  // 계정은 이미 없다. 브라우저에 남은 세션 쿠키를 지운다(Auth 서버는 없는 사용자라 오류를 줄 수 있지만 쿠키는 지워진다).
+  const { error: signOutError } = await client.auth.signOut();
+  if (signOutError) console.error("Sign-out after withdrawal failed", signOutError.message);
+  redirect("/");
 }

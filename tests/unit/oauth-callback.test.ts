@@ -42,7 +42,7 @@ describe("로그인 code를 세션으로 바꾸기", () => {
     mocks.profileLookup.mockResolvedValue({ data: null, error: null });
     mocks.insert.mockResolvedValue({ error: null });
 
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", isNewUser: true });
 
     expect(mocks.insert).toHaveBeenCalledTimes(1);
     expect(mocks.insert).toHaveBeenCalledWith({ id: USER_ID, nickname: expect.stringMatching(NICKNAME_PATTERN) });
@@ -52,7 +52,7 @@ describe("로그인 code를 세션으로 바꾸기", () => {
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
     mocks.profileLookup.mockResolvedValue({ data: { id: USER_ID }, error: null });
 
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", isNewUser: false });
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 
@@ -61,16 +61,16 @@ describe("로그인 code를 세션으로 바꾸기", () => {
     mocks.profileLookup.mockResolvedValue({ data: null, error: null });
     mocks.insert.mockResolvedValueOnce({ error: NICKNAME_TAKEN }).mockResolvedValueOnce({ error: null });
 
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", isNewUser: true });
     expect(mocks.insert).toHaveBeenCalledTimes(2);
   });
 
-  it("닉네임 저장이 끝내 실패해도 로그인은 된 것으로 본다", async () => {
+  it("닉네임 저장이 끝내 실패해도 로그인은 된 것으로 보고, 가입으로 세지 않는다", async () => {
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
     mocks.profileLookup.mockResolvedValue({ data: null, error: null });
     mocks.insert.mockResolvedValue({ error: { code: "42501", message: "permission denied for table profiles" } });
 
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", isNewUser: false });
     // 겹친 것이 아닌 오류는 다시 해도 같다.
     expect(mocks.insert).toHaveBeenCalledTimes(1);
   });
@@ -79,7 +79,7 @@ describe("로그인 code를 세션으로 바꾸기", () => {
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
     mocks.profileLookup.mockResolvedValue({ data: null, error: { message: "db down" } });
 
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", isNewUser: false });
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 });
@@ -90,6 +90,6 @@ describe("로그인 뒤 보낼 곳", () => {
   });
 
   it("로그인하면 닉네임 화면을 거치지 않고 보던 화면으로 보낸다", () => {
-    expect(getPostSignInPath({ status: "signed-in" }, "/events/a")).toBe("/events/a");
+    expect(getPostSignInPath({ status: "signed-in", isNewUser: true }, "/events/a")).toBe("/events/a");
   });
 });

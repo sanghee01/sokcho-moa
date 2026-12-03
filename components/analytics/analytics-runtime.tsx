@@ -3,10 +3,12 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { markInAppBrowser, removeCampaignParams } from "@/lib/analytics/acquisition";
+import { AUTH_ANALYTICS_COOKIE_NAME, readAuthAnalyticsEvent } from "@/lib/analytics/auth-event";
 import {
   isAnalyticsEvent,
   parseAnalyticsProperties,
   trackAnalyticsAttributes,
+  trackAnalyticsEvent,
   trackPageView,
 } from "@/lib/analytics/events";
 import { shouldTrackGoogleAnalyticsPage } from "@/lib/analytics/google-analytics";
@@ -32,6 +34,13 @@ export function AnalyticsRuntime() {
         page_location: pageLocation,
         page_referrer: pageReferrer,
       });
+
+      // 로그인·가입을 마치고 도착한 첫 화면에서 한 번 보낸다. 서버가 남긴 표시를 읽고 바로 지운다(lib/analytics/auth-event.ts).
+      const authEvent = readAuthAnalyticsEvent(document.cookie);
+      if (authEvent !== null) {
+        trackAnalyticsEvent(authEvent.name, { method: authEvent.method });
+        document.cookie = `${AUTH_ANALYTICS_COOKIE_NAME}=; path=/; max-age=0`;
+      }
     }
 
     // GA는 page_view의 page_location에서 utm 꼬리표를 읽으므로, 보낸 뒤에는 주소창에서 지운다.

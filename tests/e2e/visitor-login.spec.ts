@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { analyticsEventParams } from "@/tests/e2e/fixtures";
 import { signInAsLocalVisitor } from "@/tests/e2e/local-visitor";
 
 // 실제 카카오·구글 화면까지는 로컬에서 갈 수 없다(키가 운영 Supabase에만 있다). 그래서 여기서는 로그인 전 화면과,
@@ -52,6 +53,20 @@ test("로그인하지 않고 닉네임 화면을 열면 그 자리에 로그인 
   await expect(page).toHaveURL(/\/my\/nickname$/);
   await expect(page.getByRole("button", { name: "카카오 로그인" })).toBeVisible();
   await expect(page.locator('input[name="next"]').first()).toHaveValue("/my/nickname");
+});
+
+test("로그인·가입을 마치고 도착한 화면에서 GA 이벤트를 한 번 보내고 표시를 지운다", async ({ page, context, baseURL }) => {
+  // 서버(/auth/callback)가 남기는 표시를 직접 넣는다. 카카오·구글 왕복은 로컬에서 갈 수 없다.
+  await context.addCookies([{ name: "auth-event", value: "sign_up.kakao", url: baseURL ?? "" }]);
+  await page.goto("/places");
+
+  await expect.poll(() => analyticsEventParams(page, "sign_up")).toEqual([{ method: "kakao" }]);
+  expect((await context.cookies()).some((cookie) => cookie.name === "auth-event")).toBe(false);
+
+  // 표시를 지웠으므로 다음 화면에서는 다시 보내지 않는다.
+  await page.goto("/");
+  await expect.poll(() => analyticsEventParams(page, "page_view")).toHaveLength(1);
+  expect(await analyticsEventParams(page, "sign_up")).toEqual([]);
 });
 
 test.describe("로그인한 방문자", () => {

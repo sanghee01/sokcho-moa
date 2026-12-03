@@ -38,6 +38,9 @@ GA4 주요 이벤트(Key event)는 `application_link_clicked`(2026-10-25 지정)
 | `share` | 네이티브 공유 또는 링크 복사가 성공했을 때 | `method`, `content_type`(`event`, 가볼만한 곳 상세는 `place`, 2026-11-29), `item_id`(slug) | 추천·확산 |
 | `status_tab_changed` | 목록의 진행중·마감 탭을 눌러 실제로 바꿀 때. 이미 선택된 탭은 세지 않는다 | `status_tab`(`active` 진행중, `closed` 마감) | 마감 행사를 찾는 수요. 마감 탭을 계속 둘지 |
 | `related_events_viewed` | 행사 상세 아래쪽의 "이 행사도 살펴보세요" 목록이 화면 아래쪽 4분의 1을 뺀 영역에 처음 들어왔을 때. 상세 화면마다 한 번, 뒤로·앞으로 가기로 다시 보인 상세도 한 번(2026-11-24) | `event_category` | 관련 행사 클릭률의 분모. 아래까지 내려온 사람이 다른 행사로 이어 가는지 |
+| `login` · `sign_up` | 카카오·구글 로그인을 마치고 돌아온 첫 화면에서 한 번(2026-12-03). 처음 로그인해 닉네임이 자동으로 정해졌으면 `sign_up`, 이미 가입한 사람이면 `login`이고 둘을 함께 보내지 않는다. 서버가 남긴 60초짜리 표시 쿠키(`auth-event`)를 읽고 지운다(`lib/analytics/auth-event.ts`) | `method`(`kakao`, `google`) | 가입자 수, 어느 수단이 쓰이는지(구글을 유지할지). 계정을 알아볼 값은 보내지 않음 |
+| `content_saved` · `content_unsaved` | 상세의 저장 버튼으로 서버에 저장·해제가 끝났을 때(2026-12-03). 실패해 되돌린 것은 세지 않는다 | `content_type`(`event`, `place`) | 장소와 행사 중 무엇이 저장되는지, 저장을 목록까지 넓힐지 |
+| `login_required` | 로그인하지 않고 저장을 눌러 로그인 화면으로 보낼 때(2026-12-03) | `content_type`(`event`, `place`) | 로그인 요구에서 얼마나 떠나는지(아래 판단 규칙) |
 | `event_report_submitted` | 제보(행사·가볼만한 곳, 2026-11-21부터 한 폼)가 서버에 접수돼 완료 화면이 보일 때. 입력 오류·서버 오류는 세지 않는다 | 없음 | 제보 완료율(아래 판단 규칙). 제보 폼을 줄일지 |
 | `feedback_submitted` | 의견 보내기가 서버에 접수돼 완료 화면이 보일 때 | 없음 | 위와 같음(의견 창구) |
 
@@ -79,6 +82,7 @@ GA4 주요 이벤트(Key event)는 `application_link_clicked`(2026-10-25 지정)
 | 지도 왼쪽 목록 판을 남길지 | 기기 카테고리 = desktop인 `map_place_selected` 가운데 `select_method` = `list` 비율(GA에는 화면 폭이 없어 기기로 나눈다. 목록 판은 md 이상에만 있다) | 거의 쓰지 않으면 지도를 넓게 쓰도록 판을 줄인다(2026-11-21) |
 | 고성·양양을 더 넓힐지, 기본 지역을 속초로 둘지 | 가볼만한 곳 목록(`/places`, `/places/category/…`) `page_view` 사용자 중 `place_region_changed`(`surface` = `place_list`) 사용자 비율과 `region` 나눔. 고성·양양 장소의 `place_detail_viewed`(`place_region` = `goseong`·`yangyang`) 비율을 함께 본다 | 기준값은 출시 뒤 쌓이면 사용자가 정한다. 바꾸는 사람이 드물면 지금처럼 속초 기본, 고성·양양을 고르는 사람이 많으면 장소를 더 넓히거나 기본값을 다시 본다 |
 | 공지 띠를 둘지 | 공지를 공개한 뒤 띠가 뜨는 14일 동안 `notice_banner_viewed` 사용자 중(띠에는 늘 가장 최근 공지 하나만 떠서 `notice_id`로 나누지 않아도 된다) `notice_banner_clicked` 비율과 `notice_banner_dismissed` 비율 | 닫기만 많고 클릭이 거의 없으면 띠 대신 공지 아이콘 표시(점)로 바꿀지 본다(2026-11-21) |
+| 로그인이 값을 하는지, 저장을 넓힐지 | `login_required` 사용자 중 같은 세션에 `login`·`sign_up`이 이어진 비율(로그인 요구에서 떠나는 정도). 상세 조회(`event_detail_viewed`·`place_detail_viewed`) 사용자 중 `content_saved` 사용자 비율과 `content_type` 나눔. MY에서 다시 여는지는 `select_content`(`content_source` = `saved_list`) | 기준값은 출시 뒤 쌓이면 사용자가 정한다(2026-12-03). 저장이 꾸준하면 목록 카드에도 저장 버튼을 두는 것을 검토한다 |
 | 지도 탭을 둘지 | `/map`의 `page_view` 사용자 중 `map_place_selected` 사용자 비율, 그중 `select_content`(`content_source` = `event_map`) 사용자 비율. 분야 칩은 `map_category_changed` 사용자 비율 | 기준값은 아직 정하지 않았다. 지도 방문 사용자가 몇백 명 쌓인 뒤 사용자가 정한다(2026-11-16). `map_unavailable`이 있는 기간은 빼고 본다 |
 
 비율이 1~5%인 지표는 노출 1,000명에서도 95% 범위가 ±1%p 안팎이다. 클릭이 10건 안팎일 때는 판단을 미룬다.

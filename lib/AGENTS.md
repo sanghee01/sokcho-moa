@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | `createPublicSupabaseClient` (`supabase/public.ts`) | `anon`, 세션 없음 | 캐시되는 공개 조회 |
 | `createSessionSupabaseClient` (`supabase/server.ts`) | 로그인한 사용자, RLS 적용 | 관리자 조회·쓰기, 로그인 |
-| `createAdminSupabaseClient` (`supabase/admin.ts`) | `service_role`, **RLS 우회** | 방문자 제보·의견 저장, 요청 제한, 조회수 |
+| `createAdminSupabaseClient` (`supabase/admin.ts`) | `service_role`, **RLS 우회** | 방문자 제보·의견 저장, 요청 제한, 조회수, 방문자 탈퇴 |
 
 - `createAdminSupabaseClient`는 RLS로 표현할 수 없는 쓰기에만 쓰고, 쓰는 곳에 이유를 주석으로 남깁니다. 이 client를 쓰는 코드에서는 서버 코드가 유일한 권한 검사입니다.
 - 권한 판단에 `getSession()`을 쓰지 않습니다. 관리자 확인은 `auth/admin.ts`의 `requireAdmin()`·`getAdminIdentity()`(요청마다 한 번, `React.cache`)를 씁니다.

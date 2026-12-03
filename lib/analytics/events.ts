@@ -122,6 +122,25 @@ export interface AnalyticsEventParams {
     notice_id: string;
     notice_kind: string;
   };
+  // 방문자 계정(2026-12-03). 계정을 알아볼 값(id·이메일·닉네임)은 보내지 않는다.
+  // login: 이미 가입한 사람이 로그인을 마쳤을 때, sign_up: 처음 로그인해 닉네임이 자동으로 정해졌을 때. 한 번의 로그인에 둘 중 하나만 보낸다.
+  login: {
+    method: "kakao" | "google";
+  };
+  sign_up: {
+    method: "kakao" | "google";
+  };
+  // 상세의 저장 버튼으로 서버에 저장·해제가 끝났을 때. 저장을 목록까지 넓힐지, 장소와 행사 중 무엇이 저장되는지 본다.
+  content_saved: {
+    content_type: "event" | "place";
+  };
+  content_unsaved: {
+    content_type: "event" | "place";
+  };
+  // 로그인하지 않고 저장을 눌러 로그인 화면으로 보냈을 때. 이어진 login·sign_up 대비로 로그인 요구에서 얼마나 떠나는지 본다.
+  login_required: {
+    content_type: "event" | "place";
+  };
   // 제보·의견 내용에는 개인정보가 섞일 수 있어 파라미터를 보내지 않는다.
   event_report_submitted: Record<string, never>;
   feedback_submitted: Record<string, never>;
@@ -152,6 +171,11 @@ const analyticsEventNames = {
   notice_banner_viewed: true,
   notice_banner_clicked: true,
   notice_banner_dismissed: true,
+  login: true,
+  sign_up: true,
+  content_saved: true,
+  content_unsaved: true,
+  login_required: true,
   event_report_submitted: true,
   feedback_submitted: true,
 } satisfies Record<AnalyticsEvent, true>;

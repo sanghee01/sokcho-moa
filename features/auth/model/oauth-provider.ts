@@ -10,3 +10,7 @@ export const oauthProviderLabels: Record<OAuthProvider, string> = {
   kakao: "카카오 로그인",
   google: "Google 계정으로 로그인",
 };
+
+// 어느 수단으로 로그인을 시작했는지 callback이 알 수 있게 적어 두는 쿠키(GA의 login·sign_up method, 2026-12-03).
+// Supabase 사용자 정보의 provider는 처음 가입한 수단이라, 같은 이메일로 다른 수단을 쓰면 틀린다. 보던 화면 쿠키와 같은 경로·수명을 쓴다.
+export const OAUTH_PROVIDER_COOKIE_NAME = "auth-provider";

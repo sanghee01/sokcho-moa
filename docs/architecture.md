@@ -105,7 +105,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/report`, `/feedback` | 정적 | 방문자 제보·의견 폼 |
 | `/privacy` | 정적 | 개인정보 처리방침(GA 사용, 쿠키 거부 방법, 보호책임자) |
 | `/login` | 동적 | 방문자 로그인(카카오·구글 버튼). 쿠키를 읽어 이미 로그인했으면 보던 화면(`?next=`, 사이트 안 경로만)으로 보낸다. `noindex` |
-| `/auth/callback` | route handler | 카카오·구글에서 돌아오는 주소. code를 세션 쿠키로 바꾸고, 프로필 행이 없으면(첫 로그인) 추천 닉네임으로 만든 뒤 보던 화면으로 보낸다. 화면 없음, `Cache-Control: private, no-store` |
+| `/auth/callback` | route handler | 카카오·구글에서 돌아오는 주소. code를 세션 쿠키로 바꾸고, 프로필 행이 없으면(첫 로그인) 추천 닉네임으로 만든 뒤 보던 화면으로 보낸다. GA가 로그인·가입을 셀 수 있게 60초짜리 표시 쿠키(`auth-event`)를 남긴다. 화면 없음, `Cache-Control: private, no-store` |
 | `/my/nickname` | 동적 | 닉네임 바꾸기(첫 로그인 때 자동 저장이 실패한 사람은 여기서 정한다). 로그인하지 않았으면 다른 주소로 보내지 않고 그 자리에 로그인 안내를 그린다. `noindex` |
 | `/admin/**` | 동적(쿠키) | 모든 페이지가 `requireAdmin()`으로 시작 |
 | `/my` | 동적 | MY: 저장한 행사(끝난 행사는 "지난 행사"로 아래에)와 저장한 곳. 저장한 id만 세션 client로 읽고 카드 내용은 공개 목록 캐시에서 고른다. 로그인하지 않았으면 그 자리에 로그인 안내. `noindex` |
@@ -178,6 +178,7 @@ flowchart LR
 - 저장은 insert, 해제는 delete입니다. 중복 저장(23505)과 이미 해제된 것의 해제는 방문자가 바란 결과와 같아 성공으로 봅니다. `user_id`는 입력이 아니라 세션에서만 얻습니다.
 - `/my`는 저장한 id만 개인 조회로 읽고, 카드에 쓰는 내용은 공개 목록 캐시에서 고릅니다. 그래서 비공개로 바뀐 행사·장소는 목록에서 빠집니다.
 - 세션 token은 `/my`(proxy)와 route handler·action 요청에서 갱신됩니다. 공개 페이지에는 proxy를 돌리지 않습니다(2026-11-24 결정 유지).
+- 탈퇴(`withdrawVisitorAction`, MY 맨 아래): `getUser`로 지금도 있는 계정인지 확인 → 관리자면 거부 → 카카오 계정이면 연결 끊기(`features/auth/kakao-unlink.ts`, `KAKAO_ADMIN_KEY`. 실패하면 멈춤) → `service_role`로 Auth 사용자 삭제(프로필·저장 행은 cascade) → 쿠키 삭제. 지우는 id는 세션에서만 얻습니다.
 
 ### Supabase client 세 종류
 
@@ -185,7 +186,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | `lib/supabase/public.ts` | publishable, 세션 없음 | `anon` | 캐시되는 공개 조회 |
 | `lib/supabase/server.ts` | publishable + 쿠키 | 로그인 시 `authenticated` | 관리자 조회·쓰기, 로그인, 방문자 닉네임·저장 |
-| `lib/supabase/admin.ts` | secret | `service_role`(RLS 우회) | 방문자 제보·의견 저장, 조회수, 요청 제한 |
+| `lib/supabase/admin.ts` | secret | `service_role`(RLS 우회) | 방문자 제보·의견 저장, 조회수, 요청 제한, 방문자 탈퇴(Auth 사용자 삭제) |
 
 세 파일 모두 `server-only`이고 `Database` 생성 타입을 씁니다. 브라우저는 Supabase를 직접 부르지 않습니다.
 

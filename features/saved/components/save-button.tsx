@@ -8,6 +8,7 @@ import { loginPath } from "@/features/auth/model/return-path";
 import { hasSessionCookie } from "@/features/auth/model/session-cookie";
 import { setSavedAction } from "@/features/saved/actions";
 import { savedStateSchema, type SavedContentType } from "@/features/saved/model/saved-content";
+import { trackAnalyticsEvent } from "@/lib/analytics/events";
 
 const SAVED_STATE_PATH = "/api/my/saved";
 
@@ -52,6 +53,7 @@ export function SaveButton({ contentType, id, returnPath }: { contentType: Saved
     setErrorMessage(null);
     // 로그인 쿠키가 있는데 내 상태를 아직 받지 못했으면(화면이 뜨자마자 누름) 로그인 화면으로 보내지 않고 서버에 맡긴다.
     if (!isSignedIn && !hasSessionCookie(document.cookie)) {
+      trackAnalyticsEvent("login_required", { content_type: contentType });
       router.push(loginPath(returnPath));
       return;
     }
@@ -69,11 +71,14 @@ export function SaveButton({ contentType, id, returnPath }: { contentType: Saved
         // 쿠키는 남았지만 세션이 끝난 경우다.
         setIsSaved(false);
         setIsSignedIn(false);
+        trackAnalyticsEvent("login_required", { content_type: contentType });
         router.push(loginPath(returnPath));
         return;
       }
       setIsSignedIn(true);
       setIsSaved(result.isSaved);
+      // 서버에 저장·해제가 끝난 것만 센다(실패해 되돌린 것은 세지 않는다).
+      trackAnalyticsEvent(result.isSaved ? "content_saved" : "content_unsaved", { content_type: contentType });
     });
   }
 
