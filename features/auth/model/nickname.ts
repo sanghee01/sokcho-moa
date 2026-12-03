@@ -26,7 +26,8 @@ const SUGGESTED_NICKNAME_NOUNS = ["파도", "등대", "갈매기", "솔숲", "�
 const SUGGESTED_NICKNAME_NUMBER_COUNT = 9000;
 
 /**
- * 닉네임 칸에 미리 채워 두는 추천 닉네임. 카카오·구글 이름은 실명인 경우가 많아 그대로 쓰지 않는다(2026-12-01 사용자 결정).
+ * 첫 로그인 때 바로 저장하는 추천 닉네임(features/auth/oauth-callback.ts, 2026-12-03 사용자 결정).
+ * 카카오·구글 이름은 실명인 경우가 많아 그대로 쓰지 않는다(2026-12-01 사용자 결정).
  * 가장 긴 조합이 "반짝이는갈매기" 7자 + 숫자 4자 = 11자라 12자를 넘지 않는다. 겹치는지는 저장할 때 DB가 확인한다.
  */
 export function suggestNickname(random: () => number = Math.random) {

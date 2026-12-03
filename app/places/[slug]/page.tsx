@@ -31,6 +31,7 @@ import { getVisibleStatusNote } from "@/features/places/model/place-status";
 import { getPlaceRegion } from "@/features/places/model/region";
 import { PUBLIC_PLACES_CACHE_TAG } from "@/features/places/cache";
 import { getPublicPlaces } from "@/features/places/queries";
+import { SaveButton } from "@/features/saved/components/save-button";
 import {
   buildPlaceBreadcrumbItems,
   buildPlaceBreadcrumbStructuredData,
@@ -148,7 +149,11 @@ async function PlaceDetail({ slug }: { slug: string }) {
           <p className="text-caption font-medium text-primary-text">{meta}</p>
           {place.operationStatus !== "open" && <Badge tone={place.operationStatus === "closed" ? "muted" : "danger"}>{operationStatusLabels[place.operationStatus]}</Badge>}
         </div>
-        <h1 className="mt-2 text-title-1 text-content-strong lg:text-title-1-lg">{place.name}</h1>
+        {/* 저장 버튼은 제목 오른쪽에 둔다(행사 상세와 같음). 하단 행동 바에는 버튼이 이미 셋까지 있어 360px에서 자리가 없다(2026-12-03). */}
+        <div className="mt-2 flex items-start justify-between gap-3">
+          <h1 className="min-w-0 text-title-1 text-content-strong lg:text-title-1-lg">{place.name}</h1>
+          <SaveButton contentType="place" id={place.id} returnPath={activityPlacePath(place.slug)} />
+        </div>
         {place.summary !== null && <p className="mt-2 text-body text-content-muted">{place.summary}</p>}
         {statusNote !== null && <p className="mt-3 rounded-control bg-surface-subtle px-4 py-3 text-label font-medium text-content-strong">{statusNote}</p>}
         {/* 행사 상세와 같은 하단 행동 바다. 모바일은 화면 아래에 고정되고 lg에서는 이 자리(제목 아래)에 놓인다(2026-11-29 사용자 결정). */}

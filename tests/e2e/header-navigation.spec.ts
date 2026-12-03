@@ -3,11 +3,15 @@ import { SAMPLE_EVENT_PATH } from "@/tests/e2e/fixtures";
 
 // 2026-11-21 사용자 결정: 주요 메뉴는 행사 · 가볼만한 곳 · 지도 세 곳이다. 모바일은 하단 탭, md 이상은 헤더 가로 메뉴다.
 // 행사 분야 탭은 헤더에서 행사 목록 안으로 옮겼다("행사 분야").
-test("주요 메뉴는 행사·가볼만한 곳·지도이고, 행사 목록에는 분야 탭이 있다", async ({ page }) => {
+// 2026-12-01 사용자 결정(2026-12-03 구현): 모바일 하단 탭에는 네 번째 MY가 붙는다. md 이상의 MY는 가로 메뉴가 아니라 헤더 오른쪽 아이콘이다.
+const MD_MIN_WIDTH_PX = 768;
+
+test("주요 메뉴는 행사·가볼만한 곳·지도이고(모바일 하단 탭은 MY까지), 행사 목록에는 분야 탭이 있다", async ({ page }) => {
   await page.goto("/");
 
   const mainNavigation = page.getByRole("navigation", { name: "주요 메뉴" });
-  await expect(mainNavigation.getByRole("link")).toHaveText(["행사", "가볼만한 곳", "지도"]);
+  const isBottomTab = (page.viewportSize()?.width ?? MD_MIN_WIDTH_PX) < MD_MIN_WIDTH_PX;
+  await expect(mainNavigation.getByRole("link")).toHaveText(isBottomTab ? ["행사", "가볼만한 곳", "지도", "MY"] : ["행사", "가볼만한 곳", "지도"]);
   await expect(mainNavigation.locator('a[aria-current="page"]')).toHaveText("행사");
 
   const categories = page.getByRole("navigation", { name: "행사 분야" });

@@ -36,6 +36,13 @@ export const loginPageMetadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
+export const myPageMetadata: Metadata = {
+  title: "저장 목록",
+  description: "속초모아에서 저장한 행사와 가볼만한 곳을 다시 봅니다.",
+  alternates: { canonical: "/my" },
+  robots: { index: false, follow: true },
+};
+
 export const nicknamePageMetadata: Metadata = {
   title: "닉네임",
   description: "속초모아에서 쓸 닉네임을 정합니다.",

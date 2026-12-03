@@ -1,48 +1,11 @@
-import { randomUUID } from "node:crypto";
-import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext } from "@playwright/test";
-import { readLocalSupabaseEnv } from "@/tests/e2e/local-supabase";
+import { expect, test } from "@playwright/test";
+import { signInAsLocalVisitor } from "@/tests/e2e/local-visitor";
 
 // 실제 카카오·구글 화면까지는 로컬에서 갈 수 없다(키가 운영 Supabase에만 있다). 그래서 여기서는 로그인 전 화면과,
 // 로컬 Supabase에 직접 만든 방문자의 세션 쿠키로 "로그인한 뒤" 화면을 본다. 카카오·구글 왕복은 운영에서 손으로 확인한다.
 
 const KAKAOTALK_USER_AGENT =
   "Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0.0.0 Mobile Safari/537.36 KAKAOTALK/11.0.0";
-
-interface LocalVisitor { id: string; cleanup: () => Promise<void> }
-
-/** 로컬 Supabase에 방문자를 만들고, 앱이 쓰는 것과 같은 라이브러리로 세션 쿠키를 만들어 브라우저에 넣는다. */
-async function signInAsLocalVisitor(context: BrowserContext, baseURL: string): Promise<LocalVisitor> {
-  const env = readLocalSupabaseEnv();
-  const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
-  const email = `visitor-${randomUUID()}@sokcho-moa.test`;
-  const password = randomUUID();
-  const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  if (createError || !created.user) throw new Error(`로컬 방문자를 만들지 못했습니다: ${createError?.message}`);
-  const userId = created.user.id;
-
-  const jar = new Map<string, string>();
-  const client = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
-    cookies: {
-      getAll: () => Array.from(jar, ([name, value]) => ({ name, value })),
-      setAll(cookiesToSet) {
-        for (const { name, value } of cookiesToSet) jar.set(name, value);
-      },
-    },
-  });
-  const { error: signInError } = await client.auth.signInWithPassword({ email, password });
-  if (signInError) throw new Error(`로컬 방문자로 로그인하지 못했습니다: ${signInError.message}`);
-
-  await context.addCookies(Array.from(jar, ([name, value]) => ({ name, value, url: baseURL })).filter((cookie) => cookie.value !== ""));
-  return {
-    id: userId,
-    async cleanup() {
-      // 사용자를 지우면 프로필 행도 함께 지워진다(on delete cascade).
-      await admin.auth.admin.deleteUser(userId);
-    },
-  };
-}
 
 test("로그인 화면은 카카오 버튼을 구글 위에 두고 검색엔진에 올리지 않는다", async ({ page }) => {
   await page.goto("/login");
@@ -119,6 +82,13 @@ test.describe("로그인한 방문자", () => {
       // 이미 로그인한 사람이 로그인 화면을 열면 보던 화면으로 돌아간다.
       await page.goto("/login?next=%2Fmy%2Fnickname");
       await expect(page).toHaveURL(/\/my\/nickname$/);
+
+      // 닉네임 화면은 MY의 연필로 들어오고, 저장하지 않고 돌아갈 수 있다. 로그아웃은 MY에 있다.
+      await page.goto("/my");
+      await page.getByRole("link", { name: "닉네임 바꾸기" }).click();
+      await expect(page).toHaveURL(/\/my\/nickname\?next=%2Fmy$/);
+      await page.getByRole("link", { name: "돌아가기" }).click();
+      await expect(page).toHaveURL(/\/my$/);
 
       await page.getByRole("button", { name: "로그아웃" }).click();
       await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);

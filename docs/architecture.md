@@ -46,6 +46,7 @@ features/
   reports/           방문자 행사 제보 (schemas, actions, components, admin/)
   feedback/          방문자 서비스 의견 (schemas, actions, components, admin/)
   auth/              관리자 로그인·로그아웃, 방문자 카카오·구글 로그인·로그아웃·닉네임(model, schemas, actions, oauth-callback)
+  saved/             방문자의 저장(장소·행사): 저장·해제 action, 저장한 id 조회, 상세의 저장 버튼 (model, schemas, queries, actions, components)
 components/          여러 feature가 쓰는 UI (ui/, layout/, admin/, analytics/)
 lib/                 도메인을 모르는 인프라
   supabase/          client 세 종류 + 생성 타입(database.types.ts)
@@ -104,9 +105,11 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/report`, `/feedback` | 정적 | 방문자 제보·의견 폼 |
 | `/privacy` | 정적 | 개인정보 처리방침(GA 사용, 쿠키 거부 방법, 보호책임자) |
 | `/login` | 동적 | 방문자 로그인(카카오·구글 버튼). 쿠키를 읽어 이미 로그인했으면 보던 화면(`?next=`, 사이트 안 경로만)으로 보낸다. `noindex` |
-| `/auth/callback` | route handler | 카카오·구글에서 돌아오는 주소. code를 세션 쿠키로 바꾸고, 프로필 행이 없으면 `/my/nickname`, 있으면 보던 화면으로 보낸다. 화면 없음, `Cache-Control: private, no-store` |
-| `/my/nickname` | 동적 | 닉네임 정하기·바꾸기. 로그인하지 않았으면 다른 주소로 보내지 않고 그 자리에 로그인 안내를 그린다. `noindex` |
+| `/auth/callback` | route handler | 카카오·구글에서 돌아오는 주소. code를 세션 쿠키로 바꾸고, 프로필 행이 없으면(첫 로그인) 추천 닉네임으로 만든 뒤 보던 화면으로 보낸다. 화면 없음, `Cache-Control: private, no-store` |
+| `/my/nickname` | 동적 | 닉네임 바꾸기(첫 로그인 때 자동 저장이 실패한 사람은 여기서 정한다). 로그인하지 않았으면 다른 주소로 보내지 않고 그 자리에 로그인 안내를 그린다. `noindex` |
 | `/admin/**` | 동적(쿠키) | 모든 페이지가 `requireAdmin()`으로 시작 |
+| `/my` | 동적 | MY: 저장한 행사(끝난 행사는 "지난 행사"로 아래에)와 저장한 곳. 저장한 id만 세션 client로 읽고 카드 내용은 공개 목록 캐시에서 고른다. 로그인하지 않았으면 그 자리에 로그인 안내. `noindex` |
+| `GET /api/my/saved` | route handler | 내 상태(로그인 여부 + 저장한 장소·행사 id). 상세의 저장 버튼이 로그인 쿠키가 있을 때만 부른다. `Cache-Control: private, no-store`. 이 요청에서 세션 token도 갱신된다 |
 | `POST /api/events/[slug]/view` | 동적 | 요청 제한(IP·행사별 10분 10회) 뒤 service_role로 조회수 +1 RPC |
 | `/sitemap.xml` | ISR 5분(안에서 쓰는 데이터 캐시 5분을 따름) | 검색엔진용 |
 | `/rss.xml` | sitemap과 같음 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈 `<link rel="alternate">`로도 알림 |
@@ -158,12 +161,30 @@ flowchart LR
 - 저장 직후 캐시는 `updateTag`로 즉시 만료합니다(이전 `revalidateTag(…, "max")`는 저장한 사람에게 옛 값을 먼저 보여 줬음).
 - IndexNow(네이버에 바뀐 주소 알림)는 공개된 행사와, 공개 + 가볼만한 곳 분류가 있는 장소를 저장할 때 보냅니다(장소는 2026-11-30부터, `features/places/cache.ts`의 `placeIndexNowPaths`).
 
+### 방문자 저장(로그인한 사람의 개인 상태)
+
+```mermaid
+flowchart LR
+  D["상세 화면<br/>(모두에게 같은 캐시된 HTML)"] --> B["SaveButton<br/>빈 책갈피로 먼저 그림"]
+  B -->|"로그인 쿠키가 있을 때만"| G["GET /api/my/saved<br/>private, no-store"]
+  B -->|"누르면"| A["setSavedAction<br/>zod → getClaims → insert/delete"]
+  G --> S["lib/supabase/server.ts<br/>쿠키 세션 + RLS(내 행만)"]
+  A --> S
+  M["/my (요청마다 그림)"] --> S
+  M --> P["공개 목록 캐시<br/>(행사·장소 내용)"]
+```
+
+- 공개 페이지는 서버에서 쿠키를 읽지 않습니다. 개인 상태는 화면이 뜬 뒤 브라우저가 따로 받고, 로그인하지 않은 방문(대부분)에는 요청을 더하지 않습니다.
+- 저장은 insert, 해제는 delete입니다. 중복 저장(23505)과 이미 해제된 것의 해제는 방문자가 바란 결과와 같아 성공으로 봅니다. `user_id`는 입력이 아니라 세션에서만 얻습니다.
+- `/my`는 저장한 id만 개인 조회로 읽고, 카드에 쓰는 내용은 공개 목록 캐시에서 고릅니다. 그래서 비공개로 바뀐 행사·장소는 목록에서 빠집니다.
+- 세션 token은 `/my`(proxy)와 route handler·action 요청에서 갱신됩니다. 공개 페이지에는 proxy를 돌리지 않습니다(2026-11-24 결정 유지).
+
 ### Supabase client 세 종류
 
 | 파일 | 키 | DB 역할 | 쓰는 곳 |
 | --- | --- | --- | --- |
 | `lib/supabase/public.ts` | publishable, 세션 없음 | `anon` | 캐시되는 공개 조회 |
-| `lib/supabase/server.ts` | publishable + 쿠키 | 로그인 시 `authenticated` | 관리자 조회·쓰기, 로그인 |
+| `lib/supabase/server.ts` | publishable + 쿠키 | 로그인 시 `authenticated` | 관리자 조회·쓰기, 로그인, 방문자 닉네임·저장 |
 | `lib/supabase/admin.ts` | secret | `service_role`(RLS 우회) | 방문자 제보·의견 저장, 조회수, 요청 제한 |
 
 세 파일 모두 `server-only`이고 `Database` 생성 타입을 씁니다. 브라우저는 Supabase를 직접 부르지 않습니다.

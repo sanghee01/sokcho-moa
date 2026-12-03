@@ -27,7 +27,7 @@ export function ActivityPlaceRow({
 }: {
   place: ActivityPlace;
   /** GA select_content의 출처. 어느 목록에서 장소를 골랐는지 본다(2026-11-21). */
-  contentSource: "place_list" | "site_search" | "similar_places";
+  contentSource: "place_list" | "site_search" | "similar_places" | "saved_list";
   showCategory?: boolean;
 }) {
   const region = getPlaceRegion(place);

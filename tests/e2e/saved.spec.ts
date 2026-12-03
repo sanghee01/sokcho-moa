@@ -1,0 +1,102 @@
+import { expect, test, type Page } from "@playwright/test";
+import { analyticsEventParams, SAMPLE_EVENT_PATH, SAMPLE_EVENT_SLUG, SAMPLE_PLACE } from "@/tests/e2e/fixtures";
+import { signInAsLocalVisitor } from "@/tests/e2e/local-visitor";
+
+// 저장과 MY(2026-12-03). 상세 화면은 모두에게 같은 HTML이라 저장 버튼은 빈 책갈피로 먼저 그려지고, 로그인한 사람만 내 상태를 따로 받아 채운다.
+
+function saveButton(page: Page) {
+  return page.getByRole("button", { name: "저장", exact: true });
+}
+
+/** 저장·해제를 누르고 서버가 끝낼 때까지 기다린다. 버튼은 누르자마자 바뀌어 보이므로, 바로 다른 화면으로 가면 쓰기가 끝나기 전일 수 있다. */
+async function toggleSaved(page: Page, expectedPressed: "true" | "false") {
+  await saveButton(page).click();
+  await expect(saveButton(page)).toHaveAttribute("aria-pressed", expectedPressed);
+  await expect(saveButton(page)).toHaveAttribute("aria-busy", "false");
+}
+
+/** 로그인한 사람의 상세 화면을 열고, 저장 버튼이 내 상태를 받을 때까지 기다린다. */
+async function openDetailSignedIn(page: Page, path: string) {
+  const savedState = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/my/saved");
+  await page.goto(path);
+  await savedState;
+}
+
+test("로그인하지 않고 저장을 누르면 로그인 화면으로 가고, 보던 화면을 기억한다", async ({ page }) => {
+  let savedStateRequests = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/my/saved") savedStateRequests += 1;
+  });
+  await page.goto(SAMPLE_PLACE.path);
+
+  // hydration 전에는 눌러도 반응이 없으므로 주소가 바뀔 때까지 다시 누른다.
+  await expect(async () => {
+    await saveButton(page).click({ timeout: 1_000 });
+    await expect(page).toHaveURL(/\/login\?next=/, { timeout: 1_000 });
+  }).toPass();
+  await expect(page.locator('input[name="next"]').first()).toHaveValue(SAMPLE_PLACE.path);
+  // 로그인하지 않은 방문(대부분)에는 내 상태 요청을 더하지 않는다. 위에서 버튼이 동작한 뒤라 hydration은 끝났다.
+  expect(savedStateRequests).toBe(0);
+});
+
+test("로그인하지 않고 MY를 열면 그 자리에 로그인 안내가 보이고, 로그인하면 MY로 돌아온다", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "MY", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/my$/);
+  await expect(page.getByRole("button", { name: "카카오 로그인" })).toBeVisible();
+  await expect(page.locator('input[name="next"]').first()).toHaveValue("/my");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+test.describe("로그인한 방문자", () => {
+  test("행사와 장소를 저장하면 MY에 모이고, 해제하면 빠진다", async ({ page, context, baseURL }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "DB에 사용자와 저장 행을 만드는 test라 한 브라우저 설정에서만 실행한다");
+    const visitor = await signInAsLocalVisitor(context, baseURL ?? "");
+    try {
+      await page.goto("/my");
+      await expect(page.getByRole("heading", { level: 1, name: "저장 목록" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "행사 보러 가기" })).toBeVisible();
+
+      await openDetailSignedIn(page, SAMPLE_EVENT_PATH);
+      await expect(saveButton(page)).toHaveAttribute("aria-pressed", "false");
+      await toggleSaved(page, "true");
+
+      await openDetailSignedIn(page, SAMPLE_PLACE.path);
+      await toggleSaved(page, "true");
+
+      // 새로 열어도 저장된 채로 보인다(서버에 저장됐다).
+      await openDetailSignedIn(page, SAMPLE_EVENT_PATH);
+      await expect(saveButton(page)).toHaveAttribute("aria-pressed", "true");
+
+      await page.goto("/my");
+      const savedEvents = page.getByRole("region", { name: "저장한 행사" });
+      const savedPlaces = page.getByRole("region", { name: "저장한 곳" });
+      await expect(savedEvents.locator(`a[href="${SAMPLE_EVENT_PATH}"]`)).toBeVisible();
+      await expect(savedPlaces.getByRole("link", { name: new RegExp(SAMPLE_PLACE.name) })).toBeVisible();
+
+      // MY에서 다시 여는지 GA로 센다(content_source = saved_list).
+      await savedEvents.locator(`a[href="${SAMPLE_EVENT_PATH}"]`).click();
+      await expect(page).toHaveURL(SAMPLE_EVENT_PATH);
+      await expect.poll(() => analyticsEventParams(page, "select_content")).toContainEqual(
+        expect.objectContaining({ content_type: "event", content_id: SAMPLE_EVENT_SLUG, content_source: "saved_list" }),
+      );
+
+      // 해제하면 MY에서 빠지고, 남은 묶음만 보인다.
+      await openDetailSignedIn(page, SAMPLE_EVENT_PATH);
+      await expect(saveButton(page)).toHaveAttribute("aria-pressed", "true");
+      await toggleSaved(page, "false");
+      await page.goto("/my");
+      await expect(savedPlaces.getByRole("link", { name: new RegExp(SAMPLE_PLACE.name) })).toBeVisible();
+      await expect(page.locator(`main a[href="${SAMPLE_EVENT_PATH}"]`)).toHaveCount(0);
+
+      // MY에서 바로 로그아웃할 수 있고, 다시 열면 로그인 안내가 보인다.
+      await page.getByRole("button", { name: "로그아웃" }).click();
+      await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+      await page.goto("/my");
+      await expect(page.getByRole("button", { name: "카카오 로그인" })).toBeVisible();
+    } finally {
+      await visitor.cleanup();
+    }
+  });
+});

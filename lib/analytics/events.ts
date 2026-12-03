@@ -20,14 +20,14 @@ export interface AnalyticsEventParams {
     | {
       content_type: "event";
       content_id: string;
-      // place_detail: 즐길거리 상세의 "근처에서 열리는 행사", site_search: 통합 검색 결과(2026-11-21)
-      content_source: "event_list" | "related_events" | "popular_events" | "event_map" | "place_detail" | "site_search";
+      // place_detail: 즐길거리 상세의 "근처에서 열리는 행사", site_search: 통합 검색 결과(2026-11-21), saved_list: MY의 저장 목록(2026-12-03)
+      content_source: "event_list" | "related_events" | "popular_events" | "event_map" | "place_detail" | "site_search" | "saved_list";
       event_category: string;
     }
     | {
       content_type: "place";
       content_id: string;
-      content_source: "place_list" | "site_search" | "similar_places" | "event_map";
+      content_source: "place_list" | "site_search" | "similar_places" | "event_map" | "saved_list";
       place_category: string;
     };
   sort_changed: {

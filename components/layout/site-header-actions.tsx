@@ -1,4 +1,4 @@
-import { Megaphone, MessageCircle, Search } from "lucide-react";
+import { Megaphone, MessageCircle, Search, UserRound } from "lucide-react";
 import Link from "next/link";
 import { SiteSearchForm } from "@/components/layout/site-search-form";
 import { SEARCH_PATH } from "@/components/layout/site-search-href";
@@ -9,8 +9,14 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 // 공지·문의는 아이콘 아래에 작은 글자 라벨을 붙인다. md 이상도 글자 링크 대신 같은 아이콘을 쓴다(2026-11-21 사용자 결정: NOL·무신사 PC 헤더 방식).
 // 문의는 카카오톡으로 바로 나가지 않고 제보·의견·카카오톡을 고르는 화면으로 간다(2026-11-21 사용자 결정, app/contact/page.tsx).
 const CONTACT_PATH = "/contact";
+// 저장 목록(MY). 모바일은 하단 탭 네 번째에 있어 헤더에는 md 이상에서만 보인다(2026-12-01 사용자 결정, 2026-12-03 구현).
+// 로그인하지 않고 누르면 그 화면이 로그인 안내를 그린다. 헤더는 모두에게 같은 HTML이라 로그인 여부로 모양을 바꾸지 않는다.
+const MY_PATH = "/my";
 
-const headerIconActionClassName = "flex size-11 flex-col items-center justify-center gap-1 rounded-control text-caption font-medium leading-none text-content-muted hover:bg-surface-subtle";
+const headerIconActionBaseClassName = "size-11 flex-col items-center justify-center gap-1 rounded-control text-caption font-medium leading-none text-content-muted hover:bg-surface-subtle";
+const headerIconActionClassName = `flex ${headerIconActionBaseClassName}`;
+// md 미만에서는 하단 탭에 같은 목적지가 있어 숨긴다.
+const headerIconActionFromMdClassName = `hidden md:flex ${headerIconActionBaseClassName}`;
 
 /**
  * lg 미만 헤더 아이콘. 검색은 검색 화면으로 가고, 그 화면에서 바로 입력할 수 있다.
@@ -28,6 +34,9 @@ export function MobileHeaderActions() {
       </Link>
       <Link href={CONTACT_PATH} className={headerIconActionClassName}>
         <MessageCircle {...iconProps} size={20} />문의
+      </Link>
+      <Link href={MY_PATH} className={headerIconActionFromMdClassName}>
+        <UserRound {...iconProps} size={20} />MY
       </Link>
     </div>
   );
@@ -65,6 +74,9 @@ export function DesktopHeaderActions() {
         </Link>
         <Link href={CONTACT_PATH} className={headerIconActionClassName}>
           <MessageCircle {...iconProps} size={20} />문의
+        </Link>
+        <Link href={MY_PATH} className={headerIconActionClassName}>
+          <UserRound {...iconProps} size={20} />MY
         </Link>
       </div>
     </div>

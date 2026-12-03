@@ -5,17 +5,21 @@ const USER_ID = "b0000000-0000-4000-8000-000000000001";
 const mocks = vi.hoisted(() => ({
   exchangeCodeForSession: vi.fn(),
   profileLookup: vi.fn(),
+  insert: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createSessionSupabaseClient: async () => ({
     auth: { exchangeCodeForSession: mocks.exchangeCodeForSession },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profileLookup }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profileLookup }) }), insert: mocks.insert }),
   }),
 }));
 
+import { NICKNAME_PATTERN } from "@/features/auth/model/nickname";
 import { completeOAuthSignIn, getPostSignInPath } from "@/features/auth/oauth-callback";
+
+const NICKNAME_TAKEN = { code: "23505", message: 'duplicate key value violates unique constraint "profiles_nickname_lower_key"' };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -33,22 +37,50 @@ describe("로그인 code를 세션으로 바꾸기", () => {
     expect(await completeOAuthSignIn("used-code")).toEqual({ status: "failed" });
   });
 
-  it("프로필 행이 없으면 닉네임을 아직 정하지 않은 사람이다", async () => {
+  it("처음 로그인한 사람은 세션의 id와 추천 닉네임으로 프로필을 바로 만든다", async () => {
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
     mocks.profileLookup.mockResolvedValue({ data: null, error: null });
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", hasNickname: false });
+    mocks.insert.mockResolvedValue({ error: null });
+
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+    expect(mocks.insert).toHaveBeenCalledWith({ id: USER_ID, nickname: expect.stringMatching(NICKNAME_PATTERN) });
   });
 
-  it("프로필 행이 있으면 닉네임을 정한 사람이다", async () => {
+  it("프로필이 이미 있으면 닉네임을 다시 만들지 않는다", async () => {
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
     mocks.profileLookup.mockResolvedValue({ data: { id: USER_ID }, error: null });
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", hasNickname: true });
+
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(mocks.insert).not.toHaveBeenCalled();
   });
 
-  it("프로필 조회가 실패해도 로그인은 된 것으로 보고, 닉네임 화면은 건너뛴다", async () => {
+  it("추천 닉네임을 다른 사람이 쓰고 있으면(23505) 다른 닉네임으로 다시 저장한다", async () => {
+    mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
+    mocks.profileLookup.mockResolvedValue({ data: null, error: null });
+    mocks.insert.mockResolvedValueOnce({ error: NICKNAME_TAKEN }).mockResolvedValueOnce({ error: null });
+
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(mocks.insert).toHaveBeenCalledTimes(2);
+  });
+
+  it("닉네임 저장이 끝내 실패해도 로그인은 된 것으로 본다", async () => {
+    mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
+    mocks.profileLookup.mockResolvedValue({ data: null, error: null });
+    mocks.insert.mockResolvedValue({ error: { code: "42501", message: "permission denied for table profiles" } });
+
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    // 겹친 것이 아닌 오류는 다시 해도 같다.
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+  });
+
+  it("프로필 조회가 실패하면 닉네임을 만들지 않고 로그인만 마친다", async () => {
     mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
     mocks.profileLookup.mockResolvedValue({ data: null, error: { message: "db down" } });
-    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in", hasNickname: true });
+
+    expect(await completeOAuthSignIn("code")).toEqual({ status: "signed-in" });
+    expect(mocks.insert).not.toHaveBeenCalled();
   });
 });
 
@@ -57,11 +89,7 @@ describe("로그인 뒤 보낼 곳", () => {
     expect(getPostSignInPath({ status: "failed" }, "/events/a")).toBe("/login?error=1&next=%2Fevents%2Fa");
   });
 
-  it("닉네임이 없으면 닉네임 화면을 먼저 보이고, 보던 화면을 이어서 넘긴다", () => {
-    expect(getPostSignInPath({ status: "signed-in", hasNickname: false }, "/events/a")).toBe("/my/nickname?next=%2Fevents%2Fa");
-  });
-
-  it("닉네임이 있으면 보던 화면으로 보낸다", () => {
-    expect(getPostSignInPath({ status: "signed-in", hasNickname: true }, "/events/a")).toBe("/events/a");
+  it("로그인하면 닉네임 화면을 거치지 않고 보던 화면으로 보낸다", () => {
+    expect(getPostSignInPath({ status: "signed-in" }, "/events/a")).toBe("/events/a");
   });
 });

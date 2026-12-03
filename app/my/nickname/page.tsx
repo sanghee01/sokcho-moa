@@ -1,7 +1,9 @@
+import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
+import { iconProps } from "@/components/ui/icon";
+import { TransitionLink } from "@/components/ui/transition-link";
 import { LoginPanel } from "@/features/auth/components/login-panel";
 import { NicknameForm } from "@/features/auth/components/nickname-form";
-import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { readLoginRequest } from "@/features/auth/login-request";
 import { suggestNickname } from "@/features/auth/model/nickname";
 import { nicknamePath } from "@/features/auth/model/return-path";
@@ -11,7 +13,9 @@ import { nicknamePageMetadata } from "@/lib/seo/utility-page-metadata";
 
 export const metadata: Metadata = nicknamePageMetadata;
 
-const pageClassName = "mx-auto max-w-md px-4 pb-16 pt-8 lg:pt-12";
+const pageClassName = "mx-auto max-w-md px-4 pb-16 pt-1 lg:pt-6";
+// 상세 맨 위 "‹ 목록으로 돌아가기"(BackToListLink)와 같은 모양의 글자 링크.
+const backLinkClassName = "-ml-1.5 inline-flex min-h-11 items-center gap-0.5 rounded-control pr-2 text-label font-medium text-content-muted hover:text-content-strong";
 // 로그인 안내는 /login과 같은 여백으로 그린다.
 const loginPageClassName = "mx-auto max-w-md px-4 pb-16 pt-12 lg:pt-20";
 
@@ -32,7 +36,11 @@ export default async function NicknamePage({ searchParams }: PageProps<"/my/nick
 
   return (
     <main id="main-content" className={pageClassName}>
-      <h1 className="text-title-1 text-content-strong lg:text-title-1-lg">{isFirstTime ? "닉네임을 정해 주세요" : "닉네임 바꾸기"}</h1>
+      {/* 저장하지 않고 나갈 길. 헤더·탭으로도 나갈 수 있지만 들어온 화면으로 돌아가는 길이 보여야 한다(2026-12-03 사용자 결정). */}
+      <TransitionLink href={loginRequest.returnPath} showPendingIndicator={false} className={backLinkClassName}>
+        <ChevronLeft {...iconProps} size={18} />돌아가기
+      </TransitionLink>
+      <h1 className="mt-3 text-title-1 text-content-strong lg:text-title-1-lg">{isFirstTime ? "닉네임을 정해 주세요" : "닉네임 바꾸기"}</h1>
       {Boolean(isFirstTime) && <p className="mt-2 text-body text-content-muted">추천 닉네임 그대로 시작해도 돼요.</p>}
       <div className="mt-8">
         <NicknameForm
@@ -40,10 +48,6 @@ export default async function NicknamePage({ searchParams }: PageProps<"/my/nick
           returnPath={loginRequest.returnPath}
           submitLabel={isFirstTime ? "시작하기" : "저장하기"}
         />
-      </div>
-      {/* 계정 화면(/my/account)이 생기기 전까지 로그아웃할 곳이 여기뿐이다. 계정 화면을 만들면 그쪽으로 옮긴다(2026-12-03). */}
-      <div className="mt-10 border-t border-line pt-6">
-        <SignOutButton />
       </div>
     </main>
   );
