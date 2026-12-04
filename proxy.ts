@@ -67,6 +67,8 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const client = createServerClient(url, key, {
+    // lib/supabase/server.ts와 같은 값이어야 한다. 갱신한 쿠키만 Secure가 빠지면 안 된다.
+    cookieOptions: { secure: process.env.NODE_ENV === "production" },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {

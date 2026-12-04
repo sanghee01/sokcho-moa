@@ -1,7 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { getPublicEnv } from "@/lib/env";
+import { getPublicEnv, getRuntimeEnv } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
 
 /**
@@ -13,6 +13,9 @@ export async function createSessionSupabaseClient() {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    // 세션 쿠키에는 갱신 token과 이메일이 들어 있다. 라이브러리 기본값에는 Secure가 없어 운영에서는 https로만 보내게 한다(2026-12-04 리뷰).
+    // httpOnly는 켜지 않는다: 저장 버튼이 브라우저에서 쿠키 이름으로 로그인 여부를 본다(features/auth/model/session-cookie.ts).
+    cookieOptions: { secure: getRuntimeEnv().isProduction },
     cookies: {
       getAll() {
         return cookieStore.getAll();

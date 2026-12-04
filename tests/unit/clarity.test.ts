@@ -142,6 +142,17 @@ describe("GA 이벤트 중 녹화를 고르는 데 쓰는 것만 Clarity 이벤�
     expect(clarity.mock.calls).toEqual([["event", "select_content_related_events"]]);
   });
 
+  it("저장을 누른 세션, 로그인 요구에서 떠난 세션, 가입한 세션을 고르게 계정 이벤트 셋을 보낸다", () => {
+    const clarity = stubWindowWithClarity();
+    trackAnalyticsEvent("login_required", { content_type: "place" });
+    trackAnalyticsEvent("sign_up", { method: "kakao" });
+    trackAnalyticsEvent("content_saved", { content_type: "event" });
+    // 해제와 로그인은 GA 숫자로 충분해 보내지 않는다.
+    trackAnalyticsEvent("content_unsaved", { content_type: "event" });
+    trackAnalyticsEvent("login", { method: "google" });
+    expect(clarity.mock.calls).toEqual([["event", "login_required"], ["event", "sign_up"], ["event", "content_saved"]]);
+  });
+
   it("화면 조회·검색처럼 녹화 필터에 쓰지 않는 이벤트는 보내지 않는다", () => {
     const clarity = stubWindowWithClarity();
     trackAnalyticsEvent("site_search_viewed", { query_length: 3, event_count: 1, place_count: 0 });

@@ -13,6 +13,7 @@
 | 운영자 기기는 스크립트를 불러오지 않는다 | `buildClarityLoaderScript` | GA와 같은 표시(`lib/analytics/internal-traffic.ts`)를 읽는다. 방문이 적어 운영자 녹화가 섞이면 볼 녹화를 찾기 어렵다 |
 | `/admin`·`/auth`로 가면 녹화를 끄고(`stop`), `/search`에서는 멈췄다가(`pause`) 떠나면 잇는다(`resume`) | `components/analytics/clarity-runtime.tsx` | 검색 주소(`?q=`)에 검색어 원문이 남는다. 헤더 검색 폼은 주소가 바뀌기 전에 멈춘다(`site-search-form.tsx`) |
 | 제보·의견 폼 전체를 가린다(`data-clarity-mask="true"`) | `features/reports`, `features/feedback` 폼 | 입력칸은 Clarity가 늘 가리지만 미리보기·오류 문구까지 덮는다 |
+| MY 화면의 닉네임을 가린다(`data-clarity-mask="true"`) | `app/my/page.tsx` | MY는 녹화하되 누구인지 알 수 있는 글자만 뺀다(2026-12-03 사용자 결정). 저장 목록은 녹화에 보인다. 닉네임 화면(`/my/nickname`)의 입력칸은 Clarity가 늘 가리고, `/auth`는 녹화를 끈다 |
 | custom tag 두 개만 붙인다 | `clarity-runtime.tsx` | 식별(`identify`)은 쓰지 않는다. 값이 적어야 필터에서 고르기 쉽다 |
 | GA 이벤트 몇 가지를 Clarity 사용자 지정 이벤트로도 보낸다(이름만) | `lib/analytics/events.ts`, `getClarityEventName` | "원문을 누른 세션만" 같은 녹화 필터와 퍼널에 쓴다(2026-12-02) |
 
@@ -32,6 +33,7 @@ Clarity 사용자 지정 이벤트(GA 이벤트 이름 그대로, 파라미터 �
 | `select_content_<content_source>` (예: `select_content_related_events`, `select_content_similar_places`, `select_content_place_detail`) | 질문 1·2. 관련 행사·비슷한 장소·근처 행사로 이어 갔는지 |
 | `notice_banner_clicked`, `notice_banner_dismissed` | 질문 3. 공지 띠를 눌렀는지, 닫기만 했는지 |
 | `map_place_selected` | 질문 3. 지도에서 장소 핀을 눌러 행사를 열었는지 |
+| `login_required`, `content_saved`, `sign_up` | 계정(2026-12-03, 12월 말 배포부터 들어온다). 저장을 눌렀다가 로그인에서 떠난 세션과 가입까지 간 세션의 녹화를 나눠 본다. 퍼널은 이벤트가 한 번 들어온 뒤 `login_required` → `sign_up`으로 만들 수 있다 |
 
 ## 처음 설정(운영자가 할 일)
 

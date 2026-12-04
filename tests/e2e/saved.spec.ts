@@ -113,6 +113,60 @@ test.describe("로그인한 방문자", () => {
     }
   });
 
+  test("저장하면 MY로 가는 길을 알려 주고, 로그아웃한 뒤 그 상세로 돌아오면 책갈피가 비어 있다", async ({ page, context, baseURL }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "DB에 사용자와 저장 행을 만드는 test라 한 브라우저 설정에서만 실행한다");
+    const visitor = await signInAsLocalVisitor(context, baseURL ?? "");
+    try {
+      await openDetailSignedIn(page, SAMPLE_PLACE.path);
+      await toggleSaved(page, "true");
+      // 모바일 상세에는 하단 탭이 없어, 저장한 것이 어디 모이는지 저장한 자리에서 알려 준다(2026-12-04 리뷰).
+      await page.getByRole("status").getByRole("link", { name: "MY에서 보기" }).click();
+      await expect(page).toHaveURL(/\/my$/);
+
+      await page.getByRole("button", { name: "로그아웃" }).click();
+      await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+      // 떠난 화면은 숨겨 두었다가 그대로 다시 보인다. 같은 탭을 이어 쓰는 사람에게 앞사람의 저장이 보이면 안 된다.
+      await page.goBack();
+      await page.goBack();
+      await expect(page).toHaveURL(SAMPLE_PLACE.path);
+      await expect(saveButton(page)).toHaveAttribute("aria-pressed", "false");
+    } finally {
+      await visitor.cleanup();
+    }
+  });
+
+  test("화면이 뜨자마자 저장을 눌러도, 늦게 도착한 내 상태가 방금 누른 결과를 지우지 않는다", async ({ page, context, baseURL }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "DB에 사용자와 저장 행을 만드는 test라 한 브라우저 설정에서만 실행한다");
+    const visitor = await signInAsLocalVisitor(context, baseURL ?? "");
+    try {
+      // 저장하기 전에 서버가 만든 내 상태 응답을 붙잡아 두었다가, 저장이 끝난 뒤에 브라우저로 보낸다.
+      let releaseSavedState: (() => void) | undefined;
+      const isSavedStateHeld = new Promise<void>((resolve) => {
+        releaseSavedState = resolve;
+      });
+      await page.route("**/api/my/saved", async (route) => {
+        const response = await route.fetch();
+        await isSavedStateHeld;
+        await route.fulfill({ response });
+      });
+      await page.goto(SAMPLE_PLACE.path);
+      // hydration 전에는 눌러도 반응이 없으므로 눌릴 때까지 다시 누른다.
+      await expect(async () => {
+        if ((await saveButton(page).getAttribute("aria-pressed")) !== "true") await saveButton(page).click({ timeout: 1_000 });
+        await expect(saveButton(page)).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+      }).toPass();
+      await expect(saveButton(page)).toHaveAttribute("aria-busy", "false");
+
+      const savedState = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/my/saved");
+      releaseSavedState?.();
+      await savedState;
+      await expect(page.getByRole("status").getByRole("link", { name: "MY에서 보기" })).toBeVisible();
+      await expect(saveButton(page)).toHaveAttribute("aria-pressed", "true");
+    } finally {
+      await visitor.cleanup();
+    }
+  });
+
   test("MY 맨 아래에서 확인 창을 거쳐 탈퇴하면 계정이 지워지고 홈으로 간다", async ({ page, context, baseURL }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chromium", "DB에 사용자를 만들고 지우는 test라 한 브라우저 설정에서만 실행한다");
     const visitor = await signInAsLocalVisitor(context, baseURL ?? "");

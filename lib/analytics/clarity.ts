@@ -130,6 +130,7 @@ export function applyClarityPathMode(mode: ClarityPathMode) {
  * - 주요 이벤트 다섯 개(계획 행동): 누른 세션과 안 누른 세션의 녹화를 나눠 본다
  * - 포스터·공지 띠·지도 장소: docs/clarity.md의 질문(포스터를 보나, 공지 띠를 닫나, 지도에서 막히나)에 쓴다
  * - select_content: 어디서 골랐는지(content_source)를 이름에 붙인다. 관련 행사·비슷한 장소로 이어 갔는지를 본다
+ * - 계정(2026-12-03 사용자 결정): 저장을 누른 세션, 로그인 요구에서 떠난 세션, 가입한 세션의 녹화를 고른다. 해제·로그인은 GA 숫자로 충분해 보내지 않는다
  * Clarity 이벤트는 이름만 받으므로 slug 같은 값은 보내지 않는다. 조회·검색 이벤트는 URL 필터로 충분해 보내지 않는다.
  */
 const CLARITY_FORWARDED_EVENTS = new Set<AnalyticsEvent>([
@@ -143,6 +144,9 @@ const CLARITY_FORWARDED_EVENTS = new Set<AnalyticsEvent>([
   "notice_banner_dismissed",
   "map_place_selected",
   "select_content",
+  "login_required",
+  "content_saved",
+  "sign_up",
 ]);
 
 /** GA 이벤트 이름을 Clarity 이벤트 이름으로. 보내지 않는 이벤트면 null. */

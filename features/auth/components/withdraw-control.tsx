@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { ConfirmDialog, ConfirmDialogActions } from "@/components/ui/confirm-dialog";
 import { formErrorMessageClassName } from "@/components/ui/form-styles";
+import { textLinkClassName } from "@/components/ui/link-styles";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { withdrawVisitorAction } from "@/features/auth/actions";
 import { initialFormActionState } from "@/lib/action-state";
@@ -27,7 +28,11 @@ export function WithdrawControl() {
           <FormSubmitButton idleLabel="탈퇴하기" pendingLabel="탈퇴하는 중…" className={getButtonClassName({ variant: "danger" })} />
         </ConfirmDialogActions>
         {state.error !== null && (
-          <p role="alert" className={formErrorMessageClassName}>{state.error}</p>
+          <div role="alert">
+            <p className={formErrorMessageClassName}>{state.error}</p>
+            {/* 서버 설정 문제면 다시 눌러도 같다. 탈퇴할 길이 막히지 않게 문의로 가는 길을 둔다(2026-12-04 리뷰). */}
+            <a href="/contact" className={textLinkClassName}>계속 안 되면 문의하기</a>
+          </div>
         )}
       </form>
     </ConfirmDialog>

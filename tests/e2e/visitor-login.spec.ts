@@ -70,6 +70,18 @@ test("로그인·가입을 마치고 도착한 화면에서 GA 이벤트를 한 
 });
 
 test.describe("로그인한 방문자", () => {
+  test("닉네임 화면을 주소로 바로 열어도 돌아가기는 MY로 간다", async ({ page, context, baseURL }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "DB에 사용자를 만드는 test라 한 브라우저 설정에서만 실행한다");
+    const visitor = await signInAsLocalVisitor(context, baseURL ?? "");
+    try {
+      await page.goto("/my/nickname");
+      await page.getByRole("link", { name: "돌아가기" }).click();
+      await expect(page).toHaveURL(/\/my$/);
+    } finally {
+      await visitor.cleanup();
+    }
+  });
+
   test("추천 닉네임으로 시작하고, 규칙에 어긋난 닉네임은 칸 아래에서 알려 주고, 저장하면 보던 화면으로 간다", async ({ page, context, baseURL }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chromium", "DB에 사용자를 만드는 test라 한 브라우저 설정에서만 실행한다");
     const visitor = await signInAsLocalVisitor(context, baseURL ?? "");

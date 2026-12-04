@@ -65,7 +65,8 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
           프로필 사진은 두지 않는다(카카오·구글 사진을 쓰지 않기로 함). */}
       <h1 className="sr-only">저장 목록</h1>
       <div className="flex items-center gap-1">
-        <p className="min-w-0 break-all text-title-1 text-content-strong lg:text-title-1-lg">
+        {/* 닉네임은 Clarity 녹화에서 가린다. MY 화면은 녹화하되 누구인지 알 수 있는 글자만 뺀다(2026-12-03 사용자 결정). 닉네임 화면의 입력칸은 Clarity가 늘 가린다. */}
+        <p data-clarity-mask="true" className="min-w-0 break-all text-title-1 text-content-strong lg:text-title-1-lg">
           {profile === null ? "닉네임을 정해 주세요" : `${profile.nickname} 님`}
         </p>
         <TransitionLink href={nicknamePath(MY_PATH)} showPendingIndicator={false} aria-label={profile === null ? "닉네임 정하기" : "닉네임 바꾸기"} className={editNicknameLinkClassName}>
