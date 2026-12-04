@@ -43,8 +43,10 @@ export function BottomActionBar({
   share: { path: string; contentType: ShareContentType; itemId: string; isCompactOnMobile?: boolean };
 }) {
   const hasAccentLink = accentLink !== null;
-  // 저장까지 네 개가 되면 360px에서 accent 버튼이 글자 폭보다 좁아진다(예매하기 78px). 그때만 sm 미만에서 글자 앞 아이콘을 숨기고 공유하기를 아이콘만 둔다(2026-12-03).
-  const isCrowdedOnMobile = hasAccentLink && leadingAction !== undefined;
+  const hasLeadingAction = leadingAction !== undefined;
+  // 저장이 있으면 sm 미만에서 공유하기도 아이콘만 둔다. 저장·공유는 아이콘으로 알아보는 행동이라 둘을 같은 모양으로 맞춘다(2026-12-04 사용자 결정).
+  // 저장까지 네 개가 되면 360px에서 accent 버튼이 글자 폭보다 좁아진다(예매하기 78px). 그때만 sm 미만에서 링크 글자 앞 아이콘을 숨긴다(2026-12-03).
+  const isCrowdedOnMobile = hasAccentLink && hasLeadingAction;
   const iconClassName = isCrowdedOnMobile ? "hidden sm:contents" : "contents";
 
   return (
@@ -69,7 +71,7 @@ export function BottomActionBar({
       >
         <span className={iconClassName}>{primaryLink.icon}</span>{primaryLink.label}<span className="sr-only"> (새 창)</span>
       </a>
-      <ShareButton path={share.path} contentType={share.contentType} itemId={share.itemId} isCompactOnMobile={isCrowdedOnMobile || share.isCompactOnMobile} />
+      <ShareButton path={share.path} contentType={share.contentType} itemId={share.itemId} isCompactOnMobile={hasLeadingAction || share.isCompactOnMobile} />
     </div>
   );
 }

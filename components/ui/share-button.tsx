@@ -39,7 +39,7 @@ async function copyText(text: string) {
 /**
  * 상세의 공유 버튼(행사·가볼만한 곳 공통, 2026-11-29 events에서 옮김). 터치 기기는 공유 시트, 나머지는 링크 복사다.
  * path는 사이트 안 경로이고, 공유 꼬리표(utm)를 붙인 주소를 보낸다. itemId는 GA share 이벤트의 item_id(slug)다.
- * isCompactOnMobile이면 sm 미만에서 글자를 숨기고 아이콘만 보인다(이름은 화면 읽기 프로그램에 남음). 가볼만한 곳 하단 바에 버튼이 3개일 때 쓴다.
+ * isCompactOnMobile이면 sm 미만에서 글자를 숨기고 아이콘만 보인다(이름은 화면 읽기 프로그램에 남음). 저장 버튼이 있는 하단 바는 늘 이렇게 둔다(2026-12-04).
  */
 export function ShareButton({
   path,
