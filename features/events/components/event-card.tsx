@@ -56,7 +56,7 @@ export function EventCard({
             muted={isUnavailable}
             position="top"
             sizes="(min-width: 1024px) 270px, (min-width: 768px) 33vw, 50vw"
-            fallback={<EventImagePlaceholder />}
+            fallback={<EventImagePlaceholder alt={`${event.title} 기본 포스터`} />}
           />
           <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-2">
             {showCategory ? (

@@ -13,8 +13,8 @@ export function PlaceMapCard({ place }: { place: ActivityPlace }) {
   return (
     <div>
       {photo !== null && (
-        // 바로 아래에 이름이 글로 있어 대체 텍스트를 비운다. 출처는 상세 페이지의 사진 아래에 있다.
-        <Image src={photo.url} alt="" width={1080} height={720} unoptimized loading="lazy" className="aspect-3/2 w-full rounded-control bg-surface-muted object-cover" />
+        // 검색 수집 로봇의 빈 alt 경고를 막고 사진 내용을 알 수 있게 장면 설명(없으면 장소명)을 채운다(2026-12-06). 출처는 상세 페이지의 사진 아래에 있다.
+        <Image src={photo.url} alt={photo.alt} width={1080} height={720} unoptimized loading="lazy" className="aspect-3/2 w-full rounded-control bg-surface-muted object-cover" />
       )}
       {/* 분류 옆에 지역을 붙인다. 목록 줄("자연·명소 · 고성")과 같다(2026-11-22 리뷰: 전체 지역에서 어디인지 보이지 않았음). */}
       <p className="mt-3 text-caption font-medium text-primary-text">{[activityCategoryLabels[place.activityCategory], getPlaceRegionLabel(place)].filter(Boolean).join(" · ")}</p>

@@ -46,20 +46,230 @@ function isCommonFact(places: readonly ActivityPlace[], hasFact: (place: Activit
   return places.length > 0 && places.filter(hasFact).length * 2 >= places.length;
 }
 
+/** 루트 layout의 " | 속초모아"(7자)를 합쳐 검색 결과 권장 길이(30~45자) 안에 들게 하는 제목 최대 길이 */
+const MAX_PLACE_SEO_TITLE_LENGTH = 38;
+/** 검색 결과 설명 권장 길이(80~140자)의 상한과 추가 소개를 붙일 기준 */
+const MAX_PLACE_SEO_DESCRIPTION_LENGTH = 140;
+const MIN_PLACE_SEO_DESCRIPTION_LENGTH = 85;
+/** 시즌·공사 기간처럼 날짜가 적힌 문구를 골라낸다. 검색 결과에 지난 날짜가 남지 않게 하려는 것이다. */
+const DATED_INFO_PATTERN = /\d{4}\.\d{1,2}\.\d{1,2}|\d{1,2}\.\d{1,2}\s*~\s*\d{1,2}\.\d{1,2}|\d{1,2}월\s*\d{1,2}일/;
+const SEASONAL_HOURS_PREFIX_PATTERN = /^시즌별로\s*다름\.?/;
+
+function stripParentheses(value: string) {
+  return value.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+}
+
+function stripTrailingPunctuation(value: string) {
+  return value.replace(/[.!?]+$/, "").trim();
+}
+
+function isFreeAdmission(priceSummary: string | null) {
+  if (priceSummary === null) return false;
+  return /^(?:입장\s*)?무료(?=$|[(\s,·])|^입장료\s*없음|^개인\s*무료/.test(priceSummary.trim());
+}
+
+function isSeasonalPrice(priceSummary: string | null) {
+  if (priceSummary === null) return false;
+  return DATED_INFO_PATTERN.test(priceSummary) || priceSummary.includes("시즌");
+}
+
+function isFreeParking(parkingSummary: string | null) {
+  if (parkingSummary === null) return false;
+  const trimmed = parkingSummary.trim();
+  // 시간 제한·이용객 조건·만차 시 유료가 섞인 주차는 "무료주차"로 단정하지 않는다.
+  if (/유료|시간\s*무료|지원\s*없음|만차|조건|이용객|참가자/.test(trimmed)) return false;
+  return trimmed.includes("무료");
+}
+
+function getPlaceHoursLabel(hoursSummary: string | null) {
+  if (hoursSummary === null) return null;
+  if (hoursSummary.includes("입산")) return "입산시간";
+  if (hoursSummary.includes("운행시간") || hoursSummary.includes("운항")) return "운행시간";
+  return "운영시간";
+}
+
+function extractTitlePriceFact(priceSummary: string | null) {
+  if (priceSummary === null) return null;
+  if (isFreeAdmission(priceSummary)) return "입장 무료";
+  if (isSeasonalPrice(priceSummary)) return null;
+  const cleaned = stripParentheses(priceSummary);
+  const match = /(?:대인|성인|어른|개인|일반|1인|편도|왕복)[^·,/.]*?(\d{1,3}(?:,\d{3})+원|\d+원)/.exec(cleaned);
+  return match === null ? null : `요금 ${match[1]}`;
+}
+
+function extractShortHours(hoursSummary: string | null) {
+  if (hoursSummary === null) return null;
+  if (SEASONAL_HOURS_PREFIX_PATTERN.test(hoursSummary.trim())) return null;
+  const sentences = hoursSummary
+    .split(/\.\s+/)
+    .map((sentence) => stripTrailingPunctuation(stripParentheses(sentence)))
+    .filter((sentence) => sentence !== "" && !DATED_INFO_PATTERN.test(sentence));
+  if (sentences.length === 0) return null;
+  const primary = stripTrailingPunctuation(
+    sentences[0].replace(/,\s*(?:마감\s*\d+분\s*전|입장|발권|매표|종료|예약).*$/, ""),
+  );
+  if (primary === "" || primary.length > 42 || /홈페이지|예약 시 확인|계절·날씨|변동|다름|대체로|전화/.test(primary)) {
+    return null;
+  }
+  return primary;
+}
+
+function extractTitleShortHours(hoursSummary: string | null) {
+  const shortHours = extractShortHours(hoursSummary);
+  if (shortHours === null) return null;
+  if (
+    shortHours.length <= 16
+    && /^(?:매일|평일|주말|[월화수목금토일]|\d{1,2}:)/.test(shortHours)
+    && /\d{1,2}:\d{2}~\d{1,2}:\d{2}/.test(shortHours)
+    && !/,|·/.test(shortHours)
+  ) {
+    return shortHours;
+  }
+  return null;
+}
+
+function extractDescriptionPrice(priceSummary: string | null) {
+  if (priceSummary === null) return null;
+  if (isFreeAdmission(priceSummary)) return "입장 무료";
+  if (isSeasonalPrice(priceSummary)) return null;
+  const cleaned = stripTrailingPunctuation(stripParentheses(priceSummary));
+  const firstSentence = cleaned.split(/\.\s+/)[0]?.trim() ?? "";
+  // 천 단위 쉼표(16,000원)를 자르지 않도록 쉼표 뒤에 공백이 있는 구분만 나눈다.
+  const segments = firstSentence.split(/,\s+|\s+\/\s+/).map((segment) => segment.trim()).filter(Boolean);
+  let chosen = segments[0] ?? "";
+  if (chosen.length > 40) {
+    chosen = chosen.split(/\s*·\s*/).filter(Boolean).slice(0, 2).join(" · ");
+  } else if (segments.length > 1 && `${chosen}, ${segments[1]}`.length <= 40) {
+    chosen = `${chosen}, ${segments[1]}`;
+  }
+  if (chosen === "" || chosen.length > 44) return null;
+  if (/요금|입장료|무료/.test(chosen) || /^(?:입장|케이블카|온천욕|사우나|뮤지엄|통합|보트|입문|공예|해설사|퍼블릭|세일|종일권|주간권)/.test(chosen)) {
+    return chosen;
+  }
+  return `요금 ${chosen}`;
+}
+
+function extractDescriptionParking(parkingSummary: string | null) {
+  if (parkingSummary === null) return null;
+  if (isFreeParking(parkingSummary)) return "무료 주차";
+  const cleaned = stripTrailingPunctuation(stripParentheses(parkingSummary)).split(/\.\s+/)[0]?.trim() ?? "";
+  if (cleaned !== "" && cleaned.length <= 26 && !/없어|이용해요|있어요|있어/.test(cleaned)) {
+    if (cleaned === "유료") return "유료 주차";
+    return cleaned.includes("주차") ? cleaned : `${cleaned} 주차`;
+  }
+  if (parkingSummary.includes("유료")) return "유료 주차";
+  if (/주차장\s*있|주차\s*가능/.test(parkingSummary)) return "주차 가능";
+  return null;
+}
+
+function extractDescriptionClosed(closedSummary: string | null, operationStatus: ActivityPlace["operationStatus"]) {
+  if (operationStatus === "temporarily_closed") return "현재 임시 통제 중";
+  if (operationStatus === "seasonal_closed") return "현재 시즌 휴장 중";
+  if (closedSummary === null) return null;
+  if (closedSummary.includes("출입 제한")) {
+    const cleaned = stripTrailingPunctuation(closedSummary.trim());
+    return cleaned.length <= 32 ? cleaned : "평소 일반인 출입 제한";
+  }
+  if (closedSummary.trim().startsWith("연중무휴")) return "연중무휴";
+  const cleaned = stripTrailingPunctuation(stripParentheses(closedSummary));
+  if (cleaned !== "" && cleaned.length <= 16 && !cleaned.includes("정기 휴무 없음")) {
+    return /휴무|휴장|통제/.test(cleaned) ? cleaned : `${cleaned} 휴무`;
+  }
+  return null;
+}
+
+function extractFirstCleanSentence(description: string | null) {
+  if (description === null) return null;
+  const first = description.replace(/\n+/g, " ").trim().split(/(?<=[.!?])\s+/)[0]?.trim() ?? "";
+  if (first === "" || DATED_INFO_PATTERN.test(first)) return null;
+  return first;
+}
+
 /**
- * 장소 상세의 검색 결과 제목. "이름 운영시간·요금·위치 안내"에서 이 페이지에 없는 항목은 뺀다.
- * 예전에는 모든 장소가 "운영시간·요금"을 약속해, 운영시간이 없는 자연 명소 16곳은 검색 결과가 없는 정보를 내세웠다(2026-11-22 리뷰).
+ * 장소 상세의 검색 결과 제목. 데이터에 실제로 있는 핵심 사실(입장 무료·상시 대표 요금·짧은 운영시간·무료주차·출입 제한 등)을
+ * 먼저 드러내 클릭 판단을 돕고, 날짜가 든 시즌 요금·시간은 낡은 숫자 대신 "시즌별 요금"처럼 항목명으로 적는다(2026-12-06 SEO 개선).
  * 고성·양양 장소는 지역 이름으로 시작한다("고성 가진해변 …"). 속초 사이트라 지역이 없으면 속초 장소로 읽혔다(2026-11-30 SEO 점검).
  */
 export function buildPlaceSeoTitle(place: ActivityPlace) {
-  const facts = [place.hoursSummary !== null ? "운영시간" : null, place.priceSummary !== null ? "요금" : null, "위치"]
-    .filter((fact) => fact !== null)
-    .join("·");
   const region = getPlaceRegion(place);
   const regionLabel = region === null || region === "sokcho" ? null : placeRegionLabels[region];
   const name = PLACE_SEO_TITLE_NAMES[place.slug] ?? place.name;
   const subject = regionLabel === null || name.startsWith(regionLabel) ? name : `${regionLabel} ${name}`;
-  return `${subject} ${facts} 안내`;
+
+  if (place.operationStatus === "temporarily_closed") return `${subject} 통행 제한·운영 현황 안내`;
+  if (place.operationStatus === "seasonal_closed") return `${subject} 시즌 휴장·운영 안내`;
+  if (place.closedSummary?.includes("출입 제한") === true) return `${subject} 출입 제한·개방·위치 안내`;
+
+  const priceFact = extractTitlePriceFact(place.priceSummary);
+  const freeParking = isFreeParking(place.parkingSummary);
+  const hoursLabel = getPlaceHoursLabel(place.hoursSummary);
+  const titleHours = extractTitleShortHours(place.hoursSummary);
+
+  const highlightParts: string[] = [];
+  const restFacts: string[] = [];
+
+  if (priceFact !== null) {
+    highlightParts.push(priceFact);
+  } else if (place.priceSummary !== null) {
+    restFacts.push(isSeasonalPrice(place.priceSummary) ? "시즌별 요금" : "요금");
+  }
+
+  const canShowDirectHours = titleHours !== null
+    && highlightParts.length === 1
+    && place.bookingUrl === null
+    && `${subject} ${highlightParts[0]} · ${titleHours} 안내`.length <= MAX_PLACE_SEO_TITLE_LENGTH;
+
+  if (canShowDirectHours) {
+    highlightParts.push(titleHours);
+  } else if (hoursLabel !== null) {
+    restFacts.push(hoursLabel);
+  }
+
+  if (place.bookingUrl !== null) {
+    restFacts.push("예약");
+  }
+
+  if (freeParking) {
+    if (priceFact === "입장 무료" && restFacts.length === 0 && highlightParts.length === 1) {
+      highlightParts[0] = "입장·주차 무료";
+    } else if (!canShowDirectHours) {
+      restFacts.push("무료주차");
+    } else if (`${subject} ${highlightParts.join(" · ")} · 무료주차 안내`.length <= MAX_PLACE_SEO_TITLE_LENGTH) {
+      restFacts.push("무료주차");
+    }
+  } else if (place.parkingSummary !== null && !canShowDirectHours) {
+    restFacts.push("주차");
+  }
+
+  if (restFacts.length === 0 && highlightParts.length === 0) {
+    restFacts.push("위치");
+  } else if (!canShowDirectHours) {
+    const withLocation = [...restFacts, "위치"];
+    const candidate = highlightParts.length > 0
+      ? `${subject} ${highlightParts.join(" · ")} · ${withLocation.join("·")} 안내`
+      : `${subject} ${withLocation.join("·")} 안내`;
+    if (restFacts.length === 0 || (withLocation.length <= 4 && candidate.length <= MAX_PLACE_SEO_TITLE_LENGTH)) {
+      restFacts.push("위치");
+    }
+  }
+
+  if (highlightParts.length > 0 && restFacts.length > 0) {
+    const trimmedFacts = [...restFacts];
+    while (
+      trimmedFacts.length > 1
+      && `${subject} ${highlightParts.join(" · ")} · ${trimmedFacts.join("·")} 안내`.length > MAX_PLACE_SEO_TITLE_LENGTH
+    ) {
+      trimmedFacts.pop();
+    }
+    const candidate = `${subject} ${highlightParts.join(" · ")} · ${trimmedFacts.join("·")} 안내`;
+    return candidate.length <= MAX_PLACE_SEO_TITLE_LENGTH
+      ? candidate
+      : `${subject} ${highlightParts.join(" · ")} 안내`;
+  }
+  if (highlightParts.length > 0) {
+    return `${subject} ${highlightParts.join(" · ")} 안내`;
+  }
+  return `${subject} ${restFacts.join("·")} 안내`;
 }
 
 /**
@@ -72,10 +282,9 @@ const PLACE_SEO_TITLE_NAMES: Readonly<Record<string, string>> = {
 };
 
 /**
- * 장소 상세의 검색 결과 설명(meta description). "지역 + 이름: 소개. 운영시간·요금·주차·위치를 확인하세요."
- * 예전에는 운영시간·요금 원문을 이어 붙여 160자에서 숫자 중간이 잘렸고(설악워터피아 "…소인 49,00"),
- * 시즌마다 바뀌는 날짜가 검색 결과에 낡은 채 남았다. 그래서 바뀌는 값 대신 이 페이지에서 확인할 수 있는 항목 이름만 쓴다(2026-11-21).
- * 위치는 모든 장소에 좌표가 있어 늘 넣는다.
+ * 장소 상세의 검색 결과 설명(meta description).
+ * "지역 + 이름: 소개." 뒤에 데이터에 실제로 있는 상시 요금·운영시간·휴무·주차 사실을 문장 단위로 140자 안에 담아
+ * 숫자 중간 잘림과 낡은 시즌 날짜 없이 클릭에 필요한 핵심 정보를 보여 준다(2026-12-06 SEO 개선).
  */
 export function buildPlaceSeoDescription(place: ActivityPlace) {
   const summary = place.summary?.trim() ?? "";
@@ -83,14 +292,59 @@ export function buildPlaceSeoDescription(place: ActivityPlace) {
   const region = getPlaceRegion(place);
   const regionLabel = region === null ? "속초" : placeRegionLabels[region];
   const subject = place.name.startsWith(regionLabel) ? place.name : `${regionLabel} ${place.name}`;
-  const lead = summary === "" ? subject : `${subject}: ${/[.!?]$/.test(summary) ? summary : `${summary}.`}`;
-  const facts = [
-    place.hoursSummary !== null ? "운영시간" : null,
-    place.priceSummary !== null ? "요금" : null,
-    place.parkingSummary !== null ? "주차" : null,
-    "위치",
-  ].filter((fact) => fact !== null).join("·");
-  return `${lead} ${facts}를 확인하세요.`;
+  const lead = summary === "" ? `${subject}.` : `${subject}: ${/[.!?]$/.test(summary) ? summary : `${summary}.`}`;
+
+  const isClosedNow = place.operationStatus === "temporarily_closed" || place.operationStatus === "seasonal_closed";
+  const closedText = extractDescriptionClosed(place.closedSummary, place.operationStatus);
+  const priceText = extractDescriptionPrice(place.priceSummary);
+  const hoursText = isClosedNow ? null : extractShortHours(place.hoursSummary);
+  const parkingText = extractDescriptionParking(place.parkingSummary);
+
+  const snippets: string[] = [];
+  if (isClosedNow && closedText !== null) snippets.push(closedText);
+  if (priceText !== null) snippets.push(priceText);
+  if (hoursText !== null) {
+    const hasHoursKeyword = /(?:입산|운영|운행|사우나|전망대|실내|투어|출항)/.test(hoursText);
+    snippets.push(hasHoursKeyword ? hoursText : `운영시간 ${hoursText}`);
+  }
+  if (!isClosedNow && closedText !== null) snippets.push(closedText);
+  if (parkingText !== null) snippets.push(parkingText);
+
+  const missingChecks: string[] = [];
+  if (isClosedNow) {
+    missingChecks.push("운영 현황");
+  } else {
+    const hoursLabel = getPlaceHoursLabel(place.hoursSummary);
+    if (hoursLabel !== null && hoursText === null) missingChecks.push(hoursLabel);
+  }
+  if (place.priceSummary !== null && priceText === null) {
+    missingChecks.push(isSeasonalPrice(place.priceSummary) ? "시즌별 요금" : "요금");
+  }
+  if (place.parkingSummary !== null && parkingText === null) missingChecks.push("주차");
+  if (place.bookingUrl !== null) missingChecks.push("예약");
+  missingChecks.push("위치");
+  if (place.cautions.length > 0 && missingChecks.length <= 2) missingChecks.push("방문 팁");
+  const cta = `${missingChecks.join("·")} 정보를 확인하세요.`;
+
+  const usedSnippets: string[] = [];
+  let factSentence = "";
+  for (const snippet of snippets) {
+    const candidateFact = `${[...usedSnippets, snippet].join(", ")}.`;
+    if (`${lead} ${candidateFact} ${cta}`.length <= MAX_PLACE_SEO_DESCRIPTION_LENGTH) {
+      usedSnippets.push(snippet);
+      factSentence = candidateFact;
+    }
+  }
+
+  const base = [lead, factSentence, cta].filter(Boolean).join(" ");
+  if (base.length < MIN_PLACE_SEO_DESCRIPTION_LENGTH) {
+    const extraSentence = extractFirstCleanSentence(place.description);
+    if (extraSentence !== null) {
+      const enriched = [lead, extraSentence, factSentence, cta].filter(Boolean).join(" ");
+      if (enriched.length <= MAX_PLACE_SEO_DESCRIPTION_LENGTH) return enriched;
+    }
+  }
+  return base;
 }
 
 /**

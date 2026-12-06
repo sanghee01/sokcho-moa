@@ -27,7 +27,7 @@ function PopularSlide({ event }: { event: Event }) {
       })}
       className={`relative block overflow-hidden bg-content-strong ${bannerHeightClassName}`}
     >
-      <PosterBackdrop imageUrl={event.imageUrl} />
+      <PosterBackdrop imageUrl={event.imageUrl} title={event.title} />
       {/* md 이상에서는 좌우 넘김 버튼(왼쪽·오른쪽 12px + 44px)이 내용을 가리지 않게 안쪽 여백을 64px로 둔다(2026-11-06).
           아래는 점·멈춤 버튼 줄 자리만큼 비운다(banner-styles.ts의 bannerSlideBottomSpaceClassName, 2026-11-07). */}
       <div className={`relative mx-auto flex h-full max-w-6xl items-center gap-4 px-4 pt-5 sm:px-6 md:px-16 lg:gap-10 ${bannerSlideBottomSpaceClassName}`}>
@@ -45,7 +45,7 @@ function PopularSlide({ event }: { event: Event }) {
             alt={event.title}
             fit="contain"
             sizes="(min-width: 1024px) 220px, 140px"
-            fallback={<EventImagePlaceholder />}
+            fallback={<EventImagePlaceholder alt={`${event.title} 기본 포스터`} />}
           />
         </div>
       </div>

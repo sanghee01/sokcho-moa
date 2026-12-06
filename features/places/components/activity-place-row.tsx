@@ -37,7 +37,8 @@ export function ActivityPlaceRow({
   // 요금이 이미 "무료"라고 말하면 무료 태그를 되풀이하지 않는다.
   const tags = place.tags.filter((tag) => !(tag === "free" && place.priceSummary?.includes("무료") === true));
   const details = [place.priceSummary, ...tags.map((tag) => activityTagLabels[tag])].filter(Boolean).join(" · ");
-  const thumbnailUrl = selectPlacePhoto(place)?.thumbnailUrl ?? null;
+  const photo = selectPlacePhoto(place);
+  const thumbnailUrl = photo?.thumbnailUrl ?? null;
   return (
     // li를 flex로 두고 링크가 남은 높이를 채운다(flex-1). md부터 두 열이라 옆 줄이 더 높으면 칸이 늘어나는데,
     // 링크가 제 높이만 차지해 hover 배경 아래가 비었다(2026-11-21 사용자 피드백).
@@ -56,12 +57,12 @@ export function ActivityPlaceRow({
           {/* 요금 문구가 길면 한 줄에서 자른다. 전체 요금은 상세에 있고, 목록에서는 훑어보는 값이다. */}
           {Boolean(details) && <span className="mt-1 block truncate text-caption text-content-subtle">{details}</span>}
         </span>
-        {/* 이름이 바로 옆에 글로 있어 대체 텍스트는 비운다(W3C alt 결정 트리: 옆 글과 같은 내용). 화면 아래 줄은 보일 때 불러온다. */}
+        {/* 네이버 서치어드바이저 진단에서 빈 alt=""가 SEO 경고로 잡혀 장면 설명(없으면 장소명)을 채운다(2026-12-06). 화면 아래 줄은 보일 때 불러온다. */}
         {/* 사진이 없는 줄에도 화살표(>)를 두지 않는다. 사진 있는 줄에는 화살표가 없어 줄마다 모양이 달랐고,
             줄 전체가 링크라는 것은 hover 배경과 목록 모양으로 이미 알 수 있다(2026-11-21 사용자 피드백). */}
         {/* decoding="sync": 상세에서 돌아오면 목록 줄이 새로 만들어지는데, next/image 기본값(async)이면 이미 받아 둔 사진도 해독을 기다리지 않고
             회색 칸부터 그려 깜빡였다. 240px 썸네일이라 줄과 함께 한 번에 그려도 부담이 작다(2026-11-24 사용자 피드백). */}
-        {thumbnailUrl !== null && <Image src={thumbnailUrl} alt="" width={80} height={80} unoptimized loading="lazy" decoding="sync" className="size-20 shrink-0 rounded-control bg-surface-muted object-cover" />}
+        {photo !== null && thumbnailUrl !== null && <Image src={thumbnailUrl} alt={photo.alt} width={80} height={80} unoptimized loading="lazy" decoding="sync" className="size-20 shrink-0 rounded-control bg-surface-muted object-cover" />}
       </TransitionLink>
     </li>
   );

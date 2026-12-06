@@ -138,9 +138,9 @@ async function EventDetail({ slug }: { slug: string }) {
       <article className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-x-12">
         {/* 같은 포스터를 흐려 배경으로 깔고 가운데에 포스터 전체를 둔다(목록 배너와 같은 방식, 2026-11-06 사용자 결정). */}
         <div className="relative h-60 overflow-hidden bg-content-strong lg:col-start-1 lg:row-start-1 lg:h-128 lg:rounded-card">
-          <PosterBackdrop imageUrl={event.imageUrl} />
+          <PosterBackdrop imageUrl={event.imageUrl} title={event.title} />
           <div className="absolute inset-4 lg:inset-6">
-            <EventImage src={event.imageUrl} alt={event.title} priority fit="contain" sizes="(min-width: 1024px) 640px, 100vw" fallback={<EventImagePlaceholder />} />
+            <EventImage src={event.imageUrl} alt={event.title} priority fit="contain" sizes="(min-width: 1024px) 640px, 100vw" fallback={<EventImagePlaceholder alt={`${event.title} 기본 포스터`} />} />
           </div>
           {/* 기본 포스터는 크게 볼 내용이 없어 실제 포스터가 있을 때만 크게 보기를 둔다(2026-11-18 사용자 결정). */}
           {posterUrl !== null && <EventPosterViewer imageUrl={posterUrl} title={event.title} slug={event.slug} category={event.category} />}

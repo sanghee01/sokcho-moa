@@ -244,24 +244,32 @@ describe("즐길거리 구조화 데이터", () => {
     expect(data).not.toHaveProperty("aggregateRating");
   });
 
-  // 운영시간·요금 원문을 이어 붙이면 160자에서 숫자 중간이 잘리고, 시즌마다 바뀌는 날짜가 검색 결과에 낡은 채 남았다(2026-11-21).
-  // 그래서 "속초 + 이름: 소개"와 이 페이지에서 확인할 수 있는 항목 이름만 쓴다.
-  it("검색 결과 설명은 이름·소개와 확인할 수 있는 항목 이름만 쓰고 바뀌는 값은 넣지 않는다", () => {
+  // 상시 요금·운영시간·주차처럼 데이터에 실제로 있는 사실은 140자 안에서 문장 단위로 보여 주고, 날짜가 든 시즌 정보만 뺀다(2026-12-06 SEO 개선).
+  it("검색 결과 설명은 이름·소개와 상시 핵심 사실을 담고, 날짜가 든 시즌 값은 넣지 않는다", () => {
     const description = buildPlaceSeoDescription(place);
-    expect(description).toBe("속초 샘플 전시관: 샘플 한 줄 소개입니다. 운영시간·요금·위치를 확인하세요.");
-    expect(description).not.toContain("10:00");
+    expect(description).toBe("속초 샘플 전시관: 샘플 한 줄 소개입니다. 입장 무료, 운영시간 매일 10:00~18:00. 위치 정보를 확인하세요.");
+    const seasonal = selectActivityPlaces([makePlace({
+      hoursSummary: "시즌별로 다름. 2026.10.12~2027.3.1은 주간권 10:00~17:00",
+      priceSummary: "주간권 정상요금 대인 57,000원(2026.10.12~12.10 기준)",
+      parkingSummary: "무료",
+    })])[0];
+    const seasonalDescription = buildPlaceSeoDescription(seasonal);
+    expect(seasonalDescription).toContain("무료 주차");
+    expect(seasonalDescription).toContain("시즌별 요금");
+    expect(seasonalDescription).not.toContain("2026.10.12");
+    expect(seasonalDescription).not.toContain("57,000원");
   });
 
   it("값이 없는 항목은 설명에서 빼고, 마침표 없는 소개에는 마침표를 붙인다", () => {
     const bare = selectActivityPlaces([makePlace({ summary: "바위 능선", hoursSummary: null, priceSummary: null, parkingSummary: "유료" })])[0];
-    expect(buildPlaceSeoDescription(bare)).toBe("속초 샘플 전시관: 바위 능선. 주차·위치를 확인하세요.");
+    expect(buildPlaceSeoDescription(bare)).toBe("속초 샘플 전시관: 바위 능선. 유료 주차. 위치 정보를 확인하세요.");
   });
 
-  // 제목이 "운영시간·요금"을 약속하는데 그 정보가 없는 장소(자연 명소 16곳)가 있었다(2026-11-22 리뷰). 있는 항목만 제목에 쓴다.
-  it("검색 결과 제목은 이 페이지에 있는 항목만 쓴다", () => {
-    expect(buildPlaceSeoTitle(place)).toBe("샘플 전시관 운영시간·요금·위치 안내");
+  // 제목은 이 페이지에 있는 항목만 약속하고, 무료 입장·상시 대표 요금·짧은 운영시간 같은 사실이 있으면 바로 드러낸다(2026-12-06 SEO 개선).
+  it("검색 결과 제목은 이 페이지에 있는 사실과 항목만 쓴다", () => {
+    expect(buildPlaceSeoTitle(place)).toBe("샘플 전시관 입장 무료 · 매일 10:00~18:00 안내");
     const priceOnly = selectActivityPlaces([makePlace({ hoursSummary: null, priceSummary: "무료" })])[0];
-    expect(buildPlaceSeoTitle(priceOnly)).toBe("샘플 전시관 요금·위치 안내");
+    expect(buildPlaceSeoTitle(priceOnly)).toBe("샘플 전시관 입장 무료 · 위치 안내");
     const bare = selectActivityPlaces([makePlace({ hoursSummary: null, priceSummary: null })])[0];
     expect(buildPlaceSeoTitle(bare)).toBe("샘플 전시관 위치 안내");
   });
