@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { markInAppBrowser, removeCampaignParams } from "@/lib/analytics/acquisition";
+import { removeCampaignParams } from "@/lib/analytics/acquisition";
 import {
   isAnalyticsEvent,
   parseAnalyticsProperties,
@@ -19,12 +19,8 @@ export function AnalyticsRuntime() {
     const pageLocation = window.location.href;
     if (lastObservedLocation.current === pageLocation) return;
 
-    const isFirstPage = lastObservedLocation.current === null;
     const pageReferrer = lastObservedLocation.current || document.referrer || undefined;
     lastObservedLocation.current = pageLocation;
-
-    // 앱 안 브라우저 표시는 방문 첫 page_view보다 먼저 붙인다(lib/analytics/acquisition.ts).
-    if (isFirstPage) markInAppBrowser(navigator.userAgent);
 
     if (shouldTrackGoogleAnalyticsPage(pathname)) {
       trackPageView({

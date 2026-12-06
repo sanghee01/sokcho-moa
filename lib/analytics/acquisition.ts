@@ -40,14 +40,15 @@ export function removeCampaignParams(href: string) {
 export type InAppBrowser = "kakaotalk" | "naver" | "daum" | "instagram" | "facebook" | "line" | "band";
 
 // 앱마다 사용자 에이전트 끝에 붙이는 표시. 인스타그램은 페이스북 표시를 함께 달 때가 있어 먼저 본다.
-const IN_APP_BROWSER_PATTERNS: ReadonlyArray<readonly [InAppBrowser, RegExp]> = [
+// GA4 초기화 스크립트(lib/analytics/google-analytics.ts)도 이 표를 원본으로 쓴다.
+export const IN_APP_BROWSER_PATTERNS: ReadonlyArray<readonly [InAppBrowser, RegExp]> = [
   ["kakaotalk", /KAKAOTALK/i],
   ["naver", /NAVER\(inapp/i],
   ["daum", /DaumApps/i],
   ["instagram", /Instagram/i],
   ["facebook", /FBAN|FBAV|FB_IAB/],
-  ["line", /\bLine\//],
-  ["band", /\bBAND\//],
+  ["line", /\bLine\//i],
+  ["band", /\bBAND\//i],
 ];
 
 export function detectInAppBrowser(userAgent: string): InAppBrowser | null {
@@ -55,11 +56,12 @@ export function detectInAppBrowser(userAgent: string): InAppBrowser | null {
 }
 
 /**
- * 앱 안 브라우저면 그 뒤 모든 GA 이벤트에 in_app_browser를 붙인다. 첫 page_view보다 먼저 불러야 방문 첫 화면에도 붙는다.
- * Direct로 잡힌 방문 중 카카오톡에서 연 링크를 북마크·주소 입력과 구분할 수 있다.
+ * 지금 브라우저가 앱 안 브라우저인지 돌려준다. 일반 브라우저나 서버에서는 null.
+ * gtag('set', { in_app_browser })는 커스텀 이벤트 파라미터를 /g/collect에 싣지 않으므로(2026-12-06),
+ * gtag('config', ...)와 각 이벤트 파라미터에 직접 붙일 때 쓴다.
  */
-export function markInAppBrowser(userAgent: string) {
-  const inAppBrowser = detectInAppBrowser(userAgent);
-  if (inAppBrowser === null) return;
-  window.gtag?.("set", { in_app_browser: inAppBrowser });
+export function getCurrentInAppBrowser(): InAppBrowser | null {
+  if (typeof window === "undefined") return null;
+  const userAgent = window.navigator?.userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  return detectInAppBrowser(userAgent);
 }

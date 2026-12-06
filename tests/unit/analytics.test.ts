@@ -8,12 +8,13 @@ import {
   trackPageView,
 } from "@/lib/analytics/events";
 import {
+  buildGoogleAnalyticsConfigScript,
+  GOOGLE_ANALYTICS_ID,
   shouldCollectGoogleAnalytics,
   shouldTrackGoogleAnalyticsPage,
 } from "@/lib/analytics/google-analytics";
 import {
   detectInAppBrowser,
-  markInAppBrowser,
   removeCampaignParams,
   toShareUrl,
 } from "@/lib/analytics/acquisition";
@@ -125,6 +126,67 @@ describe("analytics event contract", () => {
       page_referrer: "https://sokchomoa.com/topics/festival?q=%28redacted%29",
     });
   });
+
+  it("앱 안 브라우저에서는 page_view와 커스텀 이벤트 파라미터에 in_app_browser를 직접 붙인다", () => {
+    const gtag = vi.fn();
+    vi.stubGlobal("window", {
+      gtag,
+      navigator: {
+        userAgent: "Mozilla/5.0 (Linux; Android 14) Chrome/130.0.0.0 Mobile Safari/537.36;KAKAOTALK 2410520",
+      },
+      location: { pathname: "/" },
+    });
+
+    trackPageView({
+      page_title: "속초모아",
+      page_location: "https://sokchomoa.com/",
+    });
+    trackAnalyticsEvent("notice_banner_viewed", { notice_id: "notice-1", notice_kind: "notice" });
+    trackAnalyticsAttributes("select_content", {
+      content_type: "event",
+      content_id: "demo",
+      content_source: "event_list",
+      event_category: "festival",
+    });
+
+    expect(gtag).toHaveBeenNthCalledWith(1, "event", "page_view", {
+      in_app_browser: "kakaotalk",
+      page_title: "속초모아",
+      page_location: "https://sokchomoa.com/",
+    });
+    expect(gtag).toHaveBeenNthCalledWith(2, "event", "notice_banner_viewed", {
+      in_app_browser: "kakaotalk",
+      notice_id: "notice-1",
+      notice_kind: "notice",
+    });
+    expect(gtag).toHaveBeenNthCalledWith(3, "event", "select_content", {
+      in_app_browser: "kakaotalk",
+      content_type: "event",
+      content_id: "demo",
+      content_source: "event_list",
+      event_category: "festival",
+    });
+  });
+
+  it("관리자 등 집계 제외 경로에서는 커스텀 이벤트를 GA4에 보내지 않는다", () => {
+    const gtag = vi.fn();
+    vi.stubGlobal("window", {
+      gtag,
+      location: { pathname: "/admin/login" },
+    });
+
+    trackAnalyticsEvent("notice_banner_viewed", { notice_id: "notice-1", notice_kind: "notice" });
+    trackAnalyticsAttributes("notice_banner_clicked", { notice_id: "notice-1", notice_kind: "notice" });
+
+    expect(gtag).not.toHaveBeenCalled();
+
+    vi.stubGlobal("window", {
+      gtag,
+      location: { pathname: "/administrator" },
+    });
+    trackAnalyticsEvent("notice_banner_viewed", { notice_id: "notice-1", notice_kind: "notice" });
+    expect(gtag).toHaveBeenCalledOnce();
+  });
 });
 
 describe("internal traffic marker", () => {
@@ -174,6 +236,35 @@ describe("Google Analytics collection environment", () => {
     expect(shouldTrackGoogleAnalyticsPage("/admin/events/123")).toBe(false);
     expect(shouldTrackGoogleAnalyticsPage("/administrator")).toBe(true);
   });
+
+  it("GA 초기화 스크립트는 앱 안 브라우저면 gtag config에 in_app_browser를 함께 넘기고, 일반 브라우저는 빼고 넘긴다", () => {
+    function runConfigScript(userAgent: string) {
+      const gtag = vi.fn();
+      new Function("window", "gtag", buildGoogleAnalyticsConfigScript())(
+        { navigator: { userAgent } },
+        gtag,
+      );
+      return gtag;
+    }
+
+    const kakaoGtag = runConfigScript("Mozilla/5.0 (Linux; Android 14) Chrome/130.0.0.0 Mobile Safari/537.36;KAKAOTALK 2410520");
+    expect(kakaoGtag).toHaveBeenCalledWith("js", expect.any(Date));
+    expect(kakaoGtag).toHaveBeenCalledWith("config", GOOGLE_ANALYTICS_ID, {
+      send_page_view: false,
+      in_app_browser: "kakaotalk",
+    });
+
+    const naverAndroidGtag = runConfigScript("Mozilla/5.0 (Linux; Android 15; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Whale/1.0.0.0 Crosswalk/30.140.0.14 Mobile Safari/537.36 NAVER(inapp; search; 2100; 12.24.50)");
+    expect(naverAndroidGtag).toHaveBeenCalledWith("config", GOOGLE_ANALYTICS_ID, {
+      send_page_view: false,
+      in_app_browser: "naver",
+    });
+
+    const chromeGtag = runConfigScript("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0 Safari/537.36");
+    expect(chromeGtag).toHaveBeenCalledWith("config", GOOGLE_ANALYTICS_ID, {
+      send_page_view: false,
+    });
+  });
 });
 
 describe("acquisition tagging", () => {
@@ -201,6 +292,7 @@ describe("acquisition tagging", () => {
   it("메신저·SNS 앱 안 브라우저를 사용자 에이전트로 알아본다", () => {
     expect(detectInAppBrowser("Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36;KAKAOTALK 2410520")).toBe("kakaotalk");
     expect(detectInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 NAVER(inapp; search; 2000; 12.10.3; 15PRO)")).toBe("naver");
+    expect(detectInAppBrowser("Mozilla/5.0 (Linux; Android 15; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Whale/1.0.0.0 Crosswalk/30.140.0.14 Mobile Safari/537.36 NAVER(inapp; search; 2100; 12.24.50)")).toBe("naver");
     expect(detectInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 355.0.0.20.108 (iPhone15,3; iOS 18_1; ko_KR)")).toBe("instagram");
     expect(detectInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/490.0.0.38.109;FBBV/1]")).toBe("facebook");
     expect(detectInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 DaumApps/7.9.0")).toBe("daum");
@@ -212,16 +304,5 @@ describe("acquisition tagging", () => {
     expect(detectInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1")).toBeNull();
     expect(detectInAppBrowser("Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36")).toBeNull();
     expect(detectInAppBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Whale/4.29.282.14 Safari/537.36")).toBeNull();
-  });
-
-  it("앱 안 브라우저면 그 뒤 모든 GA 이벤트에 앱 이름을 붙이고, 아니면 아무것도 붙이지 않는다", () => {
-    const gtag = vi.fn();
-    vi.stubGlobal("window", { gtag });
-
-    markInAppBrowser("Mozilla/5.0 (Linux; Android 14) Chrome/130.0.0.0 Mobile Safari/537.36;KAKAOTALK 2410520");
-    markInAppBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0 Safari/537.36");
-
-    expect(gtag).toHaveBeenCalledOnce();
-    expect(gtag).toHaveBeenCalledWith("set", { in_app_browser: "kakaotalk" });
   });
 });

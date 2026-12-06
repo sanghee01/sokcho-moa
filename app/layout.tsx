@@ -16,7 +16,11 @@ import { DesktopHeaderActions, MobileHeaderActions } from "@/components/layout/s
 import { BottomNavigation, HeaderNavigation } from "@/components/layout/site-navigation";
 import { NoticeBanner } from "@/features/notices/components/notice-banner";
 import { buildClarityLoaderScript, shouldCollectClarity } from "@/lib/analytics/clarity";
-import { GOOGLE_ANALYTICS_ID, shouldCollectGoogleAnalytics } from "@/lib/analytics/google-analytics";
+import {
+  buildGoogleAnalyticsConfigScript,
+  GOOGLE_ANALYTICS_ID,
+  shouldCollectGoogleAnalytics,
+} from "@/lib/analytics/google-analytics";
 import { INTERNAL_TRAFFIC_STORAGE_KEY, INTERNAL_TRAFFIC_TYPE } from "@/lib/analytics/internal-traffic";
 import { getClarityProjectId, getPublicEnv, getRuntimeEnv } from "@/lib/env";
 import {
@@ -128,9 +132,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             <DesktopHeaderActions />
           </div>
         </header>
+        {/* page_view를 NoticeBanner(notice_banner_viewed)나 본문 마운트 추적보다 먼저 보낸다(2026-12-06).
+            커스텀 이벤트가 page_view보다 먼저 나가면 GA4에서 session_start가 커스텀 이벤트에 붙거나 landingPage=(not set)이 생길 수 있다. */}
+        <AnalyticsRuntime />
         {/* 새 공지가 있으면 헤더 아래 한 줄로 알린다. 헤더와 달리 화면에 고정하지 않아 내리면 사라진다(2026-11-21 사용자 결정). */}
         <NoticeBanner />
-        <AnalyticsRuntime />
         {Boolean(collectClarity) && <ClarityRuntime />}
         <PathnameRecorder />
         <div className="flex-1">{children}</div>
@@ -173,10 +179,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         {Boolean(collectGoogleAnalytics) && (
           <>
             <Script id="google-analytics-config" strategy="beforeInteractive">
-              {`
-                gtag('js', new Date());
-                gtag('config', '${GOOGLE_ANALYTICS_ID}', { send_page_view: false });
-              `}
+              {buildGoogleAnalyticsConfigScript()}
             </Script>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_ID}`}

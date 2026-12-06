@@ -1,4 +1,6 @@
+import { getCurrentInAppBrowser } from "@/lib/analytics/acquisition";
 import { trackClarityEvent } from "@/lib/analytics/clarity";
+import { shouldTrackGoogleAnalyticsPage } from "@/lib/analytics/google-analytics";
 
 /** 목록의 진행중·마감 탭. 탭 전환과 검색 결과 이벤트가 함께 쓴다. */
 export type AnalyticsStatusTab = "active" | "closed";
@@ -202,6 +204,7 @@ export function trackPageView(properties: PageViewProperties) {
   if (typeof window === "undefined") return;
   // interface는 index signature가 없어 Record로 바로 넘길 수 없다. 펼쳐서 일반 객체로 넘긴다.
   window.gtag?.("event", "page_view", compactProperties({
+    ...getInAppBrowserProperty(),
     ...properties,
     page_location: redactQueryParams(properties.page_location),
     page_referrer: redactQueryParams(properties.page_referrer),
@@ -250,9 +253,20 @@ export function parseAnalyticsProperties(value: string | undefined): AnalyticsPr
 
 function sendAnalyticsEvent(name: AnalyticsEvent, properties: AnalyticsProperties) {
   if (typeof window === "undefined") return;
-  window.gtag?.("event", name, compactProperties(properties));
+  // /admin 등 집계 제외 경로는 page_view를 보내지 않으므로 커스텀 이벤트도 함께 막는다.
+  // page_view 없이 커스텀 이벤트(notice_banner_viewed 등)만 나가면 GA4에서 landingPage=(not set) 세션이 생긴다(2026-12-06).
+  if (window.location?.pathname && !shouldTrackGoogleAnalyticsPage(window.location.pathname)) return;
+  window.gtag?.("event", name, compactProperties({
+    ...getInAppBrowserProperty(),
+    ...properties,
+  }));
   // 녹화를 고르는 데 쓰는 몇 가지만 Clarity에도 이름만 보낸다(lib/analytics/clarity.ts).
   trackClarityEvent(name, properties);
+}
+
+function getInAppBrowserProperty(): AnalyticsProperties {
+  const inAppBrowser = getCurrentInAppBrowser();
+  return inAppBrowser === null ? {} : { in_app_browser: inAppBrowser };
 }
 
 function compactProperties(properties: AnalyticsProperties): AnalyticsProperties {

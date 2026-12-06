@@ -108,7 +108,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | --- | --- | --- |
 | 공유 버튼으로 받은 링크 | 주소에 `utm_source=share&utm_medium=social` | 소스/매체 `share / social`, 채널 Organic Social |
 | 홈 화면에 추가한 앱으로 열기 | manifest `start_url`에 `utm_source=homescreen&utm_medium=app` | 소스/매체 `homescreen / app`, 채널 Unassigned |
-| 카카오톡·네이버 앱 등 앱 안 브라우저 | 모든 이벤트에 `in_app_browser`(`kakaotalk`, `naver`, `daum`, `instagram`, `facebook`, `line`, `band`). 일반 브라우저는 보내지 않는다 | 맞춤 측정기준 `in_app_browser`. 일반 브라우저는 `(not set)` |
+| 카카오톡·네이버 앱 등 앱 안 브라우저 | 모든 이벤트에 `in_app_browser`(`kakaotalk`, `naver`, `daum`, `instagram`, `facebook`, `line`, `band`). `gtag('config', ...)`와 각 이벤트 파라미터에 직접 붙이며 일반 브라우저는 보내지 않는다(2026-12-06: `gtag('set', ...)`은 커스텀 이벤트 파라미터를 싣지 않아 수정) | 맞춤 측정기준 `in_app_browser`. 일반 브라우저는 `(not set)` |
 
 - 주소의 `utm_` 꼬리표는 첫 `page_view`의 `page_location`에 담아 보낸 뒤 주소창에서 지운다(`components/analytics/analytics-runtime.tsx`).
   남겨 두면 방문자가 주소를 복사해 다시 퍼뜨릴 때 꼬리표가 따라간다. 다른 쿼리와 해시는 그대로 둔다.
@@ -126,6 +126,8 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 
 `page_view`는 코드가 직접 보낸다(`components/analytics/analytics-runtime.tsx`). 첫 로드의 자동 전송은 `send_page_view: false`로 끄고,
 경로(pathname)가 바뀔 때마다 한 번 보낸다. 이렇게 하는 이유는 관리자 화면(`/admin`)을 집계에서 빼고 이전 화면을 `page_referrer`로 남기기 위해서다.
+`app/layout.tsx`에서 `AnalyticsRuntime`은 `NoticeBanner`와 본문보다 앞에 두어 `page_view`가 `notice_banner_viewed` 등 마운트 이벤트보다 먼저 나가게 하고,
+집계 제외 경로(`/admin`)에서는 커스텀 이벤트도 함께 막아 `page_view` 없는 세션(`landingPage = (not set)`)이 생기지 않게 한다(2026-12-06).
 검색어·정렬·진행중/마감 탭처럼 쿼리만 바뀌는 이동은 `page_view`가 아니라 `site_search_viewed`, `sort_changed`, `status_tab_changed`로 센다.
 
 그래서 향상된 측정의 **"브라우저 기록 기반 페이지 변경"은 꺼 둔다**(2026-11-06 20:44에 껐다). 이 옵션은 `send_page_view: false`로 막히지 않아,
@@ -168,8 +170,8 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 - `status_tab`
 - `result_count`
 - `map_category`, `event_count`, `reason`(지도 탭, 2026-11-16 등록)
-- 등록할 것(2026-11-21 출시 때): `content_type`, `place_category`, `link_type`, `select_method`, `notice_kind`, `region`·`surface`(지역 select, 2026-11-22), `place_region`(장소 상세의 지역, 2026-11-22). `place_slug`·`content_id`·`notice_id`는 값이 계속 늘어나 등록하지 않는다
-- `in_app_browser`(유입 경로, 2026-11-17 등록)
+- 등록할 것(2026-11-21 출시 때): `content_type`, `place_category`, `link_type`, `select_method`, `notice_kind`, `region`·`surface`(지역 select `place_region_changed` 전용, 2026-11-22 — `select_content` 출처는 `content_source`를 본다), `place_region`(장소 상세의 지역, 2026-11-22). `place_slug`·`content_id`·`notice_id`는 값이 계속 늘어나 등록하지 않는다
+- `in_app_browser`(유입 경로, 2026-11-17 등록, 2026-12-06부터 `gtag('config', ...)`·이벤트 파라미터 직접 전송으로 실제 값 수집)
 
 `event_slug`, `place_name`, 날짜처럼 값 종류가 계속 늘어나는 항목은 등록하지 않는다. 행사 상세에서 일어난 이벤트는 모든 이벤트에 자동으로 붙는 페이지 경로로 행사를 구분한다.
 불필요한 맞춤 측정기준 등록은 `(other)` 행 증가와 할당량 낭비를 만든다.
