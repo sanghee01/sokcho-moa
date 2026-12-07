@@ -58,7 +58,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
   robots: INDEXABLE_ROBOTS,
-  // 탭 파비콘(app/icon.png, 산과 바다만)과 아이폰 홈 화면 아이콘(app/apple-icon.png, 그림 전체)은 파일 규칙으로 둔다.
+  // 탭 파비콘(app/favicon.ico·app/icon.png, 산과 바다만)과 아이폰 홈 화면 아이콘(app/apple-icon.png, 그림 전체)은 파일 규칙으로 둔다.
   // 파일 규칙이 metadata.icons보다 우선하므로 여기서는 지정하지 않는다(2026-11-07).
   openGraph: {
     type: "website",
