@@ -31,6 +31,9 @@ export function selectEventBadges(event: EventStatusFields, now = new Date()): E
       ? { label: `신청 D-${daysLeft}`, tone: "danger" }
       : { label: "사전 신청", tone: "success" });
   }
+  if (applicationState === "upcoming") {
+    badges.push({ label: "사전 신청", tone: "success" });
+  }
   if (event.isFree) badges.push({ label: "무료", tone: "neutral" });
 
   return badges.slice(0, MAX_BADGES);

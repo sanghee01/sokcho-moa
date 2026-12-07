@@ -26,11 +26,17 @@ export function deriveEventState(event: Pick<Event, "eventStartAt" | "eventEndAt
   return "ongoing";
 }
 
+export function normalizeApplicationUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  return trimmed ? trimmed : null;
+}
+
 export function deriveApplicationState(
   event: Pick<Event, "applicationStartAt" | "applicationEndAt" | "applicationUrl">,
   now = new Date(),
 ): ApplicationState {
-  if (!event.applicationStartAt && !event.applicationEndAt && !event.applicationUrl) return "not_applicable";
+  const applicationUrl = normalizeApplicationUrl(event.applicationUrl);
+  if (!event.applicationStartAt && !event.applicationEndAt && applicationUrl === null) return "not_applicable";
   if (event.applicationStartAt && now < new Date(event.applicationStartAt)) return "upcoming";
   if (event.applicationEndAt) {
     const end = new Date(event.applicationEndAt);
@@ -38,6 +44,34 @@ export function deriveApplicationState(
     if (isSameSeoulDate(now, end)) return "closing_today";
   }
   return "open";
+}
+
+/**
+ * 행사 진행 상태까지 함께 반영한 신청 상태(2026-12-08).
+ * 마감 시각 없이 신청 링크만 있는 행사라도 행사 자체가 이미 끝났으면 신청 마감으로 본다.
+ */
+export function resolveEventApplicationState(
+  event: Pick<Event, "eventStartAt" | "eventEndAt" | "applicationStartAt" | "applicationEndAt" | "applicationUrl">,
+  now = new Date(),
+): ApplicationState {
+  const state = deriveApplicationState(event, now);
+  if (state === "not_applicable") return "not_applicable";
+  if (state !== "closed" && deriveEventState(event, now) === "ended") return "closed";
+  return state;
+}
+
+/**
+ * 지금 방문자에게 노출할 신청·예매 링크(2026-12-08).
+ * 신청 가능·오늘 마감·신청 예정 상태이고 유효한 신청 URL이 있을 때만 주소를 돌려주고, 마감·종료 뒤에는 숨긴다.
+ */
+export function getActiveEventApplicationUrl(
+  event: Pick<Event, "eventStartAt" | "eventEndAt" | "applicationStartAt" | "applicationEndAt" | "applicationUrl">,
+  now = new Date(),
+): string | null {
+  const applicationUrl = normalizeApplicationUrl(event.applicationUrl);
+  if (applicationUrl === null) return null;
+  const state = resolveEventApplicationState(event, now);
+  return state === "open" || state === "closing_today" || state === "upcoming" ? applicationUrl : null;
 }
 
 export function deriveEventUnavailableReason(

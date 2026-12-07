@@ -2,8 +2,8 @@
 
 import { Badge } from "@/components/ui/badge";
 import { selectEventBadges } from "@/features/events/model/badges";
-import { deriveApplicationState } from "@/features/events/model/event-state";
-import { applicationStateLabels } from "@/features/events/model/format";
+import { resolveEventApplicationState } from "@/features/events/model/event-state";
+import { applicationStateLabels, getEventApplicationDisplay } from "@/features/events/model/format";
 import type { EventStatusFields } from "@/features/events/model/status-fields";
 import { useCurrentTime } from "@/features/events/components/use-current-time";
 
@@ -26,5 +26,20 @@ export function LiveStatusBadges({ status, renderedAt }: { status: EventStatusFi
 
 export function LiveApplicationStateLabel({ status, renderedAt }: { status: EventStatusFields; renderedAt: string }) {
   const now = useCurrentTime(renderedAt);
-  return <>{applicationStateLabels[deriveApplicationState(status, now)]}</>;
+  return <>{applicationStateLabels[resolveEventApplicationState(status, now)]}</>;
+}
+
+/** 상세 핵심 정보의 신청 행. 신청 기간 유무·신청 링크 유무·마감 여부를 방문자의 현재 시각 기준으로 일관되게 그린다(2026-12-08). */
+export function LiveApplicationFact({ status, renderedAt }: { status: EventStatusFields; renderedAt: string }) {
+  const now = useCurrentTime(renderedAt);
+  const display = getEventApplicationDisplay(status, now);
+  if (display.periodLabel === null) return <>{display.stateLabel}</>;
+
+  return (
+    <>
+      <span className="tabular-nums">{display.periodLabel}</span>
+      {" · "}
+      <span className="font-semibold">{display.stateLabel}</span>
+    </>
+  );
 }

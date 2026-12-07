@@ -3,8 +3,10 @@ import {
   buildEventBrowseHref,
   carriedEventParams,
   clearEventFiltersHref,
+  shouldShowPopularBanner,
   withEventBrowsePath,
 } from "@/features/events/model/browse-url";
+import { eventCategories } from "@/features/events/model/taxonomy";
 
 describe("event browse navigation", () => {
   it("다른 필터를 보존하면서 바꾼 값만 반영한다", () => {
@@ -67,5 +69,14 @@ describe("event browse navigation", () => {
 
     expect(buildEventBrowseHref(params)).toBe("/topics/festival?category=festival");
     expect(carriedEventParams(params)).toEqual([["category", "festival"]]);
+  });
+
+  it("인기 행사 배너는 홈에서만 보여 주고 모든 토픽 페이지와 검색 조건에서는 숨긴다", () => {
+    expect(shouldShowPopularBanner("/")).toBe(true);
+    expect(shouldShowPopularBanner("/", "   ")).toBe(true);
+    expect(shouldShowPopularBanner("/", "바다빛")).toBe(false);
+    for (const category of eventCategories) {
+      expect(shouldShowPopularBanner(`/topics/${category}`)).toBe(false);
+    }
   });
 });

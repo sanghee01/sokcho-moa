@@ -91,6 +91,25 @@ test.describe("360×740 첫 화면", () => {
     expect(visibleCards).toBeGreaterThanOrEqual(2);
   });
 
+  test("토픽 페이지 첫 화면에는 전역 인기 배너 없이 토픽 탭과 해당 토픽 행사 목록이 바로 보인다", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "화면 폭을 직접 지정하므로 프로젝트마다 반복하지 않는다");
+
+    await page.goto("/topics/experience");
+    const noticeClose = page.getByRole("button", { name: "공지 닫기" });
+    if (await noticeClose.isVisible()) await noticeClose.click();
+
+    await expect(page.getByRole("region", { name: "지금 많이 보는 행사" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "행사 분야" }).locator('a[aria-current="page"]')).toHaveText("체험");
+
+    const visibleCards = await page.getByRole("region", { name: "행사 목록" }).getByRole("article").evaluateAll((articles) => (
+      articles.filter((article) => {
+        const title = article.querySelector("h3, h4");
+        return title !== null && title.getBoundingClientRect().bottom <= window.innerHeight;
+      }).length
+    ));
+    expect(visibleCards).toBeGreaterThanOrEqual(2);
+  });
+
   // .ai/DESIGN.md 원칙 1: 상세는 검색 유입의 실제 첫 화면이라 360×740 안에서 제목·날짜·장소·주요 버튼을 답해야 한다.
   test("상세 첫 화면에 제목, 날짜, 장소, 행사 안내 버튼이 보인다", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chromium", "화면 폭을 직접 지정하므로 프로젝트마다 반복하지 않는다");

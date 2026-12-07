@@ -1,11 +1,9 @@
 import { CalendarDays, Clock, MapPin, PenLine, Ticket } from "lucide-react";
 import { FactMapLink, FactRow } from "@/components/ui/fact-list";
 import { iconProps } from "@/components/ui/icon";
-import { LiveApplicationStateLabel } from "@/features/events/components/live-event-status";
+import { LiveApplicationFact } from "@/features/events/components/live-event-status";
 import type { Event } from "@/features/events/model/event";
 import {
-  applicationStateLabels,
-  formatApplicationPeriod,
   formatOperatingSchedule,
   formatPrice,
   getShortDateRangeLabels,
@@ -44,7 +42,6 @@ export function EventFactList({ event, renderedAt }: { event: Event; renderedAt:
     event.latitude,
     event.longitude,
   );
-  const applicationPeriod = formatApplicationPeriod(event.applicationStartAt, event.applicationEndAt);
 
   return (
     <section aria-labelledby="facts-title" className="mt-5">
@@ -70,13 +67,7 @@ export function EventFactList({ event, renderedAt }: { event: Event; renderedAt:
         </FactRow>
         <FactRow icon={<Ticket {...iconProps} />} label="요금">{formatPrice(event)}</FactRow>
         <FactRow icon={<PenLine {...iconProps} />} label="신청">
-          {applicationPeriod ? (
-            <>
-              <span className="tabular-nums">{applicationPeriod}</span>
-              {" · "}
-              <span className="font-semibold"><LiveApplicationStateLabel status={pickEventStatusFields(event)} renderedAt={renderedAt} /></span>
-            </>
-          ) : applicationStateLabels.not_applicable}
+          <LiveApplicationFact status={pickEventStatusFields(event)} renderedAt={renderedAt} />
         </FactRow>
       </dl>
     </section>

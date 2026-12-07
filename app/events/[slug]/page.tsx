@@ -20,7 +20,9 @@ import { PUBLIC_EVENTS_CACHE_TAG } from "@/features/events/cache";
 import { getAllPublicEvents, getPublicEventBySlug } from "@/features/events/queries";
 import { getEventIntroduction } from "@/features/events/model/event";
 import { getRelatedEvents } from "@/features/events/model/event-list";
+import { getActiveEventApplicationUrl } from "@/features/events/model/event-state";
 import { formatAudiences } from "@/features/events/model/format";
+import { pickEventStatusFields } from "@/features/events/model/status-fields";
 import { categoryLabels } from "@/features/events/model/taxonomy";
 import { eventTopicPath } from "@/features/events/model/topics";
 import {
@@ -109,6 +111,7 @@ async function EventDetail({ slug }: { slug: string }) {
   const introduction = getEventIntroduction(event);
   const renderedAt = new Date().toISOString();
   const posterUrl = event.imageUrl?.trim() || null;
+  const statusFields = pickEventStatusFields(event);
 
   return (
     // 하단 행동 바만큼의 여백은 페이지 맨 끝(body)에 둔다(globals.css). 여기에 두면 목록으로 버튼 아래가 너무 비었다(2026-11-07).
@@ -117,7 +120,7 @@ async function EventDetail({ slug }: { slug: string }) {
         slug={event.slug}
         category={event.category}
         audiences={event.audiences}
-        applicationAvailable={Boolean(event.applicationUrl)}
+        applicationAvailable={getActiveEventApplicationUrl(statusFields, new Date(renderedAt)) !== null}
       />
       {eventJsonLd !== null && <JsonLd data={eventJsonLd} />}
       <JsonLd data={breadcrumbJsonLd} />
@@ -151,13 +154,19 @@ async function EventDetail({ slug }: { slug: string }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {/* 참여 대상이 비어 있으면(수집 데이터) 분야만 쓴다. DB는 빈 값을 허용하고 관리자 폼만 막는다. */}
             <p className="text-caption font-medium text-primary-text">{[categoryLabels[event.category], formatAudiences(event.audiences)].filter(Boolean).join(" · ")}</p>
-            <StatusBadges event={event} />
+            <StatusBadges event={event} renderedAt={renderedAt} />
             {/* 조회수는 분야 줄 오른쪽 끝에 아이콘 없이 작게 둔다(모바일·PC 같음, 2026-11-07 사용자 결정). */}
             <EventViewCount value={event.viewCount} className="ml-auto text-caption text-content-subtle" />
           </div>
           <h1 className="mt-2 text-title-1 text-content-strong lg:text-title-1-lg">{event.title}</h1>
           <EventFactList event={event} renderedAt={renderedAt} />
-          <EventActionBar event={event} />
+          <EventActionBar
+            slug={event.slug}
+            category={event.category}
+            sourceUrl={event.sourceUrl}
+            status={statusFields}
+            renderedAt={renderedAt}
+          />
         </div>
 
         {Boolean(introduction) && (

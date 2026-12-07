@@ -89,3 +89,12 @@ export function legacyEventSearchHref(params: EventSearchParams) {
 export function calendarRedirectHref(params: EventSearchParams) {
   return buildEventBrowseHref(params, { view: undefined, month: undefined, status: undefined }, "/");
 }
+
+/**
+ * 상단 "지금 많이 보는 행사" 배너 노출 여부(2026-12-08).
+ * 토픽 페이지(/topics/*)에서는 다른 분야 인기 행사가 먼저 보여 해당 토픽 목록을 밀어내므로 홈(/)에서만 노출한다.
+ */
+export function shouldShowPopularBanner(pathname: string, query?: string | null) {
+  if (pathname !== "/") return false;
+  return !Boolean(query?.trim());
+}

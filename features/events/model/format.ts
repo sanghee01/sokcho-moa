@@ -1,6 +1,6 @@
 import type { Event } from "@/features/events/model/event";
-import type { ApplicationState } from "@/features/events/model/event-state";
-import { audienceLabels, type EventAudience } from "@/features/events/model/taxonomy";
+import { resolveEventApplicationState, type ApplicationState } from "@/features/events/model/event-state";
+import { audienceLabels, categoryLabels, type EventAudience, type EventCategory } from "@/features/events/model/taxonomy";
 import { SEOUL_TIME_ZONE } from "@/lib/seoul-time";
 
 // 화면 표기는 0을 채운 문자열 조각("07")이 필요해 lib/seoul-time의 숫자 조각 대신 formatter를 따로 둔다.
@@ -108,13 +108,42 @@ function weekdayOf(parts: DateParts) {
 
 /**
  * 상세 핵심 정보의 신청 기간. 목록과 같은 짧은 표기를 쓰고, 한쪽 날짜만 있으면 "…까지"·"…부터"로 보여 준다.
- * 신청 기간이 없으면 null이다(화면이 "별도 신청 없음"을 보여 준다).
+ * 신청 기간이 없으면 null이다.
  */
 export function formatApplicationPeriod(start: string | null, end: string | null, now = new Date()) {
   if (start && end) return formatShortDateRange(start, end, now);
   if (end) return `${formatShortDateRange(end, null, now)}까지`;
   if (start) return `${formatShortDateRange(start, null, now)}부터`;
   return null;
+}
+
+export interface EventApplicationDisplay {
+  /** 신청 기간 또는 신청 방식(기간 없이 사전 신청 대상이면 "사전 신청"). 별도 신청 없음이면 null. */
+  periodLabel: string | null;
+  /** 현재 시각 기준 신청 상태 문구 */
+  stateLabel: string;
+  state: ApplicationState;
+}
+
+/**
+ * 상세 핵심 정보의 신청 항목 표기(2026-12-08).
+ * 상단 배지·신청 버튼과 같은 기준을 써서, 신청 기간 없이 신청·예매 링크만 있는 행사에서도 "별도 신청 없음"이 나오지 않게 한다.
+ */
+export function getEventApplicationDisplay(
+  event: Pick<Event, "eventStartAt" | "eventEndAt" | "applicationStartAt" | "applicationEndAt" | "applicationUrl">,
+  now = new Date(),
+): EventApplicationDisplay {
+  const state = resolveEventApplicationState(event, now);
+  if (state === "not_applicable") {
+    return { periodLabel: null, stateLabel: applicationStateLabels.not_applicable, state };
+  }
+  const periodLabel = formatApplicationPeriod(event.applicationStartAt, event.applicationEndAt, now) ?? "사전 신청";
+  return { periodLabel, stateLabel: applicationStateLabels[state], state };
+}
+
+/** 신청 마감 행사 상세에서 같은 분야의 진행 중 행사 목록(/topics/{category})으로 안내하는 보조 링크 문구(2026-12-08). */
+export function getActiveTopicLinkLabel(category: EventCategory) {
+  return category === "other" ? "진행 중인 다른 행사 보기" : `진행 중인 ${categoryLabels[category]} 일정 보기`;
 }
 
 export function formatOperatingSchedule(value: string | null) {

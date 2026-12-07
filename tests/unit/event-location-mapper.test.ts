@@ -86,4 +86,10 @@ describe("mapPublicEventRow", () => {
   it("시작일이 없는 행은 목록에서 뺀다", () => {
     expect(mapPublicEventRow(eventRow({ event_start_at: null }))).toBeNull();
   });
+
+  it("신청 링크의 앞뒤 공백을 없애고 공백만 있는 값은 null로 바꾼다", () => {
+    expect(mapPublicEventRow(eventRow({ application_url: "  https://example.com/apply  " }))?.applicationUrl)
+      .toBe("https://example.com/apply");
+    expect(mapPublicEventRow(eventRow({ application_url: "   " }))?.applicationUrl).toBeNull();
+  });
 });
