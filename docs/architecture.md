@@ -40,8 +40,9 @@ features/
                      components/(네이버 지도 SDK·마커·장소 카드·분야 칩, map-view.tsx·map-screen.tsx). 다른 feature는 model만 import한다(2026-11-22 features/events에서 옮김)
   places/            장소: "가볼만한 곳"(명소 + 즐길거리) 목록·상세·지도 카드 (model, queries, cache, mappers, seo, components, admin/)
     model/           place.ts(타입), activity.ts(즐길거리 분류·조건 태그·운영 상태, 목록 선택·정렬, 확인일 표기),
-                     place-photo.ts(사진 고르기: 출처 문구가 없는 사진은 싣지 않음, 썸네일 이름 규칙)
+                     place-photo.ts(사진 고르기: 출처 문구가 없는 사진은 싣지 않음, 정적·Storage 썸네일 이름 규칙)
                      region.ts(지역: 속초·고성·양양. 주소의 시·군으로 정하고 진부령미술관만 고성으로 묶음, 목록 기본은 속초)
+    admin/           관리자 queries·actions·components·schemas, image/(대표 사진 업로드·3:2 WebP 최적화·240×240 썸네일·Storage 저장)
   notices/           공지·업데이트와 상단 공지 띠 (model, queries, cache, mappers, components, admin/)
   reports/           방문자 행사 제보 (schemas, actions, components, admin/)
   feedback/          방문자 서비스 의견 (schemas, actions, components, admin/)
@@ -188,6 +189,7 @@ Supabase는 table 권한(grant)을 기본으로 넓게 줍니다. migration `202
 관리자 정책은 작업(select·insert·update·delete)별로 나뉘어 있고, grant가 있는 작업에만 있습니다(migration `20261106132943`).
 `event-images` bucket은 공개 URL로 누구나 볼 수 있지만, 목록 조회(list)는 관리자만 할 수 있습니다.
 관리자가 포스터를 올리면 원본(`events/<id>.webp`, 최대 1600px) 옆에 지도 핀용 썸네일(`events/<id>-thumb.webp`, 폭 240px)도 저장합니다. 이름 규칙은 `features/events/model/event-image-thumbnail.ts`에 있습니다.
+관리자가 장소 사진을 올리면 같은 `event-images` bucket 안에 상세용(`places/<id>.webp`, 3:2 최대 1200×800px)과 목록 썸네일(`places/<id>-thumb.webp`, 240×240px)을 함께 저장합니다. 이름 규칙은 `features/places/model/place-photo.ts`에 있습니다.
 
 ---
 

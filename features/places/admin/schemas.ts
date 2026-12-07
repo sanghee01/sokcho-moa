@@ -17,7 +17,7 @@ const optionalDateField = z.string().trim().transform((value, context) => {
   return value;
 });
 
-/** 사진 주소: 바깥 주소(http·https)이거나 우리 사이트에 올린 파일 경로("/places/…"). 비어 있으면 null. */
+/** 사진 주소: Storage 공개 URL을 포함한 http·https 주소이거나 우리 사이트 정적 파일 경로("/places/…"). 비어 있으면 null. */
 const optionalImageUrlField = z.string().trim().transform((value, context) => {
   if (!value) return null;
   if (/^\/places\/[a-z0-9-]+\.webp$/.test(value)) return value;

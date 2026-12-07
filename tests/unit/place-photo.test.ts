@@ -2,7 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { placeFormSchema } from "@/features/places/admin/schemas";
-import { getPlacePhotoSize, getPlaceThumbnailUrl, selectPlacePhoto } from "@/features/places/model/place-photo";
+import {
+  getPlaceImageThumbnailPath,
+  getPlacePhotoSize,
+  getPlaceThumbnailUrl,
+  selectPlacePhoto,
+} from "@/features/places/model/place-photo";
+
+const STORAGE_BASE = "https://project.supabase.co/storage/v1/object/public/event-images";
 
 const base = { name: "속초 엑스포타워", imageUrl: "/places/expo-tower.webp", imageCredit: "사진: 홍길동, CC BY-SA 4.0 (위키미디어 공용)", imageSourceUrl: "https://commons.wikimedia.org/wiki/File:Example.jpg", imageAlt: "청초호 옆에 선 엑스포타워 전경" };
 
@@ -32,9 +39,28 @@ describe("selectPlacePhoto", () => {
     expect(selectPlacePhoto({ ...base, imageAlt: null })?.alt).toBe("속초 엑스포타워");
   });
 
-  it("바깥 주소의 사진은 썸네일이 없다", () => {
+  it("Storage에 올린 장소 사진도 출처가 있으면 원본과 썸네일 URL을 함께 돌려준다", () => {
+    const storageUrl = `${STORAGE_BASE}/places/3f2b8c1e-5d4a-4e6b-9c7d-0a1b2c3d4e5f.webp`;
+    expect(getPlaceImageThumbnailPath("places/abc.webp")).toBe("places/abc-thumb.webp");
+    expect(getPlaceImageThumbnailPath("places/abc-thumb.webp")).toBeNull();
+    expect(getPlaceImageThumbnailPath("events/abc.webp")).toBeNull();
+    expect(getPlaceImageThumbnailPath("places/../events/abc.webp")).toBeNull();
+
+    expect(selectPlacePhoto({ ...base, imageUrl: storageUrl })).toEqual({
+      url: storageUrl,
+      thumbnailUrl: `${STORAGE_BASE}/places/3f2b8c1e-5d4a-4e6b-9c7d-0a1b2c3d4e5f-thumb.webp`,
+      credit: base.imageCredit,
+      sourceUrl: base.imageSourceUrl,
+      alt: base.imageAlt,
+    });
+    expect(selectPlacePhoto({ ...base, imageUrl: storageUrl, imageCredit: null })).toBeNull();
+  });
+
+  it("바깥 주소나 행사 포스터 경로의 사진은 장소 썸네일이 없다", () => {
     expect(getPlaceThumbnailUrl("https://example.com/photo.jpg")).toBeNull();
     expect(getPlaceThumbnailUrl("/places/../secret.webp")).toBeNull();
+    expect(getPlaceThumbnailUrl(`${STORAGE_BASE}/events/abc.webp`)).toBeNull();
+    expect(getPlaceThumbnailUrl(`${STORAGE_BASE}/places/abc-thumb.webp`)).toBeNull();
     expect(selectPlacePhoto({ ...base, imageUrl: "https://example.com/photo.jpg" })?.thumbnailUrl).toBeNull();
   });
 });
@@ -64,15 +90,19 @@ describe("placeFormSchema의 사진 값", () => {
     parkingSummary: "", cautions: "", bookingUrl: "", operationStatus: "open", statusNote: "", statusNoteUntil: "", verifiedOn: "",
   };
 
-  it("우리 사이트 경로와 http(s) 주소를 받는다", () => {
+  it("우리 사이트 경로, Storage 공개 URL, 외부 http(s) 주소를 받는다", () => {
+    const storageUrl = `${STORAGE_BASE}/places/abc.webp`;
     expect(placeFormSchema.parse({ ...input, imageUrl: "/places/expo-tower.webp", imageCredit: "사진: 홍길동, CC0" }).imageUrl).toBe("/places/expo-tower.webp");
+    expect(placeFormSchema.parse({ ...input, imageUrl: storageUrl, imageCredit: "사진: 속초시청, 공공누리 제1유형" }).imageUrl).toBe(storageUrl);
     expect(placeFormSchema.parse({ ...input, imageUrl: "https://example.com/a.jpg", imageCredit: "사진: 홍길동, CC0" }).imageUrl).toBe("https://example.com/a.jpg");
   });
 
   it("사진이 있는데 출처가 없으면 거부하고 출처 칸의 오류로 알린다", () => {
-    const result = placeFormSchema.safeParse({ ...input, imageUrl: "/places/expo-tower.webp" });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(["imageCredit"]);
+    for (const imageUrl of ["/places/expo-tower.webp", `${STORAGE_BASE}/places/abc.webp`]) {
+      const result = placeFormSchema.safeParse({ ...input, imageUrl });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.path).toEqual(["imageCredit"]);
+    }
   });
 
   it("다른 폴더 경로와 http가 아닌 주소는 거부한다", () => {

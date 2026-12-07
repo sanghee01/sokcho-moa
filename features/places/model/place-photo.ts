@@ -11,9 +11,16 @@ export interface PlacePhoto {
   alt: string;
 }
 
-// 우리 사이트에 올린 장소 사진의 이름 규칙: public/places/<slug>.webp 옆에 <slug>-thumb.webp(240×240)를 둔다.
-// 행사 포스터 썸네일(features/events/model/event-image-thumbnail.ts)과 같은 방식이다.
+// 우리 사이트에 올린 장소 사진의 이름 규칙:
+// 1) 정적 파일: public/places/<slug>.webp 옆에 <slug>-thumb.webp(240×240)
+// 2) 관리자 업로드: 공개 bucket(event-images)의 places/<id>.webp 옆에 places/<id>-thumb.webp(240×240)
+// 운영 DB migration 없이 바로 동작하도록 기존 공개 bucket 안에 places/ 경로를 나눠 쓴다.
+export const PLACE_IMAGE_BUCKET = "event-images";
+export const PLACE_IMAGE_PUBLIC_URL_MARKER = `/storage/v1/object/public/${PLACE_IMAGE_BUCKET}/`;
+
+const THUMBNAIL_SUFFIX = "-thumb";
 const OWN_PHOTO_PATTERN = /^\/places\/([a-z0-9-]+)\.webp$/;
+const STORAGE_ORIGINAL_PATH_PATTERN = /^(places\/[^/?#]+)\.webp$/;
 
 interface PlacePhotoSize {
   width: number;
@@ -23,18 +30,34 @@ interface PlacePhotoSize {
 const placePhotoSizes: Readonly<Record<string, PlacePhotoSize>> = photoSizeCatalog.sizes;
 
 /**
- * 우리 사이트에 올린 사진의 가로·세로(data/place-photo-sizes.json, scripts/place-photo-sizes.mjs가 만든다).
- * 공유 미리보기(og:image)에 함께 알린다. 바깥 주소나 목록에 없는 사진은 null이라 크기 없이 싣는다(2026-11-30).
+ * 정적 파일로 올린 사진(/places/<slug>.webp)의 가로·세로(data/place-photo-sizes.json, scripts/place-photo-sizes.mjs가 만든다).
+ * 공유 미리보기(og:image)에 함께 알린다. Storage 업로드 사진·바깥 주소·목록에 없는 사진은 null이라 크기 없이 싣는다(2026-11-30).
  */
 export function getPlacePhotoSize(imageUrl: string): PlacePhotoSize | null {
   const name = OWN_PHOTO_PATTERN.exec(imageUrl)?.[1];
   return name === undefined ? null : placePhotoSizes[name] ?? null;
 }
 
-/** 우리 사이트에 올린 사진의 썸네일 경로. 바깥 주소(관리자가 넣은 URL)는 썸네일이 없어 null. */
+/** Storage 원본 경로(places/<id>.webp)의 썸네일 경로. 썸네일 자신이거나 규칙에 맞지 않는 경로면 null. */
+export function getPlaceImageThumbnailPath(path: string) {
+  if (path.includes("..")) return null;
+  const match = STORAGE_ORIGINAL_PATH_PATTERN.exec(path);
+  if (!match || match[1].endsWith(THUMBNAIL_SUFFIX)) return null;
+  return `${match[1]}${THUMBNAIL_SUFFIX}.webp`;
+}
+
+/** 우리 사이트(/places/<slug>.webp)나 Storage(places/<id>.webp)에 올린 사진의 썸네일 주소. 외부 http(s) 주소는 썸네일이 없어 null. */
 export function getPlaceThumbnailUrl(imageUrl: string) {
   const name = OWN_PHOTO_PATTERN.exec(imageUrl)?.[1];
-  return name === undefined ? null : `/places/${name}-thumb.webp`;
+  if (name !== undefined) {
+    return name.endsWith(THUMBNAIL_SUFFIX) ? null : `/places/${name}${THUMBNAIL_SUFFIX}.webp`;
+  }
+  if (!imageUrl.startsWith("https://") && !imageUrl.startsWith("http://")) return null;
+  const index = imageUrl.indexOf(PLACE_IMAGE_PUBLIC_URL_MARKER);
+  if (index < 0) return null;
+  const base = imageUrl.slice(0, index + PLACE_IMAGE_PUBLIC_URL_MARKER.length);
+  const thumbnailPath = getPlaceImageThumbnailPath(imageUrl.slice(base.length));
+  return thumbnailPath ? `${base}${thumbnailPath}` : null;
 }
 
 /**
