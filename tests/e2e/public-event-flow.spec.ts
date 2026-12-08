@@ -21,6 +21,11 @@ async function visibleBox(locator: Locator): Promise<ElementBox> {
   return box!;
 }
 
+// 카드 전체 개수는 세지 않는다. 공개 캐시 E2E가 `[E2E]` 행사를 잠깐 공개하면 같은 목록이 8장이 되어 순서에 따라 실패한다(2026-12-08).
+function sampleEventCards(region: Locator) {
+  return region.getByRole("article").filter({ hasText: "[샘플]" });
+}
+
 async function expectNoHorizontalOverflow(page: Page, locators: Locator[]) {
   const widths = await page.evaluate(() => ({
     viewport: window.innerWidth,
@@ -369,9 +374,9 @@ test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인�
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "요즘 속초에서 뭐하지?", exact: true })).toBeVisible();
-  // 2026-11-06 사용자 결정으로 화면의 행사 개수 표시를 뺐다. 목록 구역 안의 카드 수로 확인한다.
+  // 2026-11-06 사용자 결정으로 화면의 행사 개수 표시를 뺐다. 샘플 카드 수로 목록이 왔는지 확인한다.
   const results = page.getByRole("region", { name: "행사 목록" });
-  await expect(results.getByRole("article")).toHaveCount(7);
+  await expect(sampleEventCards(results)).toHaveCount(7);
   await searchFromHeader(page, "바다빛");
   await expect(page.getByRole("region", { name: "행사" }).getByRole("article")).toHaveCount(1);
 
@@ -416,7 +421,7 @@ test("진행중과 마감 탭으로 참여 가능한 행사와 지난 기록을 
   const closedTab = statusTabs.getByRole("link", { name: "마감", exact: true });
 
   await expect(activeTab).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("region", { name: "행사 목록" }).getByRole("article")).toHaveCount(7);
+  await expect(sampleEventCards(page.getByRole("region", { name: "행사 목록" }))).toHaveCount(7);
   await expect(page.getByRole("link", { name: /지난 계절 문화 프로그램/ })).toHaveCount(0);
 
   await closedTab.click();
