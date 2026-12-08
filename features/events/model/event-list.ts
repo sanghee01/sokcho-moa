@@ -5,7 +5,6 @@ import {
   deriveEventState,
   effectiveEnd,
   isEventClosedForDiscovery,
-  type EventState,
 } from "@/features/events/model/event-state";
 import { isEventAudience, isEventCategory, type EventAudience, type EventCategory } from "@/features/events/model/taxonomy";
 import { firstSearchParam } from "@/lib/search-params";
@@ -177,13 +176,21 @@ function actionableApplicationDeadline(event: Event, now: Date) {
   return deadline >= now.getTime() ? deadline : Number.POSITIVE_INFINITY;
 }
 
-function compareLatestSchedule(a: Event, b: Event, now: Date) {
-  const aState = deriveEventState(a, now);
-  const bState = deriveEventState(b, now);
-  const statePriority: Record<EventState, number> = { upcoming: 0, ongoing: 1, ended: 2 };
-  const stateDifference = statePriority[aState] - statePriority[bState];
-  if (stateDifference !== 0) return stateDifference;
+function latestSchedulePriority(event: Event, now: Date) {
+  const eventState = deriveEventState(event, now);
+  if (eventState === "ended") return 4;
+  // 아직 끝나지 않은 행사라도 사전 신청이 마감됐으면 참여·신청 가능한 행사 뒤에 둔다(2026-12-08).
+  const isApplicationClosed = deriveApplicationState(event, now) === "closed";
+  if (!isApplicationClosed) return eventState === "upcoming" ? 0 : 1;
+  return eventState === "upcoming" ? 2 : 3;
+}
 
+function compareLatestSchedule(a: Event, b: Event, now: Date) {
+  const aPriority = latestSchedulePriority(a, now);
+  const bPriority = latestSchedulePriority(b, now);
+  if (aPriority !== bPriority) return aPriority - bPriority;
+
+  const aState = deriveEventState(a, now);
   if (aState === "ongoing") {
     return dateTimestamp(b.eventStartAt) - dateTimestamp(a.eventStartAt);
   }

@@ -391,8 +391,20 @@ test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인�
   await sourceLink.click();
   const popup = await popupPromise;
   await popup.close();
+  await expect.poll(() => analyticsEventParams(page, "source_link_clicked")).toEqual([
+    { event_slug: SAMPLE_EVENT_SLUG, event_category: "festival", link_position: "action_bar", source_type: "primary" },
+  ]);
 
-  await expect(page.getByRole("link", { name: /네이버 지도/ })).toBeVisible();
+  const mapLink = page.getByRole("link", { name: /네이버 지도/ });
+  await expect(mapLink).toBeVisible();
+  await context.route("https://map.naver.com/**", (route) => route.abort());
+  const mapPopupPromise = page.waitForEvent("popup");
+  await mapLink.click();
+  const mapPopup = await mapPopupPromise;
+  await mapPopup.close();
+  await expect.poll(() => analyticsEventParams(page, "map_link_clicked")).toEqual([
+    { event_slug: SAMPLE_EVENT_SLUG, event_category: "festival", link_position: "facts_address", map_method: "coordinates" },
+  ]);
   // 행사 상세에는 행사에 필요한 정보만 둔다. 주변 명소 구역은 뺐다(2026-11-21 사용자 결정).
   await expect(page.getByRole("region", { name: /주변 명소/ })).toHaveCount(0);
 });
@@ -448,6 +460,10 @@ test("캐시된 상세 페이지도 신청 상태는 방문자의 현재 시각�
   const facts = page.getByRole("region", { name: "핵심 정보" });
   await expect(facts.getByText("신청 마감", { exact: true })).toBeVisible();
   await expect(page.getByLabel("행사 상태").first().getByText("신청이 마감된 행사예요", { exact: true })).toBeVisible();
+  await expect(page.getByText("사전 신청이 마감됐어요.", { exact: true })).toBeVisible();
+  const topicLink = page.getByRole("link", { name: "진행 중인 체험 일정 보기" });
+  await expect(topicLink).toBeVisible();
+  await expect(topicLink).toHaveAttribute("href", "/topics/experience");
 });
 
 // 모바일 상세 포스터는 높이 240px 안에 줄어 있어 포스터 속 글자를 읽기 어렵다. 눌러서 화면 가득 크게 본다(2026-11-18 사용자 결정).

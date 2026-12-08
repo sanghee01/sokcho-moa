@@ -47,7 +47,7 @@ export function mapPublicEventRow(row: PublicEventRow): Event | null {
     organizerUrl: row.organizer_url,
     contact: row.contact,
     officialUrl: row.official_url,
-    applicationUrl: row.application_url,
+    applicationUrl: row.application_url?.trim() || null,
     imageUrl: row.image_url,
     sourceName: row.source_name,
     sourceUrl: row.source_url,

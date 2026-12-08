@@ -35,6 +35,11 @@ describe("selectEventBadges", () => {
     expect(labels(makeEvent({ applicationUrl: "https://example.com/apply" }))).toEqual(["사전 신청"]);
   });
 
+  it("신청 시작일 전인 사전 신청 행사도 사전 신청 배지를 보여 주고, 공백뿐인 신청 링크는 무시한다", () => {
+    expect(labels(makeEvent({ applicationStartAt: "2026-07-25T00:00:00.000Z" }))).toEqual(["사전 신청"]);
+    expect(labels(makeEvent({ applicationUrl: "   " }))).toEqual([]);
+  });
+
   it("마감이 1~3일 남으면 신청 D-day를 강조 색으로 보여 준다(KST 날짜 기준)", () => {
     function dayAfter(date: string) {
       return makeEvent({ applicationEndAt: `${date}T23:59:59+09:00` });

@@ -64,6 +64,51 @@ describe("sortEvents", () => {
     ]);
   });
 
+  it("행사일순에서 신청이 마감된 예정·진행 중 행사는 참여·신청 가능한 행사 뒤로 정렬한다", () => {
+    const now = new Date("2026-07-20T00:00:00.000Z");
+    const earlyClosed = makeEvent({
+      slug: "early-closed",
+      eventStartAt: "2026-07-21T00:00:00.000Z",
+      eventEndAt: "2026-07-21T03:00:00.000Z",
+      applicationEndAt: "2026-07-18T00:00:00.000Z",
+      applicationUrl: "https://example.com/apply",
+    });
+    const upcomingOpen = makeEvent({
+      slug: "upcoming-open",
+      eventStartAt: "2026-07-24T00:00:00.000Z",
+      eventEndAt: "2026-07-24T03:00:00.000Z",
+      applicationEndAt: "2026-07-23T00:00:00.000Z",
+      applicationUrl: "https://example.com/apply",
+    });
+    const upcomingAppUpcoming = makeEvent({
+      slug: "upcoming-app-upcoming",
+      eventStartAt: "2026-07-26T00:00:00.000Z",
+      eventEndAt: "2026-07-26T03:00:00.000Z",
+      applicationStartAt: "2026-07-22T00:00:00.000Z",
+      applicationEndAt: "2026-07-25T00:00:00.000Z",
+    });
+    const ongoingFreeEntry = makeEvent({
+      slug: "ongoing-free-entry",
+      eventStartAt: "2026-07-18T00:00:00.000Z",
+      eventEndAt: "2026-07-22T00:00:00.000Z",
+    });
+    const ended = makeEvent({
+      slug: "ended",
+      eventStartAt: "2026-07-10T00:00:00.000Z",
+      eventEndAt: "2026-07-15T00:00:00.000Z",
+    });
+
+    expect(
+      sortEvents([ended, earlyClosed, ongoingFreeEntry, upcomingAppUpcoming, upcomingOpen], "latest", now).map((event) => event.slug),
+    ).toEqual([
+      "upcoming-open",
+      "upcoming-app-upcoming",
+      "ongoing-free-entry",
+      "early-closed",
+      "ended",
+    ]);
+  });
+
   it("게시순은 공개일이 최신인 행사부터 보여준다", () => {
     const [first, second] = ["first", "second"].map((slug) => makeEvent({ slug }));
     const events = [
