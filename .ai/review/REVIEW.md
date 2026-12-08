@@ -113,6 +113,7 @@
 - 이번 PR 이전부터 있던 문제(pre-existing). 단, 이번 PR이 그 코드를 건드려 영향이 커지면 지적합니다.
 - [리뷰 제외 파일](#리뷰-제외-파일)의 내용
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`가 브라우저에 있다는 지적. 이 키는 공개용이고 접근 제어는 RLS가 맡습니다. 그 키로 닿는 table의 RLS가 비었거나 너무 넓으면 [데이터·권한](#데이터권한)으로 지적합니다. `SUPABASE_SERVICE_ROLE_KEY`, `SUBMISSION_RATE_LIMIT_HMAC_SECRET`에는 적용하지 않습니다.
+- PR 본문에 하지 않은 일이 없는 것. 빠뜨린 측정은 [비즈니스 로직](#비즈니스-로직)의 기존 유사 흐름에 이벤트가 있는데 새 흐름에 없는 경우만 지적합니다.
 
 ---
 
