@@ -11,12 +11,11 @@
 | 화면 설계(토큰, 배치, 컴포넌트) | [DESIGN.md](../DESIGN.md) |
 | 작업 원칙, 검증, 운영 데이터 안전 | [루트 AGENTS.md](../../AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md) |
 | 라우트·데이터 흐름·테이블 권한 | [architecture.md](../../docs/architecture.md) |
-| 알려진 오탐과 적용 조건 | [false-positives.md](false-positives.md) |
+| 독립 리뷰 절차 | [pr-review 스킬](../../.agents/skills/pr-review/SKILL.md) |
 
-> **PR 본문의 `👀 Review Point` 참고**: PR 본문에 `👀 Review Point` 섹션이 있으면, 그 항목은
-> **작성자가 직접 리뷰를 요청한 지점**입니다. 해당 항목을 **반드시 함께 점검**하고, 관련 발견이
-> 있으면 어떤 항목에 대한 것인지 적습니다. "이상 없음"으로 확인한 항목은 그 근거(읽은 파일·검색
-> 결과)를 [리뷰 요약](#근거-기준)에 남깁니다.
+> PR 본문([pull_request_template.md](../../.github/pull_request_template.md))의 How·확인 방법에
+> 작성자가 짚은 위험이 있으면 그 항목을 함께 점검하고, 발견이 어느 항목인지 적습니다.
+> 확인만 한 항목은 근거(읽은 파일·검색 결과)를 코멘트에 남깁니다.
 
 ---
 
@@ -42,7 +41,7 @@
 - **route handler 인증 누락**: `app/api/**`에 쓰기·캐시 무효화가 있는데 인증 확인이 없는 경우.
 - **`NEXT_PUBLIC_`로 secret 노출**: `NEXT_PUBLIC_` 접두사 변수는 브라우저 bundle에 그대로 들어갑니다.
   service-role key, HMAC secret 같은 서버 비밀값에 붙은 경우.
-  publishable key는 해당하지 않습니다([false-positives.md](false-positives.md)).
+  publishable key는 공개용이라 해당하지 않습니다. service-role key와 HMAC secret은 해당합니다.
 - **DB 함수 권한**: `security definer` 함수(만든 사람 권한으로 실행되어 RLS를 건너뛰는 함수)에
   `set search_path`가 없거나, `revoke execute ... from public` 없이 만들어 `anon`이 호출할 수 있는 경우.
 - **Storage**: 업로드 파일의 형식·크기 검증이 서버에 없거나, 비공개 bucket 파일을 public URL로 내보내는 경우.
@@ -113,7 +112,7 @@
 - "~를 고려해보세요" 같은 약한 제안이나 질문형 제안
 - 이번 PR 이전부터 있던 문제(pre-existing). 단, 이번 PR이 그 코드를 건드려 영향이 커지면 지적합니다.
 - [리뷰 제외 파일](#리뷰-제외-파일)의 내용
-- [false-positives.md](false-positives.md)의 조건에 해당하는 지적
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`가 브라우저에 있다는 지적. 이 키는 공개용이고 접근 제어는 RLS가 맡습니다. 그 키로 닿는 table의 RLS가 비었거나 너무 넓으면 [데이터·권한](#데이터권한)으로 지적합니다. `SUPABASE_SERVICE_ROLE_KEY`, `SUBMISSION_RATE_LIMIT_HMAC_SECRET`에는 적용하지 않습니다.
 
 ---
 
@@ -175,11 +174,53 @@
 
 ---
 
+## 리뷰 실행
+
+절차의 원본은 [pr-review 스킬](../../.agents/skills/pr-review/SKILL.md)입니다. 출력과 상한만 여기에 둡니다.
+
+- 코드를 작성한 세션은 자기 변경을 리뷰하지 않습니다. 작성 맥락이 없는 새 세션이 diff, 호출부, 테스트, 이 문서만 보고 채점합니다.
+- 리뷰가 실행되는 곳은 에이전트 채팅이고, 사용자가 나중에 보는 원본은 GitHub PR 코멘트 하나입니다. 구현 채팅에만 남기면 그 채팅을 닫은 뒤 검수할 수 없습니다.
+- [반드시 지적할 것](#반드시-지적할-것)의 일곱 절을 매번 표로 남깁니다. 결과는 `통과`, `지적`, `해당 없음`, `미확인` 중 하나입니다. `통과`의 근거는 `파일:줄` 또는 연 검색입니다. "확인함"만 적으면 통과가 아닙니다.
+- 위험도: 문서·문구만 Low. `supabase/`, `actions.ts`, `app/api`, `lib/supabase`, 인증·환경변수는 High. 그 외는 Standard입니다.
+- 지적 후 수정하고 다시 보는 것은 3회까지입니다. 3회 안에 끝나지 않거나 트레이드오프가 있으면 `[결정 필요]`로 코멘트 맨 위에 남기고 코드를 더 고치지 않습니다. 리뷰 세션은 선택지를 고르지 않습니다.
+- 코멘트는 `gh pr comment`로 하나만 남깁니다. 사용자가 PR 코멘트로 고르거나 구현 채팅에서 고르면, 반영은 구현 세션이 합니다.
+- 코멘트를 남긴 뒤 [notion-task-sync](../../.agents/skills/notion-task-sync/SKILL.md)로 작업 카드의 상태, 결정 필요, 체크리스트를 맞춥니다. `확인`과 `이해한 것`은 사용자가 적는 칸이라 쓰지 않습니다.
+
+코멘트는 아래 순서를 지킵니다. 서버·DB·인증·환경변수를 건드리지 않았으면 백엔드 세 줄은 `해당 없음`입니다.
+
+```markdown
+## 결정 필요
+- 없음
+
+## 백엔드·보안
+1. 진입점:
+2. DB 권한:
+3. 증명:
+
+## 체크리스트
+| 항목 | 결과 | 근거 |
+| --- | --- | --- |
+| 데이터·권한 |  |  |
+| Migration |  |  |
+| 캐시·revalidate |  |  |
+| 런타임 에러 |  |  |
+| 비즈니스 로직 |  |  |
+| 화면·반응형 |  |  |
+| 타입 안전성 |  |  |
+
+## 지적
+- 없음
+```
+
+사용자는 머지 전에 이 코멘트를 봅니다. `[결정 필요]`가 있으면 고르기 전에는 머지하지 않습니다. `통과`인데 근거가 없으면 그 줄은 보지 않은 것입니다. `미확인`은 아직 모르는 항목입니다. `해당 없음`은 diff에 그 주제가 없을 때만 씁니다.
+
+---
+
 ## 리뷰 결과를 다루는 방법
 
 리뷰 후 사용자는 지적마다 수용하거나 반박합니다. 결과는 아래처럼 반영합니다.
 
 - 수용하고, 앞으로도 지켜야 할 규칙이면 → 해당 폴더의 `AGENTS.md`에 규칙으로 추가하고 [결정 기록](../../docs/decisions/conventions.md)에 근거를 남김
-- 반박하고, 같은 오탐이 다시 나올 수 있으면 → [false-positives.md](false-positives.md)에 조건과 반례 추가
+- 반박하고, 같은 오탐이 다시 나올 수 있으면 → 이 문서의 [지적하지 말 것](#지적하지-말-것)에 조건과 반례를 한 줄 추가
 - 한 번만 맞는 지적이면 → 코드만 고치고 문서에는 남기지 않음
 - 같은 문제가 반복되면 → 리뷰 항목을 늘리기보다 test나 lint로 옮길지 결정
