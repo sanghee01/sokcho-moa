@@ -157,7 +157,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
       </article>
 
       {/* 예전의 "주변 명소" 구역은 뺐다. 행사 상세에는 행사에 필요한 정보만 두고, 장소는 "가볼만한 곳" 탭과 지도에서 찾는다(2026-11-21 사용자 결정). */}
-      <RelatedEventSection events={relatedEvents} category={event.category} renderedAt={renderedAt} />
+      <RelatedEventSection events={relatedEvents} category={event.category} renderedAt={renderedAt} sectionClassName={lowerSectionClassName} titleClassName={sectionTitleClassName} />
 
       <div className={`${lowerSectionClassName} flex justify-center`}>
         {/* 버튼 모양 링크의 모서리 스피너는 글자 옆 "["처럼 보여 쓰지 않는다(2026-11-07 관리자 버튼과 같은 결정, BackToListLink). */}

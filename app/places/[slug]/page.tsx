@@ -157,7 +157,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
         </p>
       </article>
 
-      <NearbyEventSection events={nearbyEvents} renderedAt={renderedAt} />
+      <NearbyEventSection events={nearbyEvents} renderedAt={renderedAt} sectionClassName={sectionClassName} titleClassName={sectionTitleClassName} />
 
       {similarPlaces.length > 0 && (
         <section aria-labelledby="similar-title" className={sectionClassName}>

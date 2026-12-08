@@ -17,18 +17,22 @@ export function RelatedEventSection({
   events,
   category,
   renderedAt,
+  sectionClassName,
+  titleClassName,
 }: {
   events: EventListItem[];
   category: EventCategory;
   renderedAt: string;
+  sectionClassName: string;
+  titleClassName: string;
 }) {
   const now = useCurrentTime(renderedAt);
   const visible = takeOpenEvents(events, now, RELATED_EVENT_VISIBLE_LIMIT);
   if (visible.length === 0) return null;
 
   return (
-    <section aria-labelledby="related-title" className="mt-14 px-4 lg:px-0">
-      <h2 id="related-title" className="text-title-2 text-content-strong">이 행사도 살펴보세요</h2>
+    <section aria-labelledby="related-title" className={sectionClassName}>
+      <h2 id="related-title" className={titleClassName}>이 행사도 살펴보세요</h2>
       {/* 명소와 같은 방식으로 노출을 센다. 명소를 안 누른 이유가 "아래까지 안 내려와서"인지 비교하는 기준이다(2026-11-07). */}
       <AnalyticsViewTracking name="related_events_viewed" properties={{ event_category: category }}>
         <div className={`mt-4 ${eventCardGridClassName}`}>
