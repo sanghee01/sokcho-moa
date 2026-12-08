@@ -151,8 +151,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - commit은 사용자가 요청할 때만, push는 사용자가 채팅에서 직접 요청할 때만 합니다.
 - 커밋은 작업 묶음 단위로 적게 만듭니다. 피드백 수정은 push 전이면 직전 커밋에 합칩니다. 메시지에 AI 공동 작업 표시를 넣지 않고, 본문은 짧은 개조식(`- `)입니다.
-- 작업은 branch(worktree)에서 하고 한 작업은 PR 하나입니다. `main`에는 squash merge로 합칩니다. `main` push는 곧 Vercel 운영 배포입니다.
-- PR 본문은 [pull_request_template.md](.github/pull_request_template.md)입니다. 리뷰는 [pr-review](.agents/skills/pr-review/SKILL.md), 노션 카드는 [notion-task-sync](.agents/skills/notion-task-sync/SKILL.md)입니다. 구현 세션은 자기 변경을 리뷰하지 않습니다.
+- 한 작업은 worktree 브랜치의 PR 하나이고, `main` push는 곧 Vercel 운영 배포입니다. squash merge는 사용자가 GitHub에서 합니다. 에이전트의 `gh pr merge`는 [agent-guard](scripts/agent-guard.mjs)가 막습니다.
+- PR 본문은 [pull_request_template.md](.github/pull_request_template.md)입니다. 구현 세션은 자기 변경을 리뷰하지 않습니다.
 - 동시에 하는 작업은 worktree를 나누고, 커밋 전 `git diff --cached --stat`으로 내 파일만 있는지 확인합니다.
 
 ## AI가 읽는 문서 작성

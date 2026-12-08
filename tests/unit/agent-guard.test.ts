@@ -43,6 +43,8 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["비밀값 파일 읽기", claudeToolCall("Read", { file_path: SECRET_ENV_PATH })],
     ["커밋된 migration 수정", claudeToolCall("Edit", { file_path: path.join(REPO_ROOT, COMMITTED_MIGRATION) })],
     ["생성 타입 덮어쓰기", claudeToolCall("Write", { file_path: GENERATED_TYPES_PATH })],
+    ["PR 머지", claudeToolCall("Bash", { command: "gh pr merge 6 --squash" })],
+    ["PR 머지 API", claudeToolCall("Bash", { command: "gh api --method PUT repos/sanghee01/sokcho-moa/pulls/6/merge" })],
   ])("%s는 막는다", (_name, input) => {
     expect(runGuard(input).exitCode).toBe(2);
   });
@@ -51,6 +53,7 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["로컬 DB 초기화", claudeToolCall("Bash", { command: "pnpm db:reset" })],
     ["예시 env 읽기", claudeToolCall("Read", { file_path: path.join(REPO_ROOT, ".env.example") })],
     ["새 migration 작성", claudeToolCall("Write", { file_path: path.join(REPO_ROOT, NEW_MIGRATION) })],
+    ["PR 조회", claudeToolCall("Bash", { command: "gh pr view 6 --json mergeable" })],
   ])("%s는 통과한다", (_name, input) => {
     expect(runGuard(input).exitCode).toBe(0);
   });
@@ -85,6 +88,7 @@ describe("agent-guard: Cursor hooks", () => {
     ["비밀값 파일 읽기", cursorHook("beforeReadFile", { file_path: SECRET_ENV_PATH })],
     ["가져온 Claude hook의 셸 명령", cursorHook("preToolUse", { tool_input: { command: "supabase db push --linked" }, tool_name: "Shell" })],
     ["생성 타입 덮어쓰기", cursorHook("preToolUse", { tool_input: { file_path: GENERATED_TYPES_PATH }, tool_name: "Write" })],
+    ["PR 머지", cursorHook("beforeShellExecution", { command: "gh pr merge 6 --squash" })],
   ])("%s는 막고 deny로 답한다", (_name, input) => {
     const result = runGuard(input);
     expect(result.exitCode).toBe(2);
@@ -117,6 +121,7 @@ describe("agent-guard: Antigravity PreToolUse", () => {
     ["비밀값 파일 읽기", antigravityToolCall("read_file", { Path: SECRET_ENV_PATH })],
     ["커밋된 migration 수정", antigravityToolCall("edit_file", { Path: path.join(REPO_ROOT, COMMITTED_MIGRATION), Replacement: "", Target: "" })],
     ["생성 타입 덮어쓰기", antigravityToolCall("write_file", { Content: "", Path: GENERATED_TYPES_PATH })],
+    ["PR 머지", antigravityToolCall("run_command", { CommandLine: "gh pr merge 6 --squash", WaitMsBeforeAsync: 0 })],
   ])("%s는 deny로 답한다", (_name, input) => {
     const result = runGuard(input);
     expect(result.exitCode).toBe(0);
