@@ -340,6 +340,18 @@ values
    'pending', false)
 on conflict (slug) do nothing;
 
+-- 공개·비공개 직후 공개 화면 캐시가 바뀌는지 확인하는 E2E 전용 행사. 검수 대기로 두고 그 test만 이 행을 바꾼다.
+insert into public.events
+  (id, slug, title, summary, category, audiences, event_start_at, event_end_at, operating_hours,
+   location_name, address, source_name, source_url, review_status, is_demo)
+values
+  ('10000000-0000-4000-8000-000000000092', 'e2e-publish-cache', '[E2E] 공개 캐시 확인 행사',
+   '관리자가 공개한 직후 공개 화면에 보이는지 E2E가 확인하는 행사입니다.', 'festival', array['family'],
+   now() - interval '1 day', now() + interval '3 days', E'매일 10:00~18:00',
+   '속초문화예술회관', '강원특별자치도 속초시 번영로 155', '속초시', 'https://example.com/events/e2e-publish-cache',
+   'pending', false)
+on conflict (slug) do nothing;
+
 -- E2E가 확인하는 경계 상태: 깨진 이미지 주소, 빈 이미지 값, 신청 기간 없이 끝난 행사.
 update public.events set image_url = '/missing-event-image.jpg' where slug = 'demo-youth-media-class';
 update public.events set image_url = ' ' where slug = 'demo-children-craft';

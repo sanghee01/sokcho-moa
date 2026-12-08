@@ -6,9 +6,9 @@ import { mapPublicEventRow } from "@/features/events/mappers";
 import type { Event } from "@/features/events/model/event";
 
 /**
- * 공개 행사 전체를 한 번에 불러와 5분 동안 캐시한다. 검색·필터·정렬은 메모리에서 한다.
- * 행사 수가 적어 조건별로 캐시를 나누면 적중률만 떨어진다. 배포가 바뀌어도 유지되는
- * unstable_cache를 쓴다(Next.js 16 문서: non-fetch 데이터를 배포 간 유지할 때 계속 사용 가능).
+ * 공개 행사 전체를 한 번에 불러와 무기한 캐시하고, 관리자가 행사를 바꿀 때만 온디맨드로 무효화한다(2026-12-08).
+ * 시간 기반 5분 재검증은 크롤러 트래픽에서 ISR Write·Fluid CPU 무료 한도를 초과시켜 제거했다.
+ * 행사 수가 적어 조건별로 캐시를 나누면 적중률만 떨어진다. 필터·정렬은 메모리·클라이언트에서 한다.
  */
 const getCachedPublicEvents = unstable_cache(async (): Promise<Event[]> => {
   const client = createPublicSupabaseClient();
@@ -20,7 +20,7 @@ const getCachedPublicEvents = unstable_cache(async (): Promise<Event[]> => {
     .order("event_start_at", { ascending: true });
   if (error) throw new Error(`공개 행사 데이터를 불러오지 못했습니다: ${error.message}`);
   return (data ?? []).flatMap((row) => mapPublicEventRow(row) ?? []);
-}, ["published-events"], { revalidate: 300, tags: [PUBLIC_EVENTS_CACHE_TAG] });
+}, ["published-events"], { revalidate: false, tags: [PUBLIC_EVENTS_CACHE_TAG] });
 
 export async function getAllPublicEvents(): Promise<Event[]> {
   return getCachedPublicEvents();

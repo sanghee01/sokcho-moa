@@ -1,9 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { analyticsEventParams } from "@/tests/e2e/fixtures";
 import { routeFakeNaverMaps } from "@/tests/e2e/naver-maps-stub";
 
-// cacheComponents는 떠난 화면을 지우지 않고 숨겨 두었다가(React <Activity>, 최근 3개) 돌아오면 그대로 다시 보인다(2026-11-24).
-// 숨긴 화면도 DOM에 남으므로, 그 화면이 바꾸던 전역 모양·상태가 지금 보이는 화면에 새지 않는지와 다시 들어올 때의 초기화를 지킨다.
+// 화면별 전역 모양(하단 탭·푸터·공지 띠·헤더 검색창)이 화면을 이동한 뒤에도 원래대로 복원되고,
+// 검색 화면에 다시 들어올 때 입력창이 초기화되는지 지킨다(2026-12-08 cacheComponents 제거 뒤 유효한 범위만 유지).
 
 function primaryMenuLink(page: Page, name: string) {
   return page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name, exact: true });
@@ -60,23 +59,6 @@ test.describe("숨겨 둔 화면의 전역 모양", () => {
 });
 
 test.describe("다시 들어올 때의 초기화", () => {
-  // 메뉴로 다시 들어오면 처음 상태, 뒤로 가기로 돌아오면 적던 글이 남는다(components/layout/fresh-on-new-visit.tsx).
-  test("의견 폼은 뒤로 가기로 오면 적던 글이 남고, 메뉴로 다시 들어오면 비어 있다", async ({ page }) => {
-    await page.goto("/feedback");
-    await page.getByLabel(/제목/).fill("적다 만 의견");
-
-    await primaryMenuLink(page, "행사").click();
-    await expect(page).toHaveURL(/:\d+\/$/);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/feedback$/);
-    await expect(page.getByLabel(/제목/)).toHaveValue("적다 만 의견");
-
-    await page.getByRole("banner").getByRole("link", { name: "문의", exact: true }).click();
-    await page.getByRole("main").getByRole("link", { name: /의견 보내기/ }).click();
-    await expect(page).toHaveURL(/\/feedback$/);
-    await expect(page.getByLabel(/제목/)).toHaveValue("");
-  });
-
   test("헤더 돋보기로 검색에 다시 들어오면 입력창이 비어 있고 커서가 들어가 있다", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium", "돋보기 링크는 lg 미만에서만 보인다");
     await page.goto("/places");
@@ -95,24 +77,5 @@ test.describe("다시 들어올 때의 초기화", () => {
 
     await expect(field).toHaveValue("");
     await expect(field).toBeFocused();
-  });
-
-  // 접수 완료처럼 한 번 일어난 일을 세는 이벤트는 숨겨 둔 완료 화면이 다시 보여도 다시 세지 않는다(2026-11-24 사용자 결정).
-  test("제보 접수 완료 이벤트는 뒤로 가기로 완료 화면에 돌아와도 한 번만 보낸다", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop-chromium", "DB 상태를 바꾸는 test는 desktop에서만 실행");
-    await page.goto("/report");
-    await page.getByLabel(/제목/).fill("다시 보이는 완료 화면 확인");
-    await page.getByLabel(/본문/).fill("완료 화면에 뒤로 가기로 돌아와도 접수를 한 번만 셉니다.");
-    await page.getByLabel(/^링크/).fill("https://example.com/event");
-    await page.getByRole("button", { name: "제보 보내기", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("제보가 접수되었습니다.");
-    await expect.poll(() => analyticsEventParams(page, "event_report_submitted")).toHaveLength(1);
-
-    await primaryMenuLink(page, "행사").click();
-    await expect(page).toHaveURL(/:\d+\/$/);
-    await page.goBack();
-    await expect(page.getByRole("status")).toContainText("제보가 접수되었습니다.");
-
-    expect(await analyticsEventParams(page, "event_report_submitted")).toHaveLength(1);
   });
 });

@@ -57,11 +57,11 @@ describe("topic proxy", () => {
     expect(supabaseMocks.getClaims).toHaveBeenCalledOnce();
   });
 
-  // 리다이렉트를 그리기 전에 보내려고 /?q=, /months, /calendar를 더했다. cacheComponents에서는 페이지 안의 redirect()가
-  // 307·308이 아니라 200 + 브라우저 이동이 되기 때문이다(2026-11-24 사용자 결정). 홈은 ?q=가 있을 때만, 그 밖의 공개 페이지에서는 돌지 않는다.
+  // 리다이렉트를 그리기 전에 보내려고 /?q=, /?category=, /months, /calendar를 둔다. 홈은 ?q=·?category=가 있을 때만, 그 밖의 공개 페이지에서는 돌지 않는다(2026-12-08).
   it("proxy matcher가 리다이렉트할 주소와 관리자·주제 경로만 포함한다", () => {
     expect(config.matcher).toEqual([
       { source: "/", has: [{ type: "query", key: "q" }] },
+      { source: "/", has: [{ type: "query", key: "category" }] },
       "/months",
       "/calendar",
       "/admin/:path*",
@@ -101,6 +101,19 @@ describe("redirect proxy", () => {
 
   it("검색어가 없는 홈은 그대로 통과시킨다", async () => {
     const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/?q=%20&sort=views"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("예전 분야 주소 /?category=는 대표 주제 경로(/topics/*)로 308 리다이렉트하고 나머지 쿼리를 유지한다", async () => {
+    const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/?category=performance&sort=views"));
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://sokcho-moa.vercel.app/topics/performance?sort=views");
+  });
+
+  it("알 수 없는 category 쿼리는 리다이렉트하지 않고 통과시킨다", async () => {
+    const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/?category=unknown"));
 
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });

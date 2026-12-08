@@ -80,6 +80,12 @@ export const E2E_ADMIN_EVENT = {
   title: "[E2E] 관리자 검수 테스트 행사",
 };
 
+/** supabase/seed.sql의 공개 캐시 E2E 전용 행사(검수 대기, 진행 중 날짜). admin-publish-cache.spec.ts만 이 행을 바꾼다. */
+export const E2E_PUBLISH_CACHE_EVENT = {
+  slug: "e2e-publish-cache",
+  title: "[E2E] 공개 캐시 확인 행사",
+};
+
 export interface CapturedAnalyticsEvent {
   name: string;
   params: Record<string, string | number | boolean>;

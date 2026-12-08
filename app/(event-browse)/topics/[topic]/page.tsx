@@ -12,8 +12,9 @@ import {
   SITE_OPEN_GRAPH_IMAGES,
 } from "@/lib/seo/site-identity";
 
-// 예전에는 dynamicParams = false로 목록에 없는 주제를 막았지만 cacheComponents에서는 쓸 수 없다(2026-11-24).
-// 없는 주제는 proxy.ts가 404로 응답하고, 아래 페이지도 notFound()를 부른다.
+// 목록에 없는 주제는 404로 끝낸다. 6개 대표 주제만 정적으로 생성하고 관리자 저장 시 온디맨드로 갱신한다(2026-12-08).
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return eventTopics.map((topic) => ({ topic: topic.slug }));
 }
@@ -47,10 +48,10 @@ export async function generateMetadata({ params }: PageProps<"/topics/[topic]">)
   };
 }
 
-export default async function TopicPage({ params, searchParams }: PageProps<"/topics/[topic]">) {
+export default async function TopicPage({ params }: PageProps<"/topics/[topic]">) {
   const { topic: slug } = await params;
   const topic = findEventTopicBySlug(slug);
   if (!topic) notFound();
 
-  return <EventBrowsePage searchParams={searchParams} topic={topic} />;
+  return <EventBrowsePage topic={topic} />;
 }

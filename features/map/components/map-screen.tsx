@@ -21,12 +21,14 @@ export function MapScreen({
   placePins,
   cards,
   clientId,
+  renderedAt,
 }: {
   pins: VenueMapPin[];
   placePins: PlaceMapPin[];
   /** 행사 slug 또는 장소 핀 id → 서버가 그린 카드 */
   cards: Record<string, ReactNode>;
   clientId: string | null;
+  renderedAt: string;
 }) {
   return (
     // 지도가 헤더와 하단 탭 사이를 꽉 채운다(높이는 이 한 곳에서 정한다). 공통 푸터는 위 FULL_SCREEN_MAP_PAGE_CSS가 숨긴다.
@@ -36,7 +38,7 @@ export function MapScreen({
       <h1 className="sr-only">속초 행사·가볼만한 곳 지도</h1>
       {/* 레이어(?layer=)·분야(?category=)·장소(?place=)를 주소에서 읽어, 정적 페이지를 만들 때는 빈 지도 자리만 그린다. */}
       <Suspense fallback={<div className="h-full bg-surface-muted" />}>
-        <MapView pins={pins} placePins={placePins} cards={cards} clientId={clientId} />
+        <MapView pins={pins} placePins={placePins} cards={cards} clientId={clientId} renderedAt={renderedAt} />
       </Suspense>
     </main>
   );

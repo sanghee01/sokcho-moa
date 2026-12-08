@@ -27,14 +27,19 @@ export function EventCard({
   contentSource = "event_list",
   headingLevel = 3,
   showCategory = true,
+  now,
+  renderedAt,
 }: {
   event: Event;
   contentSource?: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search";
   headingLevel?: 3 | 4;
   showCategory?: boolean;
+  now?: Date;
+  renderedAt?: string;
 }) {
-  const isUnavailable = deriveEventUnavailableReason(event) !== null;
-  const isNew = !isUnavailable && isRecentlyPublished(event);
+  const referenceNow = now ?? (renderedAt ? new Date(renderedAt) : new Date());
+  const isUnavailable = deriveEventUnavailableReason(event, referenceNow) !== null;
+  const isNew = !isUnavailable && isRecentlyPublished(event, referenceNow);
   const Heading = headingLevel === 4 ? "h4" : "h3";
 
   return (
@@ -73,7 +78,7 @@ export function EventCard({
           </div>
           <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center gap-1">
             <span className={`${posterTagClassName} tabular-nums`}>{formatShortDateRange(event.eventStartAt, event.eventEndAt)}</span>
-            <StatusBadges event={event} />
+            <StatusBadges event={event} now={now} renderedAt={renderedAt} />
           </div>
         </div>
         {/* wrap-anywhere: 한 줄보다 긴 단어("공연장예술단체육성지원사업")를 줄 끝에서 끊는다. 끊지 않는 브라우저에서는 2줄 자르기의 "…"가

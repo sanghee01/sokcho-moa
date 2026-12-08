@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMapFilter, filterEventMapPlaces, filterPlaceMapPins, isPinInFilter, listPlacePinCategories, orderPinsForList, selectCameraPins, selectMapCameraMove, selectEventMapPlaces, toPlaceMapPins, type PlaceMapPin, type VenueMapPin } from "@/features/map/model/map-pins";
+import { createMapFilter, filterActiveVenuePins, filterEventMapPlaces, filterPlaceMapPins, isPinInFilter, listPlacePinCategories, orderPinsForList, selectCameraPins, selectMapCameraMove, selectEventMapPlaces, toEventMapPins, toPlaceMapPins, type PlaceMapPin, type VenueMapPin } from "@/features/map/model/map-pins";
 import type { Venue } from "@/features/events/model/venue";
 import { makeEvent, NOW } from "@/tests/unit/support/event-builder";
 
@@ -284,5 +284,38 @@ describe("selectMapCameraMove", () => {
   it("행사 레이어는 지금처럼 늘 핀에 맞춘다", () => {
     expect(selectMapCameraMove({ layer: "events", category: null }, true)).toBe("fit");
     expect(selectMapCameraMove({ layer: "events", category: "festival" }, false)).toBe("fit");
+  });
+});
+
+describe("filterActiveVenuePins", () => {
+  it("정적 생성 이후 오후 5시에 종료되거나 신청이 마감된 행사는 현재 시각 기준으로 핀에서 뺀다", () => {
+    const builtAt = new Date("2026-12-08T01:00:00+09:00");
+    const afterFivePm = new Date("2026-12-08T17:01:00+09:00");
+    const places = selectEventMapPlaces(
+      [
+        makeEvent({
+          id: "ending-at-5pm",
+          slug: "ending-at-5pm",
+          ...ART_CENTER,
+          eventStartAt: "2026-12-08T10:00:00+09:00",
+          eventEndAt: "2026-12-08T17:00:00+09:00",
+        }),
+        makeEvent({
+          id: "open-until-tomorrow",
+          slug: "open-until-tomorrow",
+          ...LIBRARY,
+          eventStartAt: "2026-12-08T10:00:00+09:00",
+          eventEndAt: "2026-12-09T18:00:00+09:00",
+        }),
+      ],
+      undefined,
+      builtAt,
+    );
+    const pins = toEventMapPins(places);
+    expect(pins).toHaveLength(2);
+
+    const active = filterActiveVenuePins(pins, afterFivePm);
+    expect(active).toHaveLength(1);
+    expect(active[0]?.events.map((event) => event.slug)).toEqual(["open-until-tomorrow"]);
   });
 });

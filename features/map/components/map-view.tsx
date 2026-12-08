@@ -29,6 +29,7 @@ import { useNaverMap, type MapStatus, type MapUnavailableReason } from "@/featur
 import { useSearchParamsWhileShown } from "@/features/map/components/use-search-params-while-shown";
 import {
   createMapFilter,
+  filterActiveVenuePins,
   filterEventMapPlaces,
   filterPlaceMapPins,
   isPinInFilter,
@@ -44,6 +45,7 @@ import {
 import { categoryLabels } from "@/features/events/model/taxonomy";
 import { activityCategoryLabels } from "@/features/places/model/activity";
 import { trackAnalyticsEvent } from "@/lib/analytics/events";
+import { useCurrentTime } from "@/lib/use-current-time";
 
 /**
  * 지도 탭(.ai/DESIGN.md 지도). 장소 핀을 누르면 지도 아래(md 이상은 왼쪽)에 그 장소의 행사 카드가 열리고, 카드를 누르면 상세로 간다.
@@ -58,6 +60,7 @@ export function MapView({
   placePins,
   cards,
   clientId,
+  renderedAt,
 }: {
   pins: VenueMapPin[];
   /** "가볼만한 곳" 장소 핀. 레이어(?layer=places)를 고르면 행사 핀 대신 보인다(2026-11-21). */
@@ -65,7 +68,10 @@ export function MapView({
   /** 행사 slug 또는 장소 핀 id → 서버가 그린 카드 */
   cards: Record<string, ReactNode>;
   clientId: string | null;
+  renderedAt: string;
 }) {
+  const now = useCurrentTime(renderedAt);
+  const livePins = useMemo(() => filterActiveVenuePins(pins, now), [pins, now]);
   // 상세에 갔다 오는 동안 숨은 지도가 장소 카드를 지우지 않게, 지도 주소일 때의 값만 쓴다.
   const searchParams = useSearchParamsWhileShown(isMapPathname);
   const layerParam: MapLayer = searchParams.get("layer") === "places" ? "places" : "events";
@@ -76,10 +82,10 @@ export function MapView({
     [placePins, filter],
   );
   const placeId = searchParams.get("place");
-  const allPins = useMemo<MapPin[]>(() => [...pins, ...placePins], [pins, placePins]);
+  const allPins = useMemo<MapPin[]>(() => [...livePins, ...placePins], [livePins, placePins]);
   const visiblePins = useMemo<MapPin[]>(
-    () => (filter.layer === "places" ? filterPlaceMapPins(placePins, filter.category) : filterEventMapPlaces(pins, filter.category)),
-    [filter, pins, placePins],
+    () => (filter.layer === "places" ? filterPlaceMapPins(placePins, filter.category) : filterEventMapPlaces(livePins, filter.category)),
+    [filter, livePins, placePins],
   );
   const selectedPin = visiblePins.find((pin) => pin.id === placeId) ?? null;
   const selectedPinId = selectedPin?.id ?? null;

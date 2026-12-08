@@ -2,6 +2,8 @@
 // 행사가 문화예술회관·도서관 같은 몇 시설에 몰려 있어, 행사마다 핀을 찍으면 같은 자리에 겹쳐 누를 수 없다(2026-11-16).
 import type { Event } from "@/features/events/model/event";
 import { filterEvents, sortEvents } from "@/features/events/model/event-list";
+import { isEventClosedForDiscovery } from "@/features/events/model/event-state";
+import { pickEventStatusFields, type EventStatusFields } from "@/features/events/model/status-fields";
 import { isEventCategory, type EventCategory } from "@/features/events/model/taxonomy";
 import { activityCategories, isActivityCategory, type ActivityCategory } from "@/features/places/model/activity";
 import { DEFAULT_LIST_REGION, getPlaceRegion, placeRegions, type PlaceRegion } from "@/features/places/model/region";
@@ -98,11 +100,18 @@ interface MapPinBase {
   longitude: number;
 }
 
+export interface VenueMapPinEvent {
+  slug: string;
+  category: EventCategory;
+  /** 브라우저에서 현재 시각으로 마감·종료된 행사를 빼기 위한 상태 필드(2026-12-08 SSG + CSR 보정). */
+  status?: EventStatusFields;
+}
+
 export interface VenueMapPin extends MapPinBase {
   kind: "venue";
   /** 장소 이름이 없는 행사만 있으면 null */
   name: string | null;
-  events: Pick<Event, "slug" | "category">[];
+  events: VenueMapPinEvent[];
 }
 
 export interface PlaceMapPin extends MapPinBase {
@@ -227,8 +236,18 @@ export function toEventMapPins(places: readonly EventMapPlace[]): VenueMapPin[] 
     name,
     latitude,
     longitude,
-    events: events.map(({ slug, category }) => ({ slug, category })),
+    events: events.map((event) => ({ slug: event.slug, category: event.category, status: pickEventStatusFields(event) })),
   }));
+}
+
+/** 정적 생성 이후 종료되거나 신청이 마감된 행사를 브라우저 현재 시각으로 핀에서 뺀다. 남은 행사가 없는 핀도 뺀다(2026-12-08). */
+export function filterActiveVenuePins(pins: readonly VenueMapPin[], now = new Date()): VenueMapPin[] {
+  return pins
+    .map((pin) => ({
+      ...pin,
+      events: pin.events.filter((event) => event.status === undefined || !isEventClosedForDiscovery(event.status, now)),
+    }))
+    .filter((pin) => pin.events.length > 0);
 }
 
 /**

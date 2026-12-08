@@ -87,6 +87,9 @@ export function deriveEventUnavailableReason(
  * 기본 탐색과 추천에서 더 이상 참여할 수 없는 행사를 같은 기준으로 분리한다.
  * 신청이 마감됐거나 행사 자체가 끝났다면 기록용 마감 행사로 본다.
  */
-export function isEventClosedForDiscovery(event: Event, now = new Date()) {
+export function isEventClosedForDiscovery(
+  event: Pick<Event, "eventStartAt" | "eventEndAt" | "applicationStartAt" | "applicationEndAt" | "applicationUrl">,
+  now = new Date(),
+) {
   return deriveEventUnavailableReason(event, now) !== null;
 }

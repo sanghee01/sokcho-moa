@@ -1,12 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { BannerCarousel } from "@/components/ui/banner-carousel";
 import { bannerSlideBottomSpaceClassName } from "@/components/ui/banner-styles";
 import { EventImage } from "@/features/events/components/event-image";
 import { EventImagePlaceholder } from "@/features/events/components/event-image-placeholder";
 import { PosterBackdrop } from "@/features/events/components/poster-backdrop";
+import { selectPopularEvents } from "@/features/events/model/event-list";
 import { formatShortDateRange } from "@/features/events/model/format";
 import type { Event } from "@/features/events/model/event";
 import { analyticsData } from "@/lib/analytics/events";
+import { useCurrentTime } from "@/lib/use-current-time";
 
 // 배너 높이. 모바일 192px, sm 240px, lg 304px. 모든 장이 같은 높이를 쓴다.
 const bannerHeightClassName = "h-48 sm:h-60 lg:h-76";
@@ -55,17 +59,19 @@ function PopularSlide({ event }: { event: Event }) {
 
 /**
  * 목록 위쪽 배너(.ai/DESIGN.md 페이지 구조 > 홈·주제 목록). 모든 분야 탭에서 같은 "지금 많이 보는 행사"를 보여 준다.
- * 예전 일러스트 배너는 AI가 그린 것처럼 보여 뺐다(2026-11-06). 나중에 광고·공지를 넣을 때는 여기에 장을 더한다.
+ * 정적 생성(SSG) 뒤에도 종료·신청 마감된 행사가 배너에 남지 않게 브라우저 현재 시각으로 다시 고른다(2026-12-08).
  */
-export function PopularBanner({ events }: { events: Event[] }) {
-  if (events.length === 0) return null;
+export function PopularBanner({ events, renderedAt }: { events: Event[]; renderedAt: string }) {
+  const now = useCurrentTime(renderedAt);
+  const popularEvents = selectPopularEvents(events, now);
+  if (popularEvents.length === 0) return null;
   // 배너 위아래 여백은 배너가 가진다. 배너가 없을 때 칩과 목록 사이에 빈 여백이 남지 않게 하려는 것이다(2026-11-22, layout.tsx).
   // 아래 여백은 예전 배너~상태 탭 간격(24px, lg 48px)을 지킨다: 여기 8px(lg 32px) + 목록의 위 여백 16px.
   return (
     <div className="pb-2 pt-4 lg:pb-8">
       <BannerCarousel
         label="지금 많이 보는 행사"
-        slides={events.map((event) => <PopularSlide key={event.id} event={event} />)}
+        slides={popularEvents.map((event) => <PopularSlide key={event.id} event={event} />)}
       />
     </div>
   );

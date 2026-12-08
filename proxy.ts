@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { calendarRedirectHref, legacyEventSearchHref } from "@/features/events/model/browse-url";
+import { calendarRedirectHref, legacyEventCategoryHref, legacyEventSearchHref } from "@/features/events/model/browse-url";
 import { eventMonthPath, getCurrentEventMonth } from "@/features/events/model/event-month";
 import { findEventTopicBySlug } from "@/features/events/model/topics";
 import { searchParamsToRecord } from "@/lib/search-params";
@@ -24,8 +24,13 @@ function findRedirect(request: NextRequest) {
   if (pathname === "/months") return redirectResponse(request, eventMonthPath(getCurrentEventMonth()), 307);
   if (pathname === "/calendar") return redirectResponse(request, calendarRedirectHref(searchParamsToRecord(searchParams)), 307);
   if (pathname === "/" || pathname.startsWith("/topics/")) {
-    const href = legacyEventSearchHref(searchParamsToRecord(searchParams));
-    if (href !== null) return redirectResponse(request, href, 308);
+    const params = searchParamsToRecord(searchParams);
+    const searchHref = legacyEventSearchHref(params);
+    if (searchHref !== null) return redirectResponse(request, searchHref, 308);
+    if (pathname === "/") {
+      const categoryHref = legacyEventCategoryHref(params);
+      if (categoryHref !== null) return redirectResponse(request, categoryHref, 308);
+    }
   }
   return null;
 }
@@ -77,8 +82,9 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // 홈은 예전 검색 주소(?q=)일 때만 거친다. 가장 많이 들어오는 홈의 일반 방문·데이터 요청까지 proxy를 돌리지 않는다(2026-11-24).
+    // 홈은 예전 검색 주소(?q=)나 예전 분야 주소(?category=)일 때만 거친다. 일반 방문·데이터 요청까지 proxy를 돌리지 않는다(2026-12-08).
     { source: "/", has: [{ type: "query", key: "q" }] },
+    { source: "/", has: [{ type: "query", key: "category" }] },
     "/months",
     "/calendar",
     "/admin/:path*",

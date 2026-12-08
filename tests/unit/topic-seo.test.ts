@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// 'use cache' 함수 안의 cacheLife·cacheTag는 Next.js 밖(vitest)에서 부르면 오류를 낸다. 저장 기간은 이 test가 보는 값이 아니라 아무 일도 하지 않게 둔다(2026-11-24).
-vi.mock("next/cache", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/cache")>()),
-  cacheLife: vi.fn(),
-  cacheTag: vi.fn(),
-}));
-
 vi.mock("@/lib/env", () => ({
   getPublicEnv: () => ({
     NEXT_PUBLIC_SITE_URL: "https://sokcho-moa.vercel.app",
@@ -35,7 +28,7 @@ vi.mock("@/components/ui/transition-link", () => ({
   TransitionLink: () => null,
 }));
 
-import { generateMetadata as generateHomeMetadata } from "@/app/(event-browse)/page";
+import { metadata as homeMetadata } from "@/app/(event-browse)/page";
 import sitemap from "@/app/sitemap";
 import {
   generateMetadata as generateTopicMetadata,
@@ -91,7 +84,6 @@ describe("event topic SEO", () => {
     expect(topic).toBeDefined();
 
     const page = await EventBrowsePage({
-      searchParams: Promise.resolve({}),
       topic,
     });
     const html = renderToStaticMarkup(page);
@@ -109,20 +101,7 @@ describe("event topic SEO", () => {
     ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 
-  it("기존 category 쿼리는 대응 주제 경로를 canonical로 사용한다", async () => {
-    const legacyMetadata = await generateHomeMetadata({
-      params: Promise.resolve({}),
-      searchParams: Promise.resolve({ category: "performance", audience: "family" }),
-    });
-    const homeMetadata = await generateHomeMetadata({
-      params: Promise.resolve({}),
-      searchParams: Promise.resolve({ audience: "family" }),
-    });
-
-    expect(legacyMetadata).toMatchObject({
-      title: "속초 공연 일정·예매 정보",
-      alternates: { canonical: "/topics/performance" },
-    });
+  it("홈 정적 metadata는 대표 경로(/)를 canonical로 사용한다", () => {
     expect(homeMetadata).toMatchObject({
       title: { absolute: "속초모아 | 속초 행사·축제 일정" },
       alternates: { canonical: "/" },

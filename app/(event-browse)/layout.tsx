@@ -1,9 +1,8 @@
-import { io } from "next/cache";
 import type { ReactNode } from "react";
 import { BannerVisibility } from "@/features/events/components/browse/banner-visibility";
 import { CategoryNavigation } from "@/features/events/components/browse/category-navigation";
 import { PopularBanner } from "@/features/events/components/browse/popular-banner";
-import { selectPopularEvents } from "@/features/events/model/event-list";
+import { isEventClosedForDiscovery } from "@/features/events/model/event-state";
 import { getAllPublicEvents } from "@/features/events/queries";
 
 /**
@@ -11,21 +10,19 @@ import { getAllPublicEvents } from "@/features/events/queries";
  * "지금 많이 보는 행사" 배너는 홈(/)에서만 보여 주고 토픽 페이지(/topics/*)에서는 숨긴다(2026-12-08).
  * 이 묶음에는 loading.tsx를 두지 않는다. 있으면 제목(h1)과 행사 목록이 HTML의 푸터 뒤 숨김 영역으로 가서
  * JS를 실행하지 않는 크롤러가 못 읽을 수 있다. 탭을 바꾸는 동안에는 이전 목록이 남고, 누른 분야 탭이 먼저 선택된다(2026-11-15).
- * cacheComponents(2026-11-24)에서도 같은 이유로 Suspense를 두지 않고, 요청이 올 때 목록까지 다 그려 보낸다(app/layout.tsx의 instant = false).
+ * 정적 생성(SSG) + 관리자 온디맨드 갱신으로 서빙하고, 배너의 종료 여부는 브라우저 현재 시각으로 다시 고른다(2026-12-08).
  */
 export default async function EventBrowseLayout({ children }: { children: ReactNode }) {
-  // 인기 배너는 요청한 때의 시각으로 고른다(목록과 같음). io()는 미리 만들 때 여기서 멈추고, 요청이 오면 바로 지나간다.
-  await io();
-  const popularEvents = selectPopularEvents(await getAllPublicEvents(), new Date());
-  const banner = <PopularBanner events={popularEvents} />;
+  const now = new Date();
+  const renderedAt = now.toISOString();
+  // 정적 생성 시점에 이미 끝난 행사는 빼고 후보만 넘겨 HTML payload를 줄인다.
+  const popularCandidates = (await getAllPublicEvents()).filter(
+    (event) => event.viewCount > 0 && !isEventClosedForDiscovery(event, now),
+  );
+  const banner = <PopularBanner events={popularCandidates} renderedAt={renderedAt} />;
 
   return (
     <>
-      {/* 분야 탭. 탭을 바꿔도 다시 그리지 않도록 공통 틀에 둔다. 월별 일정은 목록의 상태 탭 끝으로 옮겼다(2026-11-21, event-view-tabs.tsx).
-          위 여백은 8px(lg 12px)이다. 칩의 누르는 영역이 보이는 알약보다 위아래로 4px 커서, 공지 띠·헤더와 보이는 간격은 12px(lg 16px)이 된다.
-          가볼만한 곳·월별 페이지도 같은 값이다(2026-11-21 사용자 피드백: 공지 띠와 칩 사이가 넓었음).
-          아래 여백은 두지 않는다. 배너 위아래 여백은 배너가 가지고(popular-banner.tsx), 배너가 없으면 칩과 상태 탭 사이가 월별 페이지와 같은 16px이 된다.
-          예전에는 이 아래 여백과 목록의 위 여백이 배너 없이 겹쳐 40px(lg 64px)로 벌어졌다(2026-11-22 사용자 피드백). */}
       <div className="mx-auto max-w-6xl px-4 pt-2 sm:px-6 lg:pt-3">
         <CategoryNavigation />
       </div>
