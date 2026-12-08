@@ -34,6 +34,7 @@ import * as eventImportActions from "@/features/events/admin/candidate/actions";
 import * as feedbackActions from "@/features/feedback/admin/actions";
 import * as noticeActions from "@/features/notices/admin/actions";
 import * as placeActions from "@/features/places/admin/actions";
+import * as placeImageActions from "@/features/places/admin/image/actions";
 import * as reportActions from "@/features/reports/admin/actions";
 
 const ID = "3f2b8c1e-5d4a-4e6b-9c7d-0a1b2c3d4e5f";
@@ -114,6 +115,10 @@ const cases: Array<[string, string, () => Promise<unknown>]> = [
     isPublished: "on",
   }))],
   ["places/admin/actions", "deletePlaceAction", () => placeActions.deletePlaceAction(adminState, form({ id: ID, confirmation: "delete" }))],
+  ["places/admin/image/actions", "uploadPlaceImageAction", () => placeImageActions.uploadPlaceImageAction(imageState, form({
+    image: new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "place.jpg", { type: "image/jpeg" }),
+    imageSelectionToken: "selection-1",
+  }))],
   ["notices/admin/actions", "saveNoticeAction", () => noticeActions.saveNoticeAction(adminState, form({
     kind: "notice",
     title: "공지",
@@ -138,6 +143,7 @@ const modules = {
   "events/admin/candidate/actions": eventImportActions,
   "events/admin/image/actions": eventImageActions,
   "places/admin/actions": placeActions,
+  "places/admin/image/actions": placeImageActions,
   "notices/admin/actions": noticeActions,
   "reports/admin/actions": reportActions,
   "feedback/admin/actions": feedbackActions,

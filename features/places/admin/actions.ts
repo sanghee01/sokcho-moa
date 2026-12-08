@@ -9,6 +9,12 @@ import { formString } from "@/lib/form-data";
 import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { createSessionSupabaseClient } from "@/lib/supabase/server";
 import { expirePublicPlaces, placeIndexNowPaths } from "@/features/places/cache";
+import {
+  cleanupUnusedPlaceImage,
+  readPlaceImageFile,
+  removePlaceImage,
+  uploadPlaceImage,
+} from "@/features/places/admin/image/storage";
 import { placeDeleteSchema, placeFormSchema } from "@/features/places/admin/schemas";
 
 export async function savePlaceAction(
@@ -16,6 +22,11 @@ export async function savePlaceAction(
   formData: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
+  const uploadedImageUrl = formString(formData, "uploadedImageUrl");
+  // 폼에서 미리 올린 사진이 있으면 그것을 쓰고, 없으면 이번 저장에서 함께 올린다.
+  const selectedImage = uploadedImageUrl ? { file: null, error: null } : readPlaceImageFile(formData);
+  if (selectedImage.error) return adminActionFailed(selectedImage.error);
+
   const parsed = placeFormSchema.safeParse({
     id: formString(formData, "id") || undefined,
     slug: formString(formData, "slug"),
@@ -25,7 +36,7 @@ export async function savePlaceAction(
     address: formString(formData, "address"),
     latitude: formString(formData, "latitude"),
     longitude: formString(formData, "longitude"),
-    imageUrl: formString(formData, "imageUrl"),
+    imageUrl: uploadedImageUrl || formString(formData, "imageUrl"),
     imageCredit: formString(formData, "imageCredit"),
     imageSourceUrl: formString(formData, "imageSourceUrl"),
     imageAlt: formString(formData, "imageAlt"),
@@ -49,8 +60,43 @@ export async function savePlaceAction(
     verifiedOn: formString(formData, "verifiedOn"),
   });
   if (!parsed.success) return invalidInput(parsed.error);
+  // 파일을 고른 채 바로 저장할 때도 사진을 싣는 것이므로 Storage 업로드 전에 출처 문구를 확인한다.
+  if (selectedImage.file && parsed.data.imageCredit === null) {
+    return adminActionFailed("사진을 실으려면 출처 문구를 함께 적어 주세요.");
+  }
 
   const place = parsed.data;
+  const client = await createSessionSupabaseClient();
+
+  let previousImageUrl: string | null = null;
+  if (place.id) {
+    const { data: previous, error: readError } = await client
+      .from("places")
+      .select("image_url")
+      .eq("id", place.id)
+      .maybeSingle();
+    if (readError) {
+      console.error("Place image read failed", readError.message);
+      return adminActionFailed("수정 전 명소 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+    if (!previous) {
+      return adminActionFailed("이미 삭제되었거나 권한이 없는 항목입니다. 목록을 새로고침해 주세요.");
+    }
+    previousImageUrl = previous.image_url;
+  }
+
+  // 이번 저장에서 올린 사진만 DB 저장 실패 시 지운다. 폼에서 미리 올린 사진은 다시 시도할 수 있게 남긴다.
+  let nextImageUrl = place.imageUrl;
+  let newImagePath: string | null = null;
+  if (selectedImage.file) {
+    const upload = await uploadPlaceImage(client, selectedImage.file);
+    if (upload.error || !upload.image) {
+      return adminActionFailed(upload.error ?? "이미지를 업로드하지 못했습니다.");
+    }
+    nextImageUrl = upload.image.publicUrl;
+    newImagePath = upload.image.path;
+  }
+
   const payload = {
     slug: place.slug,
     name: place.name,
@@ -59,7 +105,7 @@ export async function savePlaceAction(
     address: place.address,
     latitude: place.latitude,
     longitude: place.longitude,
-    image_url: place.imageUrl,
+    image_url: nextImageUrl,
     image_credit: place.imageCredit,
     image_source_url: place.imageSourceUrl,
     image_alt: place.imageAlt,
@@ -81,14 +127,18 @@ export async function savePlaceAction(
     status_note_until: place.statusNoteUntil,
     verified_on: place.verifiedOn,
   };
-  const client = await createSessionSupabaseClient();
 
   const result = place.id
     ? await client.from("places").update(payload).eq("id", place.id).select("id").single()
     : await client.from("places").insert(payload).select("id").single();
   if (result.error) {
+    await removePlaceImage(client, newImagePath);
     console.error("Place save failed", result.error.message);
     return adminActionFailed("명소를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  }
+
+  if (place.id) {
+    await cleanupUnusedPlaceImage(client, previousImageUrl, nextImageUrl);
   }
 
   expirePublicPlaces();
@@ -113,7 +163,7 @@ export async function deletePlaceAction(
   if (!parsed.success) return adminActionFailed("삭제 요청을 확인한 뒤 다시 시도해 주세요.");
 
   const client = await createSessionSupabaseClient();
-  const { data: deleted, error } = await client.from("places").delete().eq("id", parsed.data.id).select("id");
+  const { data: deleted, error } = await client.from("places").delete().eq("id", parsed.data.id).select("id, image_url");
   if (error) {
     console.error("Place delete failed", error.message);
     return adminActionFailed("명소를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
@@ -121,6 +171,7 @@ export async function deletePlaceAction(
   // RLS에 막히거나 이미 삭제된 행이면 오류 없이 0행이다.
   if (!deleted?.length) return adminActionFailed("이미 삭제되었거나 권한이 없는 항목입니다. 목록을 새로고침해 주세요.");
 
+  await cleanupUnusedPlaceImage(client, deleted[0].image_url ?? null, null);
   expirePublicPlaces();
   redirect(adminResultHref("/admin?tab=places", "place-deleted"));
 }

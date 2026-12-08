@@ -4,6 +4,7 @@ import { ConfirmDialog, ConfirmDialogActions } from "@/components/ui/confirm-dia
 import { formFieldLabelClassName, getFormControlClassName } from "@/components/ui/form-styles";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { deletePlaceAction, savePlaceAction } from "@/features/places/admin/actions";
+import { PlaceImageFields } from "@/features/places/admin/components/place-image-upload-field";
 import {
   activityCategories,
   activityCategoryLabels,
@@ -39,8 +40,7 @@ export function PlaceForm({ row }: { row: Row }) {
         <label className={`${label} sm:col-span-2`}>짧은 소개<textarea name="summary" defaultValue={text(row, "summary")} rows={3} className={textarea} /></label>
         <label className={label}>위도<input required type="number" step="any" name="latitude" defaultValue={text(row, "latitude")} className={input} /></label>
         <label className={label}>경도<input required type="number" step="any" name="longitude" defaultValue={text(row, "longitude")} className={input} /></label>
-        {/* type="url"을 쓰지 않는다. 우리 사이트에 올린 사진은 "/places/…webp" 경로라 브라우저의 URL 검사에 걸린다. 서버가 검증한다. */}
-        <label className={label}>대표 사진 주소 <span className="font-normal text-content-subtle">(http 주소 또는 /places/…webp)</span><input name="imageUrl" defaultValue={text(row, "image_url")} className={input} /></label>
+        <PlaceImageFields key={`${id}:${text(row, "image_url")}`} initialUrl={text(row, "image_url")} />
         <label className={label}>사진 출처 문구 <span className="font-normal text-content-subtle">(사진이 있으면 필수)</span><input name="imageCredit" defaultValue={text(row, "image_credit")} placeholder="사진: 만든 사람, CC BY-SA 4.0 (위키미디어 공용)" className={input} /></label>
         <label className={label}>사진 원본 페이지<input type="url" name="imageSourceUrl" defaultValue={text(row, "image_source_url")} className={input} /></label>
         <label className={label}>사진 설명 <span className="font-normal text-content-subtle">(보이는 장면)</span><input name="imageAlt" defaultValue={text(row, "image_alt")} className={input} /></label>
