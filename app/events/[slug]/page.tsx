@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AnalyticsViewTracking } from "@/components/analytics/analytics-view-tracking";
 import { BackToListLink } from "@/components/ui/back-to-list-link";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EventActionBar } from "@/features/events/components/detail/event-action-bar";
-import { EventCard, eventCardGridClassName } from "@/features/events/components/event-card";
+import { RelatedEventSection } from "@/features/events/components/detail/related-event-section";
 import { EventDetailTracking } from "@/features/events/components/detail/event-detail-tracking";
 import { EventFactList } from "@/features/events/components/detail/event-fact-list";
 import { EventImage } from "@/features/events/components/event-image";
@@ -17,8 +16,7 @@ import { PosterBackdrop } from "@/features/events/components/poster-backdrop";
 import { StatusBadges } from "@/features/events/components/status-badges";
 import { getAllPublicEvents, getPublicEventBySlug } from "@/features/events/queries";
 import { getEventIntroduction } from "@/features/events/model/event";
-import { getRelatedEvents } from "@/features/events/model/event-list";
-import { getActiveEventApplicationUrl } from "@/features/events/model/event-state";
+import { getRelatedEvents, toEventListItem } from "@/features/events/model/event-list";
 import { formatAudiences } from "@/features/events/model/format";
 import { pickEventStatusFields } from "@/features/events/model/status-fields";
 import { categoryLabels } from "@/features/events/model/taxonomy";
@@ -86,9 +84,9 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
   const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;
   const eventJsonLd = buildEventStructuredData(event, siteUrl);
   const breadcrumbJsonLd = buildEventBreadcrumbStructuredData(event, siteUrl);
-  const relatedEvents = getRelatedEvents(event, allEvents);
-  const introduction = getEventIntroduction(event);
   const renderedAt = new Date().toISOString();
+  const relatedEvents = getRelatedEvents(event, allEvents, 8, new Date(renderedAt)).map(toEventListItem);
+  const introduction = getEventIntroduction(event);
   const posterUrl = event.imageUrl?.trim() || null;
   const statusFields = pickEventStatusFields(event);
 
@@ -99,7 +97,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
         slug={event.slug}
         category={event.category}
         audiences={event.audiences}
-        applicationAvailable={getActiveEventApplicationUrl(statusFields, new Date(renderedAt)) !== null}
+        status={statusFields}
       />
       {eventJsonLd !== null && <JsonLd data={eventJsonLd} />}
       <JsonLd data={breadcrumbJsonLd} />
@@ -159,15 +157,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
       </article>
 
       {/* 예전의 "주변 명소" 구역은 뺐다. 행사 상세에는 행사에 필요한 정보만 두고, 장소는 "가볼만한 곳" 탭과 지도에서 찾는다(2026-11-21 사용자 결정). */}
-      {relatedEvents.length > 0 && (
-        <section aria-labelledby="related-title" className={lowerSectionClassName}>
-          <h2 id="related-title" className={sectionTitleClassName}>이 행사도 살펴보세요</h2>
-          {/* 명소와 같은 방식으로 노출을 센다. 명소를 안 누른 이유가 "아래까지 안 내려와서"인지 비교하는 기준이다(2026-11-07). */}
-          <AnalyticsViewTracking name="related_events_viewed" properties={{ event_category: event.category }}>
-            <div className={`mt-4 ${eventCardGridClassName}`}>{relatedEvents.map((item) => <EventCard key={item.id} event={item} contentSource="related_events" renderedAt={renderedAt} />)}</div>
-          </AnalyticsViewTracking>
-        </section>
-      )}
+      <RelatedEventSection events={relatedEvents} category={event.category} renderedAt={renderedAt} />
 
       <div className={`${lowerSectionClassName} flex justify-center`}>
         {/* 버튼 모양 링크의 모서리 스피너는 글자 옆 "["처럼 보여 쓰지 않는다(2026-11-07 관리자 버튼과 같은 결정, BackToListLink). */}

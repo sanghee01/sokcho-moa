@@ -1,5 +1,5 @@
 // 행사 목록의 주소 필터 해석, 필터, 정렬과 목록에서 고르는 묶음(관련 행사, 많이 보는 행사, 최근 게시).
-import { getEventIntroduction, type Event } from "@/features/events/model/event";
+import type { Event } from "@/features/events/model/event";
 import {
   deriveApplicationState,
   deriveEventState,
@@ -9,6 +9,66 @@ import {
 import { isEventAudience, isEventCategory, type EventAudience, type EventCategory } from "@/features/events/model/taxonomy";
 import { firstSearchParam } from "@/lib/search-params";
 import { DAY_MS, getSeoulDateParts, getSeoulMidnight } from "@/lib/seoul-time";
+
+/**
+ * 목록·배너·월별·카드가 브라우저에 넘기는 필드.
+ * 소개 본문·출연·연락처처럼 상세에만 쓰는 값은 빼서 그 페이로드에 실리지 않게 한다(2026-12-08).
+ */
+export type EventListItem = Pick<
+  Event,
+  | "id"
+  | "slug"
+  | "title"
+  | "summary"
+  | "category"
+  | "audiences"
+  | "eventStartAt"
+  | "eventEndAt"
+  | "scheduleMode"
+  | "occurrences"
+  | "applicationStartAt"
+  | "applicationEndAt"
+  | "applicationUrl"
+  | "isFree"
+  | "locationName"
+  | "imageUrl"
+  | "viewCount"
+  | "publishedAt"
+  | "reviewStatus"
+  | "sourceName"
+>;
+
+type SearchableEvent = EventListItem & { description?: string | null };
+
+export function toEventListItem(event: Event): EventListItem {
+  return {
+    id: event.id,
+    slug: event.slug,
+    title: event.title,
+    summary: event.summary,
+    category: event.category,
+    audiences: event.audiences,
+    eventStartAt: event.eventStartAt,
+    eventEndAt: event.eventEndAt,
+    scheduleMode: event.scheduleMode,
+    occurrences: event.occurrences,
+    applicationStartAt: event.applicationStartAt,
+    applicationEndAt: event.applicationEndAt,
+    applicationUrl: event.applicationUrl,
+    isFree: event.isFree,
+    locationName: event.locationName,
+    imageUrl: event.imageUrl,
+    viewCount: event.viewCount,
+    publishedAt: event.publishedAt,
+    reviewStatus: event.reviewStatus,
+    sourceName: event.sourceName,
+  };
+}
+
+/** 이미 고른 후보에서, 그 시각에 참여할 수 있는 행사만 limit개까지 남긴다. */
+export function takeOpenEvents<T extends EventListItem>(events: readonly T[], now: Date, limit: number): T[] {
+  return events.filter((event) => !isEventClosedForDiscovery(event, now)).slice(0, limit);
+}
 
 export interface EventFilters {
   when?: "today" | "week" | "month";
@@ -47,7 +107,7 @@ export function hasLegacyEventFilters(filters: EventFilters) {
   return Boolean(filters.when || filters.applicationOpen || filters.audience);
 }
 
-export function filterEvents(events: Event[], filters: EventFilters, now = new Date()): Event[] {
+export function filterEvents<T extends SearchableEvent>(events: readonly T[], filters: EventFilters, now = new Date()): T[] {
   const range = filters.when ? getSeoulFilterRange(filters.when, now) : null;
   const query = filters.query?.toLocaleLowerCase("ko-KR");
 
@@ -65,7 +125,7 @@ export function filterEvents(events: Event[], filters: EventFilters, now = new D
     }
     if (range && !overlapsEventSchedule(event, range)) return false;
     if (query) {
-      const haystack = [event.title, getEventIntroduction(event), event.locationName, event.sourceName]
+      const haystack = [event.title, event.summary ?? event.description, event.locationName, event.sourceName]
         .filter(Boolean)
         .join(" ")
         .toLocaleLowerCase("ko-KR");
@@ -75,7 +135,7 @@ export function filterEvents(events: Event[], filters: EventFilters, now = new D
   });
 }
 
-export function getRelatedEvents(current: Event, events: Event[], limit = 4, now = new Date()) {
+export function getRelatedEvents<T extends EventListItem>(current: EventListItem, events: readonly T[], limit = 4, now = new Date()): T[] {
   const currentStart = new Date(current.eventStartAt).getTime();
   const currentEnd = effectiveEnd(current.eventStartAt, current.eventEndAt).getTime();
   return events
@@ -99,7 +159,7 @@ const WEEK_MS = 7 * DAY_MS;
  * 7일 평균 조회수 = 누적 조회수 ÷ 올라온 뒤 지난 주 수. 올라온 지 7일이 안 됐으면 7일로 친다(하루 이틀 조회로 튀지 않게).
  * DB에는 언제 봤는지가 남지 않아 "최근 7일 실제 조회수"는 셀 수 없어, 올라온 뒤 전체 기간의 주 평균을 쓴다(2026-11-06 사용자 결정).
  */
-function weeklyAverageViews(event: Event, now: Date) {
+function weeklyAverageViews(event: EventListItem, now: Date) {
   const publishedAt = event.publishedAt ? new Date(event.publishedAt).getTime() : now.getTime();
   const weeks = Math.max(1, (now.getTime() - publishedAt) / WEEK_MS);
   return event.viewCount / weeks;
@@ -110,7 +170,7 @@ function weeklyAverageViews(event: Event, now: Date) {
  * 7일 평균 조회수가 많은 순서로, 같으면 먼저 시작하는 순서로 고른다.
  * 누적 조회수로 고르면 오래전에 올라온 행사가 계속 1등을 해서 바꿨다(2026-11-06 사용자 결정).
  */
-export function selectPopularEvents(events: Event[], now = new Date(), limit = 3): Event[] {
+export function selectPopularEvents<T extends EventListItem>(events: readonly T[], now = new Date(), limit = 3): T[] {
   return events
     .filter((event) => event.viewCount > 0 && !isEventClosedForDiscovery(event, now))
     .map((event) => ({ event, score: weeklyAverageViews(event, now) }))
@@ -135,7 +195,7 @@ export function isRecentlyPublished(event: Pick<Event, "publishedAt">, now = new
 }
 
 /** 목록 정렬은 필터 적용 뒤에 수행한다. */
-export function sortEvents(events: Event[], sort: EventFilters["sort"] = "published", now = new Date()): Event[] {
+export function sortEvents<T extends EventListItem>(events: readonly T[], sort: EventFilters["sort"] = "published", now = new Date()): T[] {
   return [...events].sort((a, b) => {
     if (sort === "views") {
       const viewDifference = b.viewCount - a.viewCount;
@@ -161,14 +221,14 @@ export function sortEvents(events: Event[], sort: EventFilters["sort"] = "publis
   });
 }
 
-function compareApplicationDeadline(a: Event, b: Event, now: Date) {
+function compareApplicationDeadline(a: EventListItem, b: EventListItem, now: Date) {
   const aDeadline = actionableApplicationDeadline(a, now);
   const bDeadline = actionableApplicationDeadline(b, now);
   if (aDeadline !== bDeadline) return aDeadline - bDeadline;
   return compareLatestSchedule(a, b, now);
 }
 
-function actionableApplicationDeadline(event: Event, now: Date) {
+function actionableApplicationDeadline(event: EventListItem, now: Date) {
   if (!event.applicationEndAt || deriveEventState(event, now) === "ended") return Number.POSITIVE_INFINITY;
   const applicationState = deriveApplicationState(event, now);
   if (applicationState !== "open" && applicationState !== "closing_today") return Number.POSITIVE_INFINITY;
@@ -176,7 +236,7 @@ function actionableApplicationDeadline(event: Event, now: Date) {
   return deadline >= now.getTime() ? deadline : Number.POSITIVE_INFINITY;
 }
 
-function latestSchedulePriority(event: Event, now: Date) {
+function latestSchedulePriority(event: EventListItem, now: Date) {
   const eventState = deriveEventState(event, now);
   if (eventState === "ended") return 4;
   // 아직 끝나지 않은 행사라도 사전 신청이 마감됐으면 참여·신청 가능한 행사 뒤에 둔다(2026-12-08).
@@ -185,7 +245,7 @@ function latestSchedulePriority(event: Event, now: Date) {
   return eventState === "upcoming" ? 2 : 3;
 }
 
-function compareLatestSchedule(a: Event, b: Event, now: Date) {
+function compareLatestSchedule(a: EventListItem, b: EventListItem, now: Date) {
   const aPriority = latestSchedulePriority(a, now);
   const bPriority = latestSchedulePriority(b, now);
   if (aPriority !== bPriority) return aPriority - bPriority;
@@ -201,7 +261,7 @@ function compareLatestSchedule(a: Event, b: Event, now: Date) {
   return effectiveEndTimestamp(b) - effectiveEndTimestamp(a);
 }
 
-function effectiveEndTimestamp(event: Event) {
+function effectiveEndTimestamp(event: EventListItem) {
   const timestamp = effectiveEnd(event.eventStartAt, event.eventEndAt).getTime();
   return Number.isNaN(timestamp) ? 0 : timestamp;
 }
@@ -215,11 +275,11 @@ function dateTimestamp(value: string | null) {
  * 실제로 열리는 날이 [start, end) 구간에 하루라도 걸치는지. 회차형 행사는 전체 기간이 아니라 회차만 본다.
  * 목록의 기간 필터와 월별 행사 페이지가 같은 기준을 쓴다.
  */
-export function overlapsEventSchedule(event: Event, range: { start: Date; end: Date }) {
+export function overlapsEventSchedule(event: EventListItem, range: { start: Date; end: Date }) {
   return eventScheduleRanges(event).some(({ start, end }) => end >= range.start && start < range.end);
 }
 
-function eventScheduleRanges(event: Event) {
+function eventScheduleRanges(event: EventListItem) {
   const values = event.scheduleMode === "occurrences"
     ? event.occurrences.map((occurrence) => ({ startsAt: occurrence.startsAt, endsAt: occurrence.endsAt }))
     : [{ startsAt: event.eventStartAt, endsAt: event.eventEndAt }];

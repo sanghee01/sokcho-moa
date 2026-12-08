@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { EventBrowseContent } from "@/features/events/components/browse/event-browse-content";
-import type { Event } from "@/features/events/model/event";
+import type { EventListItem } from "@/features/events/model/event-list";
 import type { EventTopic } from "@/features/events/model/topics";
 import { searchParamsToRecord } from "@/lib/search-params";
 import { useCurrentTime } from "@/lib/use-current-time";
@@ -16,7 +16,7 @@ export function EventBrowseLive({
   topic,
   renderedAt,
 }: {
-  events: Event[];
+  events: EventListItem[];
   topic?: EventTopic;
   renderedAt: string;
 }) {

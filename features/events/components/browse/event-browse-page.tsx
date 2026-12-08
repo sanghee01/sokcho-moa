@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { EventBrowseContent } from "@/features/events/components/browse/event-browse-content";
 import { EventBrowseLive } from "@/features/events/components/browse/event-browse-live";
 import type { EventTopic } from "@/features/events/model/topics";
+import { toEventListItem } from "@/features/events/model/event-list";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { buildTopicStructuredData } from "@/features/events/topic-seo";
 import { getPublicEnv } from "@/lib/env";
@@ -15,7 +16,7 @@ import { buildSiteStructuredData } from "@/lib/seo/site-structured-data";
  */
 export async function EventBrowsePage({ topic }: { topic?: EventTopic }) {
   const allEvents = await getAllPublicEvents();
-  const scopedEvents = topic ? allEvents.filter((event) => event.category === topic.category) : allEvents;
+  const scopedEvents = (topic ? allEvents.filter((event) => event.category === topic.category) : allEvents).map(toEventListItem);
   const now = new Date();
   const renderedAt = now.toISOString();
   const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;

@@ -11,6 +11,7 @@ import {
 import { getBannerNotice } from "@/features/notices/queries";
 import { analyticsData } from "@/lib/analytics/events";
 import { DAY_MS } from "@/lib/seoul-time";
+import { toInlineScriptExpression } from "@/features/notices/model/inline-script";
 import { isUuid } from "@/lib/uuid";
 
 /**
@@ -25,7 +26,7 @@ export async function NoticeBanner() {
   if (notice === null || !isUuid(notice.id)) return null;
   const publishedMs = Date.parse(notice.publishedAt);
   const expiresAtMs = Number.isNaN(publishedMs) ? 0 : publishedMs + NOTICE_BANNER_DAYS * DAY_MS;
-  const hideBeforePaintScript = `(function(){try{var el=document.currentScript.previousElementSibling;if(!el)return;if(Date.now()>=${expiresAtMs}||window.localStorage.getItem(${JSON.stringify(DISMISSED_NOTICE_STORAGE_KEY)})===${JSON.stringify(notice.id)}){el.hidden=true}}catch(e){}})()`;
+  const hideBeforePaintScript = `(function(){try{var el=document.currentScript.previousElementSibling;if(!el)return;if(Date.now()>=${expiresAtMs}||window.localStorage.getItem(${toInlineScriptExpression(DISMISSED_NOTICE_STORAGE_KEY)})===${toInlineScriptExpression(notice.id)}){el.hidden=true}}catch(e){}})()`;
 
   return (
     <>

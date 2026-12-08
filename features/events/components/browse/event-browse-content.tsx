@@ -1,9 +1,10 @@
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
-import { EventCard, eventCardGridClassName } from "@/features/events/components/event-card";
+import { eventCardGridClassName } from "@/features/events/components/event-card-grid";
+import { EventCard } from "@/features/events/components/event-card";
 import { EventSort } from "@/features/events/components/browse/event-sort";
 import { EventViewTabs } from "@/features/events/components/browse/event-view-tabs";
-import type { Event } from "@/features/events/model/event";
+import type { EventListItem } from "@/features/events/model/event-list";
 import {
   buildEventBrowseHref,
   clearEventFiltersHref,
@@ -80,7 +81,7 @@ export function EventBrowseContent({
   now,
   renderedAt,
 }: {
-  events: Event[];
+  events: EventListItem[];
   topic?: EventTopic;
   rawParams: EventSearchParams;
   now: Date;

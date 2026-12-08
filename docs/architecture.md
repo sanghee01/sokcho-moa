@@ -80,7 +80,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 ## 라우트
 
 렌더링: 정적(빌드 때 생성 + 관리자 저장 시 온디맨드 갱신) / ISR(하루 1회) / 동적(요청마다 생성). `pnpm build` 출력 기준입니다.
-2026-12-08에 `cacheComponents`와 5분 시간 기반 ISR을 제거하고, 모든 공개 페이지를 **SSG + 온디맨드 갱신**(`unstable_cache` `revalidate: false`)으로 전환했습니다.
+2026-12-08에 `cacheComponents`와 5분 시간 기반 ISR을 제거하고, 공개 페이지를 **SSG + 온디맨드 갱신**(`unstable_cache` `revalidate: false`)으로 전환했습니다. 사이트맵과 월별 페이지만 달 변경을 위해 하루 1회 다시 만듭니다.
 현재 시각(`new Date()`)이나 URL 조건(`?status=closed`, `?sort=views`)에 따라 바뀌는 상태·필터는 정적 HTML(초기 SEO 콘텐츠 유지) 위에서 브라우저(`lib/use-current-time.ts`)가 즉시 보정합니다.
 
 | 경로 | 렌더링 | 조립하는 것 |
@@ -90,7 +90,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | (공통 틀) `app/(event-browse)/layout.tsx` | - | `/`와 `/topics/[topic]`이 함께 쓰는 분야 탭·배너(많이 보는 행사, 브라우저 현재 시각으로 종료 제외). 탭을 바꿔도 다시 그리지 않음 |
 | `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
 | `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(`proxy.ts`) |
-| `/months/[month]` | 정적(SSG + 온디맨드, 이번 달·다음 달 미리 생성) | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
+| `/months/[month]` | ISR 1일(`86400초`) + 온디맨드, 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 관리자 저장이 없어도 달 넘김이 바뀌게 하루 1회 다시 만들고, 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
 | `/months/[month]/[category]` | 위와 같음, 이번 달·다음 달 × 6분야 미리 생성 | 그 달의 한 분야(헤더 분야 탭). 행사가 없으면 `noindex`. 조회는 `features/events/month-page.ts`를 두 route가 함께 씀 |
 | `/places` | 정적(SSG + 온디맨드) | 즐길거리 목록(`features/places/components/activity-list-page`, `features/places/model/activity.ts`). 지역 select는 `?region=goseong|yangyang|all`(없으면 속초)이고, 모든 지역을 그린 뒤 브라우저가 고른 지역만 남긴다(`features/places/model/region.ts`, `globals.css`의 `data-region-scope`, 2026-11-22). 장소가 없으면 `noindex` |
 | `/places/category/[category]` | 위와 같음, 장소가 있는 분류만 미리 생성 | 한 분류의 목록(지역 select 같음). 모르는 분류와 장소가 없는 분류는 404 |

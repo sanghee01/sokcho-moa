@@ -9,8 +9,9 @@ import { buildSiteSearchHref } from "@/components/layout/site-search-href";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { getFilterChipClassName } from "@/components/ui/filter-chip-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
-import { EventCard, eventCardGridClassName } from "@/features/events/components/event-card";
-import { filterEvents, sortEvents } from "@/features/events/model/event-list";
+import { eventCardGridClassName } from "@/features/events/components/event-card-grid";
+import { EventCard } from "@/features/events/components/event-card";
+import { filterEvents, sortEvents, toEventListItem } from "@/features/events/model/event-list";
 import { isEventClosedForDiscovery } from "@/features/events/model/event-state";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { ActivityPlaceRow, activityPlaceListClassName } from "@/features/places/components/activity-place-row";
@@ -58,6 +59,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   });
   const [allEvents, places] = await Promise.all([getAllPublicEvents(), getPublicPlaces()]);
   const now = new Date();
+  const renderedAt = now.toISOString();
 
   // 진행 중인 행사를 먼저 보이고, 끝난 행사는 뒤에 둔다(카드에 마감 표시가 붙는다).
   const matchedEvents = query ? sortEvents(filterEvents(allEvents, { query }, now), "latest", now) : [];
@@ -139,7 +141,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 )}
               </div>
               <div className={`mt-4 ${eventCardGridClassName}`}>
-                {(type === null ? events.slice(0, PREVIEW_EVENT_COUNT) : events).map((event) => <EventCard key={event.id} event={event} contentSource="site_search" />)}
+                {(type === null ? events.slice(0, PREVIEW_EVENT_COUNT) : events).map((event) => <EventCard key={event.id} event={toEventListItem(event)} contentSource="site_search" renderedAt={renderedAt} />)}
               </div>
             </section>
           )}

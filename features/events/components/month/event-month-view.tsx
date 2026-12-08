@@ -5,8 +5,9 @@ import Link from "next/link";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { iconProps } from "@/components/ui/icon";
 import { TransitionLink } from "@/components/ui/transition-link";
-import { EventCard, eventCardGridClassName } from "@/features/events/components/event-card";
-import type { Event } from "@/features/events/model/event";
+import { eventCardGridClassName } from "@/features/events/components/event-card-grid";
+import { EventCard } from "@/features/events/components/event-card";
+import type { EventListItem } from "@/features/events/model/event-list";
 import {
   eventMonthPath,
   formatEventMonthLabel,
@@ -45,7 +46,7 @@ function MonthEventSection({
 }: {
   id: string;
   title: string;
-  events: Event[];
+  events: EventListItem[];
   showCategory: boolean;
   now: Date;
 }) {
@@ -77,7 +78,7 @@ export function EventMonthView({
 }: {
   month: EventMonth;
   category?: EventCategory;
-  events: Event[];
+  events: EventListItem[];
   previousMonth: EventMonth | null;
   nextMonth: EventMonth | null;
   renderedAt: string;

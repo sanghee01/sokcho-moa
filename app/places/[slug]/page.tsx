@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { textLinkClassName } from "@/components/ui/link-styles";
 import { BackToListLink } from "@/components/ui/back-to-list-link";
 import { TransitionLink } from "@/components/ui/transition-link";
-import { EventCard } from "@/features/events/components/event-card";
+import { NearbyEventSection } from "@/features/events/components/nearby-event-section";
+import { toEventListItem } from "@/features/events/model/event-list";
 import { selectEventsNearPlace } from "@/features/events/model/location";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { ActivityPlaceRow } from "@/features/places/components/activity-place-row";
@@ -74,8 +75,6 @@ export async function generateMetadata({ params }: PageProps<"/places/[slug]">):
 const sectionTitleClassName = "text-title-2 text-content-strong";
 // 640px 한 단 안에서 쓰는 아래 목록 모양. 공용 목록(md 2열)·행사 카드 격자(md 3열·lg 4열)는 넓은 목록 화면용이라 이 화면에서만 줄인다(2026-11-22).
 const similarPlaceListClassName = "border-t border-line";
-const nearbyEventGridClassName = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4";
-
 const sectionClassName = "mt-12";
 
 // 없는 장소와 가볼만한 곳 분류가 없는 장소는 여기서 404로 끝낸다. 정적 생성(SSG) + 온디맨드 갱신이고, 운영 안내 기한과 근처 행사 상태는 브라우저 시각으로 보정한다(2026-12-08).
@@ -88,7 +87,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
 
   const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;
   const renderedAt = new Date().toISOString();
-  const nearbyEvents = selectEventsNearPlace(place, events);
+  const nearbyEvents = selectEventsNearPlace(place, events, 8, new Date(renderedAt)).map(toEventListItem);
   const similarPlaces = selectSimilarPlaces(place, places);
   const verifiedLabel = formatVerifiedOn(place.verifiedOn);
   const photo = selectPlacePhoto(place);
@@ -158,12 +157,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
         </p>
       </article>
 
-      {nearbyEvents.length > 0 && (
-        <section aria-labelledby="nearby-events-title" className={sectionClassName}>
-          <h2 id="nearby-events-title" className={sectionTitleClassName}>근처에서 열리는 행사</h2>
-          <div className={`mt-4 ${nearbyEventGridClassName}`}>{nearbyEvents.map((event) => <EventCard key={event.id} event={event} contentSource="place_detail" renderedAt={renderedAt} />)}</div>
-        </section>
-      )}
+      <NearbyEventSection events={nearbyEvents} renderedAt={renderedAt} />
 
       {similarPlaces.length > 0 && (
         <section aria-labelledby="similar-title" className={sectionClassName}>

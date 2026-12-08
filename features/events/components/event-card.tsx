@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { EventImage } from "@/features/events/components/event-image";
 import { EventImagePlaceholder } from "@/features/events/components/event-image-placeholder";
@@ -5,12 +7,9 @@ import { StatusBadges } from "@/features/events/components/status-badges";
 import { formatShortDateRange } from "@/features/events/model/format";
 import { categoryLabels } from "@/features/events/model/taxonomy";
 import { deriveEventUnavailableReason } from "@/features/events/model/event-state";
-import { isRecentlyPublished } from "@/features/events/model/event-list";
-import type { Event } from "@/features/events/model/event";
+import { isRecentlyPublished, type EventListItem } from "@/features/events/model/event-list";
 import { analyticsData } from "@/lib/analytics/events";
-
-/** 포스터 카드 격자: 모바일 2열, md 3열, lg 4열(.ai/DESIGN.md Components > EventCard). */
-export const eventCardGridClassName = "grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-4 lg:grid-cols-4 lg:gap-x-5";
+import { useCurrentTime } from "@/lib/use-current-time";
 
 /** 포스터 위에 얹는 작은 글자 띠. 어떤 포스터 위에서도 읽히도록 거의 불투명한 흰 바탕을 쓴다. */
 const posterTagClassName = "inline-flex max-w-full items-center rounded-badge bg-surface/95 px-1.5 py-0.5 text-caption font-medium text-content-strong";
@@ -22,24 +21,34 @@ const posterTagClassName = "inline-flex max-w-full items-center rounded-badge bg
  * - 참여 대상(가족·성인·누구나)은 필터에도 없고 판단에 도움이 적어 카드에 쓰지 않는다(상세에만 둠, 2026-11-06).
  * - showCategory=false: 이미 분야를 고른 주제 페이지에서는 분야를 다시 쓰지 않는다.
  */
-export function EventCard({
-  event,
-  contentSource = "event_list",
-  headingLevel = 3,
-  showCategory = true,
-  now,
-  renderedAt,
-}: {
-  event: Event;
+interface EventCardProps {
+  event: EventListItem;
   contentSource?: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search";
   headingLevel?: 3 | 4;
   showCategory?: boolean;
   now?: Date;
   renderedAt?: string;
-}) {
-  const referenceNow = now ?? (renderedAt ? new Date(renderedAt) : new Date());
-  const isUnavailable = deriveEventUnavailableReason(event, referenceNow) !== null;
-  const isNew = !isUnavailable && isRecentlyPublished(event, referenceNow);
+}
+
+export function EventCard(props: EventCardProps) {
+  if (props.now !== undefined) return <EventCardView {...props} now={props.now} />;
+  return <EventCardOnClock {...props} renderedAt={props.renderedAt ?? new Date().toISOString()} />;
+}
+
+function EventCardOnClock({ renderedAt, ...props }: EventCardProps & { renderedAt: string }) {
+  const now = useCurrentTime(renderedAt);
+  return <EventCardView {...props} renderedAt={renderedAt} now={now} />;
+}
+
+function EventCardView({
+  event,
+  contentSource = "event_list",
+  headingLevel = 3,
+  showCategory = true,
+  now,
+}: EventCardProps & { now: Date }) {
+  const isUnavailable = deriveEventUnavailableReason(event, now) !== null;
+  const isNew = !isUnavailable && isRecentlyPublished(event, now);
   const Heading = headingLevel === 4 ? "h4" : "h3";
 
   return (
@@ -78,7 +87,7 @@ export function EventCard({
           </div>
           <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center gap-1">
             <span className={`${posterTagClassName} tabular-nums`}>{formatShortDateRange(event.eventStartAt, event.eventEndAt)}</span>
-            <StatusBadges event={event} now={now} renderedAt={renderedAt} />
+            <StatusBadges event={event} now={now} />
           </div>
         </div>
         {/* wrap-anywhere: 한 줄보다 긴 단어("공연장예술단체육성지원사업")를 줄 끝에서 끊는다. 끊지 않는 브라우저에서는 2줄 자르기의 "…"가

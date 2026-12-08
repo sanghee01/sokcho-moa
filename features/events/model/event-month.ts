@@ -1,7 +1,7 @@
 // 월별 행사 페이지(/months/YYYY-MM, 분야를 고르면 /months/YYYY-MM/<분야>)의 월 계산, 행사 고르기, 검색 설명.
 // "11월 속초 행사", "속초 11월 교육"처럼 기간(과 분야)으로 찾는 검색에 답하는 페이지다(2026-11-15 사용자 결정).
 import type { Event } from "@/features/events/model/event";
-import { overlapsEventSchedule } from "@/features/events/model/event-list";
+import { overlapsEventSchedule, type EventListItem } from "@/features/events/model/event-list";
 import { deriveApplicationState, deriveEventState } from "@/features/events/model/event-state";
 import { categoryLabels, eventCategories, type EventCategory } from "@/features/events/model/taxonomy";
 import { getSeoulDateParts, getSeoulMidnight } from "@/lib/seoul-time";
@@ -83,10 +83,10 @@ export function isEventMonthPublic(month: EventMonth, events: Event[], now = new
  * 아직 끝나지 않은 행사(진행 중·예정)와 끝난 행사를 나눈다.
  * 진행 중·예정 안에서는 참여·신청 가능한 행사를 먼저 보여 주고, 신청이 마감된 행사는 뒤쪽에 둔다(2026-12-08).
  */
-export function partitionMonthEvents(events: Event[], now = new Date()) {
-  const participable: Event[] = [];
-  const applicationClosed: Event[] = [];
-  const ended: Event[] = [];
+export function partitionMonthEvents<T extends EventListItem>(events: readonly T[], now = new Date()) {
+  const participable: T[] = [];
+  const applicationClosed: T[] = [];
+  const ended: T[] = [];
   for (const event of events) {
     if (deriveEventState(event, now) === "ended") {
       ended.push(event);

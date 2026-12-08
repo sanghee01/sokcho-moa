@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EventCard } from "@/features/events/components/event-card";
+import { toEventListItem } from "@/features/events/model/event-list";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { MapScreen } from "@/features/map/components/map-screen";
 import { placeMapPinId, selectEventMapPlaces, toEventMapPins, toPlaceMapPins } from "@/features/map/model/map-pins";
@@ -22,9 +23,9 @@ export default async function MapPage() {
   const renderedAt = new Date().toISOString();
   const eventPlaces = selectEventMapPlaces(events);
   const activityPlaces = selectActivityPlaces(places);
-  // 카드는 목록과 같은 EventCard·장소 카드를 서버에서 그려 넘긴다. 브라우저에 행사 전체(Event)를 넘기지 않으려는 것이다.
+  // 카드는 목록과 같은 EventCard를 넘긴다. 상세 전용 필드는 빼고, 종료·NEW 표시는 카드가 브라우저 시각으로 다시 계산한다(2026-12-08).
   const cards = {
-    ...Object.fromEntries(eventPlaces.flatMap((place) => place.events).map((event) => [event.slug, <EventCard key={event.slug} event={event} contentSource="event_map" renderedAt={renderedAt} />])),
+    ...Object.fromEntries(eventPlaces.flatMap((place) => place.events).map((event) => [event.slug, <EventCard key={event.slug} event={toEventListItem(event)} contentSource="event_map" renderedAt={renderedAt} />])),
     ...Object.fromEntries(activityPlaces.map((place) => [placeMapPinId(place.slug), <PlaceMapCard key={place.slug} place={place} />])),
   };
   return (

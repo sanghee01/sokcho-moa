@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BannerVisibility } from "@/features/events/components/browse/banner-visibility";
 import { CategoryNavigation } from "@/features/events/components/browse/category-navigation";
 import { PopularBanner } from "@/features/events/components/browse/popular-banner";
+import { toEventListItem } from "@/features/events/model/event-list";
 import { isEventClosedForDiscovery } from "@/features/events/model/event-state";
 import { getAllPublicEvents } from "@/features/events/queries";
 
@@ -16,9 +17,9 @@ export default async function EventBrowseLayout({ children }: { children: ReactN
   const now = new Date();
   const renderedAt = now.toISOString();
   // 정적 생성 시점에 이미 끝난 행사는 빼고 후보만 넘겨 HTML payload를 줄인다.
-  const popularCandidates = (await getAllPublicEvents()).filter(
-    (event) => event.viewCount > 0 && !isEventClosedForDiscovery(event, now),
-  );
+  const popularCandidates = (await getAllPublicEvents())
+    .filter((event) => event.viewCount > 0 && !isEventClosedForDiscovery(event, now))
+    .map(toEventListItem);
   const banner = <PopularBanner events={popularCandidates} renderedAt={renderedAt} />;
 
   return (

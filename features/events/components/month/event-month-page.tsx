@@ -3,6 +3,7 @@ import { CategoryNavigation } from "@/features/events/components/browse/category
 import { EventViewTabs } from "@/features/events/components/browse/event-view-tabs";
 import { EventMonthView } from "@/features/events/components/month/event-month-view";
 import type { EventMonthPageData } from "@/features/events/month-page";
+import { toEventListItem } from "@/features/events/model/event-list";
 import { buildMonthStructuredData } from "@/features/events/month-seo";
 import { buildEventBrowseHref, withEventBrowsePath } from "@/features/events/model/browse-url";
 import { getPublicEnv } from "@/lib/env";
@@ -23,7 +24,7 @@ export function EventMonthPage({ data }: { data: EventMonthPageData }) {
           <EventViewTabs current="month" activeHref="/" closedHref={buildEventBrowseHref(withEventBrowsePath({}, "/"), { status: "closed" })} />
         </div>
         <div className="mt-6">
-          <EventMonthView month={month} category={category} events={events} previousMonth={previousMonth} nextMonth={nextMonth} renderedAt={now.toISOString()} />
+          <EventMonthView month={month} category={category} events={events.map(toEventListItem)} previousMonth={previousMonth} nextMonth={nextMonth} renderedAt={now.toISOString()} />
         </div>
       </div>
     </main>
