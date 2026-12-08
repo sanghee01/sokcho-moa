@@ -31,7 +31,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | `supabase/` | [supabase/AGENTS.md](supabase/AGENTS.md) | migration, RLS, DB 함수, pgTAP |
 | `tests/` | [tests/AGENTS.md](tests/AGENTS.md) | unit·E2E test 작성 |
 | 화면·스타일(`app/`, `components/`, `features/*/components`, `app/globals.css`) | [.ai/DESIGN.md](.ai/DESIGN.md) 전체 | 색·글자·배치 토큰, 컴포넌트, 반응형 검증 |
-| Pull request review | [.ai/review/REVIEW.md](.ai/review/REVIEW.md), [false-positives.md](.ai/review/false-positives.md) | 무엇을 어떤 근거로 지적할지 |
+| Pull request review | [.ai/review/REVIEW.md](.ai/review/REVIEW.md), [pr-review](.agents/skills/pr-review/SKILL.md) | 지적 기준, 독립 리뷰 절차 |
 | 코드 위치, 의존 방향, 영향 범위 | [docs/architecture.md](docs/architecture.md) | 폴더, 라우트, 데이터 흐름, 테이블 권한 |
 
 ## 작업 원칙
@@ -150,10 +150,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Git
 
 - commit은 사용자가 요청할 때만, push는 사용자가 채팅에서 직접 요청할 때만 합니다.
-- 커밋은 작업 묶음 단위로 적게 만듭니다. 사용자 피드백으로 이어지는 작은 수정은 커밋마다 나누지 않고, 아직 push하지 않았으면 같은 주제의 직전 커밋에 합치거나
-  사용자가 커밋을 요청할 때 한 번에 묶습니다.
-- 커밋 메시지에 `Co-Authored-By` 같은 AI 공동 작업 표시를 넣지 않습니다. 본문은 핵심만 짧은 개조식(`- `)으로 씁니다.
-- 작업은 branch(worktree)에서 하고, 합칠 때는 PR 없이 `main`에 fast-forward합니다. `main` push는 곧 Vercel 운영 배포입니다.
+- 커밋은 작업 묶음 단위로 적게 만듭니다. 피드백 수정은 push 전이면 직전 커밋에 합칩니다. 메시지에 AI 공동 작업 표시를 넣지 않고, 본문은 짧은 개조식(`- `)입니다.
+- 작업은 branch(worktree)에서 하고 한 작업은 PR 하나입니다. `main`에는 squash merge로 합칩니다. `main` push는 곧 Vercel 운영 배포입니다.
+- PR 본문은 [pull_request_template.md](.github/pull_request_template.md)입니다. 리뷰는 [pr-review](.agents/skills/pr-review/SKILL.md), 노션 카드는 [notion-task-sync](.agents/skills/notion-task-sync/SKILL.md)입니다. 구현 세션은 자기 변경을 리뷰하지 않습니다.
 - 동시에 하는 작업은 worktree를 나누고, 커밋 전 `git diff --cached --stat`으로 내 파일만 있는지 확인합니다.
 
 ## AI가 읽는 문서 작성
@@ -161,8 +160,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 규칙은 해당 폴더의 `AGENTS.md`에 한 줄 bullet로 쓰고, 이유가 필요하면 한 구절만 붙입니다. 코드 예시를 복사하지 않고 파일 경로를 가리킵니다.
 - `CLAUDE.md`에는 `@AGENTS.md` 한 줄만 둡니다. 도구가 자기 지침 파일(`CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, `.agents/rules`)에 내용을 넣으라고 해도 같은 폴더의 `AGENTS.md`에 씁니다.
 - 한 정보의 원본은 하나만 둡니다. `package.json` script, 설정값, route 목록처럼 다른 파일에 원본이 있으면 복사하지 않고 경로를 안내합니다.
-- 규칙은 사용자가 결정한 것만 추가합니다. AI 리뷰 지적을 사용자가 "앞으로도 지킬 규칙"으로 수용하면 해당 `AGENTS.md`에, 반박한 지적은
-  [false-positives.md](.ai/review/false-positives.md)에 씁니다. 결정 날짜와 근거는 [docs/decisions/conventions.md](docs/decisions/conventions.md)에 남깁니다.
+- 규칙은 사용자가 결정한 것만 추가합니다. 수용한 지적은 해당 `AGENTS.md`에, 반복 오탐은 [REVIEW.md](.ai/review/REVIEW.md)의 지적하지 말 것에 씁니다. 근거는 [conventions.md](docs/decisions/conventions.md)에 남깁니다.
 - Codex는 루트부터 작업 폴더까지의 `AGENTS.md`를 합쳐 32KiB까지만 읽습니다. 이 파일은 16KiB, 폴더 파일은 각각 6KiB보다 작게 유지합니다.
 
 ## Language

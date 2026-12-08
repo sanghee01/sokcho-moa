@@ -44,7 +44,7 @@ AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유�
 - 결정 기록(이 문서)을 AI 문서 밖에 둔 이유: [Claude Code best practices](https://code.claude.com/docs/en/best-practices)는 AI 지침을 짧게,
   코드로 알 수 없는 것만 쓰라고 권합니다. 모든 도구가 매번 읽는 문서의 토큰을 줄입니다.
 
-## Git (2026-11-06, 2026-12-03)
+## Git (2026-11-06, 2026-12-08)
 
 규칙 본문: [루트 AGENTS.md의 Git](../../AGENTS.md#git).
 
@@ -52,8 +52,10 @@ AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유�
 | --- | --- |
 | 커밋은 작업 묶음 단위로 적게, 피드백 수정은 push 전이면 직전 커밋에 합침 | 2026-11-06 사용자 결정. 단계마다 커밋을 나눠 커밋이 너무 잦았음 |
 | 커밋 메시지에 AI 공동 작업 표시를 넣지 않고 본문은 짧은 개조식 | 2026-11-06 사용자 결정 |
-| branch(worktree)에서 작업하고 PR 없이 `main`에 fast-forward | 2026-12-03 사용자 결정. 리팩토링 기간(2026-11-06~)에는 `main`에 바로 커밋했고, 2026-11-15 "작업 흐름을 다듬는 중"이라 PR을 쓰지 않기로 함. 그 뒤 실제로 worktree 브랜치에서 작업해 fast-forward로 합쳐 와서 이를 규칙으로 정함. `main` 보호(GitHub ruleset)는 정하지 않음 |
+| 한 작업은 worktree 브랜치의 PR 하나, `main`에는 squash merge | 2026-12-08 사용자 결정. 2026-12-03의 "PR 없이 fast-forward"를 바꿈. 같은 날 ruleset `main`을 켬. PR 필수, 승인 0명, `quality`·`database`·`browser` 필수, force push와 브랜치 삭제 금지, squash만 허용. secret scanning push protection과 CodeQL default setup도 켬 |
 | 동시에 하는 작업은 worktree로 나누고 커밋 전 `git diff --cached --stat` | 2026-11-06 한 작업 폴더에서 세 작업이 동시에 돌다 남이 스테이징한 파일이 커밋에 섞임(push 전에 분리). Git의 스테이징 영역은 작업 폴더마다 하나 |
+
+2026-12-08 PR 본문은 What·Why·How·확인 방법입니다. How에는 작동 원리와 고르지 않은 대안만 적고, 파일·줄 나열과 `AI에게 맡긴 범위`는 두지 않습니다. 오탐 전용 파일은 두지 않고, publishable key 예외는 REVIEW.md의 지적하지 말 것에 둡니다. 독립 리뷰 절차는 `.agents/skills/pr-review/SKILL.md`이고 재검사는 3회까지입니다. 사용자가 검수하는 원본은 PR 코멘트의 결정 필요와 일곱 절 체크리스트이며, `통과`에는 `파일:줄` 근거가 있어야 합니다. 구현 채팅은 검토 원본이 아닙니다. 노션 작업 카드는 [속초모아 작업](https://app.notion.com/p/430a3b1d714581f69340ecd7723df908)이고, PR을 만들거나 리뷰 코멘트를 남길 때 `.agents/skills/notion-task-sync/SKILL.md`가 상태·결정 필요·체크리스트를 맞춥니다. `확인`과 `이해한 것`은 덮어쓰지 않습니다. 카드에서 구현을 자동으로 시작하는 흐름은 만들지 않았습니다. `public`·`private`의 RLS 누락, `for all` 정책, `search_path` 없는 `security definer`는 `supabase/tests/database/10_schema_security_invariants.test.sql`이 확인합니다.
 
 ## 기존 코드 고치기 (2026-11-06)
 
