@@ -6,7 +6,7 @@ export type EventStatusFields = Pick<
   "eventStartAt" | "eventEndAt" | "applicationStartAt" | "applicationEndAt" | "applicationUrl" | "isFree"
 >;
 
-export function pickEventStatusFields(event: Event): EventStatusFields {
+export function pickEventStatusFields(event: EventStatusFields): EventStatusFields {
   return {
     eventStartAt: event.eventStartAt,
     eventEndAt: event.eventEndAt,

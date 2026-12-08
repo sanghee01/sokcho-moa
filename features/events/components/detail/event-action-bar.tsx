@@ -3,7 +3,7 @@
 import { BottomActionBar } from "@/components/ui/bottom-action-bar";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
-import { useCurrentTime } from "@/features/events/components/use-current-time";
+import { useCurrentTime } from "@/lib/use-current-time";
 import { deriveEventUnavailableReason, getActiveEventApplicationUrl } from "@/features/events/model/event-state";
 import { getActiveTopicLinkLabel } from "@/features/events/model/format";
 import type { EventStatusFields } from "@/features/events/model/status-fields";

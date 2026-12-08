@@ -23,3 +23,8 @@ export function getSupabaseSecretKey() {
 export function getSubmissionRateLimitHmacSecret() {
   return readSecret("SUBMISSION_RATE_LIMIT_HMAC_SECRET", z.string().min(32, "32자 이상이어야 합니다."));
 }
+
+/** 매월 1일 사이트맵·월 페이지 갱신 요청을 확인하는 비밀값. 없으면 그 경로는 거절한다. */
+export function getCronSecret() {
+  return readSecret("CRON_SECRET", z.string().min(32, "32자 이상이어야 합니다."));
+}

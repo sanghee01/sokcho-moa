@@ -1,3 +1,4 @@
+import { findEventTopicByCategory } from "@/features/events/model/topics";
 import { firstSearchParam } from "@/lib/search-params";
 
 export type EventSearchParams = Record<string, string | string[] | undefined>;
@@ -80,6 +81,17 @@ export function clearEventFiltersHref(params: EventSearchParams) {
 export function legacyEventSearchHref(params: EventSearchParams) {
   const query = firstSearchParam(params.q)?.trim();
   return query ? `/search?${new URLSearchParams({ q: query, type: "events" })}` : null;
+}
+
+/**
+ * 예전 분야 주소(/?category=festival)가 옮겨 갈 대표 주제 경로(/topics/festival).
+ * 홈(/)을 정적 페이지(SSG)로 유지하면서 예전 링크와 검색엔진이 대표 주제 경로로 영구 이동하게 한다(2026-12-08).
+ * 유효한 분야가 아니면 null이다. category 외의 쿼리(status·sort 등)는 그대로 이어 간다.
+ */
+export function legacyEventCategoryHref(params: EventSearchParams) {
+  const topic = findEventTopicByCategory(firstSearchParam(params.category));
+  if (!topic) return null;
+  return buildEventBrowseHref(params, { category: undefined }, topic.path);
 }
 
 /**

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { getActiveEventApplicationUrl } from "@/features/events/model/event-state";
+import type { EventStatusFields } from "@/features/events/model/status-fields";
 import { trackAnalyticsEvent } from "@/lib/analytics/events";
 import type { EventAudience, EventCategory } from "@/features/events/model/taxonomy";
 
@@ -17,12 +19,12 @@ export function EventDetailTracking({
   slug,
   category,
   audiences,
-  applicationAvailable,
+  status,
 }: {
   slug: string;
   category: EventCategory;
   audiences: EventAudience[];
-  applicationAvailable: boolean;
+  status: EventStatusFields;
 }) {
   const trackedSlug = useRef<string | null>(null);
 
@@ -39,7 +41,7 @@ export function EventDetailTracking({
       event_slug: slug,
       event_category: category,
       event_audiences: audiences.join("|"),
-      application_available: applicationAvailable,
+      application_available: getActiveEventApplicationUrl(status, new Date()) !== null,
     });
 
     const storageKey = `event-view-recorded:${slug}`;
@@ -51,7 +53,7 @@ export function EventDetailTracking({
     } catch {
       // 저장소 사용이 제한된 브라우저에서도 상세 페이지는 정상적으로 제공한다.
     }
-  }, [applicationAvailable, audiences, category, slug]);
+  }, [audiences, category, slug, status]);
 
   return null;
 }

@@ -79,26 +79,26 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 
 ## 라우트
 
-렌더링: 정적(빌드 때 생성) / ISR(정적으로 만들고 일정 시간마다 다시 생성) / 동적(요청마다 생성). `pnpm build` 출력 기준입니다.
-2026-11-24부터 `cacheComponents`를 켰습니다. 다시 만드는 주기는 `revalidate` 대신, 지금 시각을 쓰는 본문의 `"use cache"`·`cacheLife(PUBLIC_PAGE_CACHE_LIFE)`(`lib/public-cache-life.ts`, 5분)와 공개 조회 캐시(`unstable_cache` 5분)가 정합니다.
-떠난 화면은 React `<Activity>`로 숨겨 두었다가(최근 3개) 돌아오면 그대로 다시 보여, 상세에서 목록으로 돌아와도 목록을 새로 그리지 않습니다. 본문은 Suspense로 미루지 않고 다 그린 HTML을 보냅니다(루트 layout의 `instant = false`, `app/AGENTS.md`).
+렌더링: 정적(빌드 때 생성 + 관리자 저장 시 온디맨드 갱신) / 동적(요청마다 생성). `pnpm build` 출력 기준입니다.
+2026-12-08에 `cacheComponents`와 5분 시간 기반 ISR을 제거하고, 공개 페이지를 **SSG + 온디맨드 갱신**(`unstable_cache` `revalidate: false`)으로 전환했습니다. 사이트맵과 월별 페이지의 달 넘김은 매월 1일 09:00 KST 크론이 갱신합니다.
+현재 시각(`new Date()`)이나 URL 조건(`?status=closed`, `?sort=views`)에 따라 바뀌는 상태·필터는 정적 HTML(초기 SEO 콘텐츠 유지) 위에서 브라우저(`lib/use-current-time.ts`)가 즉시 보정합니다.
 
 | 경로 | 렌더링 | 조립하는 것 |
 | --- | --- | --- |
-| `/` | 동적(`searchParams`) | `features/events/components/browse/event-browse-page` + `getAllPublicEvents` |
-| `/topics/[topic]` | 동적 | 위와 같음. 카테고리 SEO 페이지 6개. 없는 토픽은 `proxy.ts`가 404 |
-| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/`와 `/topics/[topic]`이 함께 쓰는 보기 전환·분야 탭·배너(많이 보는 행사). 탭을 바꿔도 다시 그리지 않음 |
-| `/events/[slug]` | ISR 5분, 공개 행사 전부 미리 생성 | 행사 상세, 관련 행사. 주변 명소 구역은 2026-11-21에 뺐다 |
-| `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(주소로 바로 열면 `proxy.ts`가 보냄. cacheComponents에서는 페이지의 redirect가 200 + 브라우저 이동이 되기 때문, 2026-11-24) |
-| `/months/[month]` | ISR 5분, 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
+| `/` | 정적(SSG + 온디맨드) | `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR). 예전 `/?q=`·`/?category=`는 `proxy.ts`가 308 리다이렉트 |
+| `/topics/[topic]` | 정적(SSG + 온디맨드, 6개 미리 생성) | 위와 같음. 카테고리 SEO 페이지 6개. `dynamicParams = false` 및 `proxy.ts`가 없는 토픽 404 |
+| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/`와 `/topics/[topic]`이 함께 쓰는 분야 탭·배너(많이 보는 행사, 브라우저 현재 시각으로 종료 제외). 탭을 바꿔도 다시 그리지 않음 |
+| `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
+| `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(`proxy.ts`) |
+| `/months/[month]` | 정적(SSG + 온디맨드), 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 달 넘김은 매월 1일 크론이 갱신하고, 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
 | `/months/[month]/[category]` | 위와 같음, 이번 달·다음 달 × 6분야 미리 생성 | 그 달의 한 분야(헤더 분야 탭). 행사가 없으면 `noindex`. 조회는 `features/events/month-page.ts`를 두 route가 함께 씀 |
-| `/places` | ISR 5분(장소 데이터 캐시 5분을 따름) | 즐길거리 목록(`features/places/components/activity-list-page`, `features/places/model/activity.ts`). `places` 가운데 즐길거리 분류(`activity_category`)가 있고 운영을 끝내지 않은 곳만, 분류별로 묶어 보인다. 지역 select는 `?region=goseong|yangyang|all`(없으면 속초)이고, 페이지는 정적이라 모든 지역을 그린 뒤 브라우저가 고른 지역만 남긴다(`features/places/model/region.ts`, `globals.css`의 `data-region-scope`, 2026-11-22). 장소가 없으면 `noindex` |
+| `/places` | 정적(SSG + 온디맨드) | 즐길거리 목록(`features/places/components/activity-list-page`, `features/places/model/activity.ts`). 지역 select는 `?region=goseong|yangyang|all`(없으면 속초)이고, 모든 지역을 그린 뒤 브라우저가 고른 지역만 남긴다(`features/places/model/region.ts`, `globals.css`의 `data-region-scope`, 2026-11-22). 장소가 없으면 `noindex` |
 | `/places/category/[category]` | 위와 같음, 장소가 있는 분류만 미리 생성 | 한 분류의 목록(지역 select 같음). 모르는 분류와 장소가 없는 분류는 404 |
 | (공통 틀) `app/places/(list)/layout.tsx` | - | `/places`와 `/places/category/[category]`가 함께 쓰는 지역 select·분류 칩 줄과 `main`(`features/places/components/activity-list-layout.tsx`). 분류를 바꿔도 칩 줄을 다시 그리지 않음(2026-11-24). 상세 `/places/[slug]`는 이 틀 밖 |
-| `/places/[slug]` | 위와 같음, 즐길거리 장소 전부 미리 생성 | 즐길거리 상세: 핵심 정보(주소 아래 지도 링크), 행사 상세와 같은 하단 행동 바(예매하기·공식 홈페이지 또는 길찾기·공유하기), 확인일, 근처에서 열리는 행사(`features/events/model/location.ts`의 `selectEventsNearPlace`, 300m 안), 같은 분류의 다른 곳. 분류가 없는 장소는 404 |
-| `/notices`, `/notices/[id]` | ISR 5분, 공개한 공지 전부 미리 생성 | 공지·업데이트 목록과 글 페이지(`features/notices`). 공개하지 않은 글과 uuid가 아닌 주소는 404 |
-| (공통 틀) 공지 띠 | - | `app/layout.tsx`의 `NoticeBanner`가 공개한 지 14일이 지나지 않은 가장 최근 공지 하나를 헤더 아래에 보인다. 공통 틀이 공지 캐시(5분)를 읽으므로 `/report`·`/feedback`·`/privacy`도 정적에서 ISR 5분으로 바뀌었다. 닫은 글은 브라우저(localStorage)에 적고 inline script가 첫 그리기 전에 숨긴다 |
-| `/map` | ISR 5분(월별 페이지와 같은 방식) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사를 장소별로 묶고 행사 카드를 그려 넘기고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그린다. "가볼만한 곳" 레이어의 핀과 카드는 `app/map/page.tsx`가 `features/places`에서 만들어 넘긴다(feature끼리는 model만 import). 레이어·분야·장소는 주소의 `?layer=places`·`?category=`·`?place=`이고(지도는 지역으로 거르지 않고 예전 `?region=`은 무시, 첫 보기는 속초 핀에 맞춤, 2026-11-22), 지도 보기(가운데·확대 수준)는 기록 칸(history.state)에 남겨 상세에서 돌아오면 되살린다. 핀은 행사 장소(`venue`)와 가볼만한 곳(`place`)을 `kind`로 나눈 `MapPin`이다. 화면(`map-view.tsx`)은 지도 만들기(`use-naver-map.ts`)·마커(`use-map-markers.ts`)·마커 묶기(`use-map-marker-layout.ts`)·보기 계산(`map-camera.ts`)을 조립한다(2026-11-22) |
+| `/places/[slug]` | 위와 같음, 즐길거리 장소 전부 미리 생성 | 즐길거리 상세: 핵심 정보(주소 아래 지도 링크), 하단 행동 바, 확인일, 운영 안내(`PlaceStatusNote`가 기한 지난 안내를 브라우저에서 숨김), 근처 행사(300m 안), 같은 분류의 다른 곳. 분류가 없는 장소는 404 |
+| `/notices`, `/notices/[id]` | 정적(SSG + 온디맨드, 공개한 공지 전부 미리 생성) | 공지·업데이트 목록과 글 페이지(`features/notices`). 공개하지 않은 글과 uuid가 아닌 주소는 404 |
+| (공통 틀) 공지 띠 | - | `app/layout.tsx`의 `NoticeBanner`가 공개한 지 14일이 지나지 않은 가장 최근 공지 하나를 헤더 아래에 보인다. 공지 저장 시 온디맨드 갱신하고, 닫은 글과 14일 기한 만료는 inline script가 첫 그리기 전에 숨겨 다른 정적 페이지를 오염시키지 않는다(2026-12-08) |
+| `/map` | 정적(SSG + 온디맨드) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사·장소 핀과 카드를 정적으로 만들고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그리며 현재 시각으로 종료된 행사 핀을 제외한다(2026-12-08) |
 | `/search` | 동적(`searchParams`) | 통합 검색. 행사(`filterEvents`의 검색어)와 가볼만한 곳(`searchActivityPlaces`)을 함께 찾고 `?type=events|places`로 좁힌다. 가볼만한 곳 범위는 `?region=`으로 지역까지 좁힌다. 검색어가 없으면 최근 검색어(브라우저 localStorage, `components/layout/recent-search-list.tsx`). `noindex` |
 | (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
 | `/calendar` | 동적 | 목록으로 redirect만(캘린더는 삭제, 옛 북마크 보호) |
@@ -107,8 +107,9 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/privacy` | 정적 | 개인정보 처리방침(GA 사용, 쿠키 거부 방법, 보호책임자) |
 | `/admin/**` | 동적(쿠키) | 모든 페이지가 `requireAdmin()`으로 시작 |
 | `POST /api/events/[slug]/view` | 동적 | 요청 제한(IP·행사별 10분 10회) 뒤 service_role로 조회수 +1 RPC |
-| `/sitemap.xml` | ISR 5분(안에서 쓰는 데이터 캐시 5분을 따름) | 검색엔진용 |
-| `/rss.xml` | sitemap과 같음 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈 `<link rel="alternate">`로도 알림 |
+| `GET /api/cron/month-boundary` | 동적 | 매월 1일 00:00 UTC(09:00 KST). `CRON_SECRET`이 맞을 때만 사이트맵과 월 페이지를 온디맨드 갱신(`features/events/cache.ts`) |
+| `/sitemap.xml` | 정적(SSG + 온디맨드) | 검색엔진용. 행사 저장 시 갱신하고, 달 넘김은 매월 1일 크론이 갱신 |
+| `/rss.xml` | 정적(`force-static`) + 온디맨드 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈 `<link rel="alternate">`로도 알림 |
 | `/robots.txt`, `/indexnow-key.txt`, `/manifest.webmanifest` | 정적 | 검색엔진·PWA용 |
 
 ---
@@ -120,15 +121,15 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 ```mermaid
 flowchart LR
   Page["app 페이지(서버 컴포넌트)"] --> Q["features/events/queries.ts<br/>getAllPublicEvents()"]
-  Q --> Cache["unstable_cache 5분<br/>tag: public-events"]
+  Q --> Cache["unstable_cache 무기한(온디맨드)<br/>tag: public-events"]
   Cache --> Pub["lib/supabase/public.ts<br/>publishable key, 세션 없음 = anon"]
   Pub --> RLS["RLS: published 행만"]
   Q --> Map["mappers.ts: DB 행(생성 타입) → Event"]
   Page --> Model["features/events/model/event-list.ts<br/>filterEvents·sortEvents·selectPopularEvents"]
 ```
 
-- 행사 수가 적어 전체 목록 하나만 캐시하고 필터·정렬은 메모리에서 합니다. 조건별 캐시는 적중률만 떨어뜨립니다.
-- `unstable_cache`는 Next.js 16에서 `use cache`로 대체 예정이지만, 배포를 넘어 유지되는 특성 때문에 유지합니다. `cacheComponents`를 켠 뒤에도 그대로 동작합니다(2026-11-24).
+- 행사 수가 적어 전체 목록 하나만 `revalidate: false`(무기한)로 캐시하고, 관리자가 저장할 때 `updateTag` + `revalidatePath`로만 무효화합니다(2026-12-08).
+- 필터·정렬·시간 기반 상태 판별은 model 순수 함수로 메모리와 브라우저에서 수행합니다.
 
 ### 방문자 쓰기(제보·의견)
 

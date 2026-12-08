@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { AnalyticsMountTracking } from "@/components/analytics/analytics-mount-tracking";
@@ -8,14 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { textLinkClassName } from "@/components/ui/link-styles";
 import { BackToListLink } from "@/components/ui/back-to-list-link";
 import { TransitionLink } from "@/components/ui/transition-link";
-import { EventCard } from "@/features/events/components/event-card";
+import { NearbyEventSection } from "@/features/events/components/nearby-event-section";
+import { toEventListItem } from "@/features/events/model/event-list";
 import { selectEventsNearPlace } from "@/features/events/model/location";
-import { PUBLIC_EVENTS_CACHE_TAG } from "@/features/events/cache";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { ActivityPlaceRow } from "@/features/places/components/activity-place-row";
 import { PlaceActionBar } from "@/features/places/components/place-action-bar";
 import { PlaceFactList } from "@/features/places/components/place-fact-list";
 import { PlacePhotoFigure } from "@/features/places/components/place-photo";
+import { PlaceStatusNote } from "@/features/places/components/place-status-note";
 import {
   activityListPathForPlace,
   activityCategoryLabels,
@@ -27,9 +27,7 @@ import {
   selectSimilarPlaces,
 } from "@/features/places/model/activity";
 import { getPlacePhotoSize, selectPlacePhoto } from "@/features/places/model/place-photo";
-import { getVisibleStatusNote } from "@/features/places/model/place-status";
 import { getPlaceRegion } from "@/features/places/model/region";
-import { PUBLIC_PLACES_CACHE_TAG } from "@/features/places/cache";
 import { getPublicPlaces } from "@/features/places/queries";
 import {
   buildPlaceBreadcrumbItems,
@@ -39,13 +37,8 @@ import {
   buildPlaceStructuredData,
 } from "@/features/places/seo";
 import { getPublicEnv } from "@/lib/env";
-import { PUBLIC_PAGE_CACHE_LIFE } from "@/lib/public-cache-life";
 import { withEmptyStaticParam } from "@/lib/static-params";
 import { INDEXABLE_ROBOTS, SITE_NAME, SITE_OPEN_GRAPH_IMAGES } from "@/lib/seo/site-identity";
-
-// 미리 만든 정적 결과로만 응답해야 하는 페이지다. 누가 요청 값(searchParams·cookies)이나 캐시하지 않은 조회를 더하면 빌드가 멈춘다.
-// 루트 layout의 instant = false가 사이트 전체의 미리 만들기 검사를 끄므로, 검색 유입을 받는 정적 페이지는 여기서 따로 지킨다(2026-11-24 리뷰).
-export const ensureStatic = "navigation";
 
 async function getActivityPlace(slug: string) {
   const place = (await getPublicPlaces()).find((item) => item.slug === slug);
@@ -82,40 +75,24 @@ export async function generateMetadata({ params }: PageProps<"/places/[slug]">):
 const sectionTitleClassName = "text-title-2 text-content-strong";
 // 640px 한 단 안에서 쓰는 아래 목록 모양. 공용 목록(md 2열)·행사 카드 격자(md 3열·lg 4열)는 넓은 목록 화면용이라 이 화면에서만 줄인다(2026-11-22).
 const similarPlaceListClassName = "border-t border-line";
-const nearbyEventGridClassName = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4";
-
 const sectionClassName = "mt-12";
 
-// 없는 장소와 가볼만한 곳 분류가 없는 장소는 여기서 404로 끝낸다. 분류가 없는 곳은 사이트 어디에도 보이지 않고, 채운 정보가 없어 빈 페이지가 된다.
-// params는 Suspense 밖에서 읽어, 미리 만들지 않은 장소도 첫 요청 때 완성된 HTML을 보낸다(ISR, 2026-11-24).
+// 없는 장소와 가볼만한 곳 분류가 없는 장소는 여기서 404로 끝낸다. 정적 생성(SSG) + 온디맨드 갱신이고, 운영 안내 기한과 근처 행사 상태는 브라우저 시각으로 보정한다(2026-12-08).
 export default async function PlaceDetailPage({ params }: PageProps<"/places/[slug]">) {
   const { slug } = await params;
-  if ((await getActivityPlace(slug)) === null) notFound();
-  return <PlaceDetail slug={slug} />;
-}
-
-/**
- * 가볼만한 곳 상세 본문. 상태 안내(기한)와 근처 행사가 지금 시각으로 정해져, 그린 결과를 5분 저장해 둔다(전환 전 다시 만들던 주기와 같음).
- * cacheComponents에서는 미리 만드는 화면이 new Date()를 쓰려면 이렇게 저장 기간을 정해야 한다(2026-11-24).
- */
-async function PlaceDetail({ slug }: { slug: string }) {
-  "use cache";
-  cacheLife(PUBLIC_PAGE_CACHE_LIFE);
-  cacheTag(PUBLIC_PLACES_CACHE_TAG, PUBLIC_EVENTS_CACHE_TAG);
   const [places, events] = await Promise.all([getPublicPlaces(), getAllPublicEvents()]);
   const found = places.find((item) => item.slug === slug);
-  // 페이지가 같은 장소 목록 캐시로 먼저 확인하므로 실제로는 오지 않는다. 타입을 좁히려고 둔다.
-  if (found === undefined || !isActivityPlace(found)) return null;
+  if (found === undefined || !isActivityPlace(found)) notFound();
   const place = found;
 
   const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;
-  const nearbyEvents = selectEventsNearPlace(place, events);
+  const renderedAt = new Date().toISOString();
+  const nearbyEvents = selectEventsNearPlace(place, events, 8, new Date(renderedAt)).map(toEventListItem);
   const similarPlaces = selectSimilarPlaces(place, places);
   const verifiedLabel = formatVerifiedOn(place.verifiedOn);
   const photo = selectPlacePhoto(place);
   const categoryLabel = activityCategoryLabels[place.activityCategory];
   const meta = [categoryLabel, ...place.tags.map((tag) => activityTagLabels[tag])].join(" · ");
-  const statusNote = getVisibleStatusNote(place);
 
   return (
     // PC도 가운데 한 단이다(본문 폭 640px + 좌우 여백, 2026-11-22 사용자 결정). 예전에는 main이 1152px이고 본문만 640px라 왼쪽에 붙고
@@ -150,7 +127,7 @@ async function PlaceDetail({ slug }: { slug: string }) {
         </div>
         <h1 className="mt-2 text-title-1 text-content-strong lg:text-title-1-lg">{place.name}</h1>
         {place.summary !== null && <p className="mt-2 text-body text-content-muted">{place.summary}</p>}
-        {statusNote !== null && <p className="mt-3 rounded-control bg-surface-subtle px-4 py-3 text-label font-medium text-content-strong">{statusNote}</p>}
+        <PlaceStatusNote statusNote={place.statusNote} statusNoteUntil={place.statusNoteUntil} renderedAt={renderedAt} />
         {/* 행사 상세와 같은 하단 행동 바다. 모바일은 화면 아래에 고정되고 lg에서는 이 자리(제목 아래)에 놓인다(2026-11-29 사용자 결정). */}
         <PlaceActionBar place={place} />
         {photo !== null && <PlacePhotoFigure photo={photo} />}
@@ -180,12 +157,7 @@ async function PlaceDetail({ slug }: { slug: string }) {
         </p>
       </article>
 
-      {nearbyEvents.length > 0 && (
-        <section aria-labelledby="nearby-events-title" className={sectionClassName}>
-          <h2 id="nearby-events-title" className={sectionTitleClassName}>근처에서 열리는 행사</h2>
-          <div className={`mt-4 ${nearbyEventGridClassName}`}>{nearbyEvents.map((event) => <EventCard key={event.id} event={event} contentSource="place_detail" />)}</div>
-        </section>
-      )}
+      <NearbyEventSection events={nearbyEvents} renderedAt={renderedAt} sectionClassName={sectionClassName} titleClassName={sectionTitleClassName} />
 
       {similarPlaces.length > 0 && (
         <section aria-labelledby="similar-title" className={sectionClassName}>

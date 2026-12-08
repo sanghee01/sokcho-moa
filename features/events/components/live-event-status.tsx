@@ -5,7 +5,7 @@ import { selectEventBadges } from "@/features/events/model/badges";
 import { resolveEventApplicationState } from "@/features/events/model/event-state";
 import { applicationStateLabels, getEventApplicationDisplay } from "@/features/events/model/format";
 import type { EventStatusFields } from "@/features/events/model/status-fields";
-import { useCurrentTime } from "@/features/events/components/use-current-time";
+import { useCurrentTime } from "@/lib/use-current-time";
 
 /**
  * 상태 배지를 방문자의 현재 시각으로 다시 고른다. 고르는 규칙은 selectEventBadges(.ai/DESIGN.md "행사 상태의 색")이고,
