@@ -14,7 +14,7 @@
 
 ## 정적 생성(SSG) · 온디맨드 갱신 · CSR 시각 보정 (2026-12-08 전환)
 
-- 공개 페이지(`/`, `/topics/[topic]`, `/events/[slug]`, `/places/**`, `/notices/**`, `/map`, `/rss.xml`)는 시간 기반 ISR(`revalidate: 300`) 없이 **SSG + 관리자 저장 시 온디맨드 갱신**(`updateTag` + `revalidatePath`)으로 서빙합니다. `app/sitemap.ts`와 `/months/**`만 달이 바뀔 때를 위해 `revalidate = 86400`(하루 1회)을 둡니다.
+- 공개 페이지는 시간 기반 ISR 없이 **SSG + 관리자 저장 시 온디맨드 갱신**(`updateTag` + `revalidatePath`)으로 서빙합니다. 사이트맵과 `/months/**`의 달 넘김만 매월 1일 09:00 KST 크론(`app/api/cron/month-boundary`)이 갱신합니다.
 - 현재 시각(`new Date()`)이나 URL 쿼리(`?status=closed`, `?sort=views`)에 따라 바뀌는 UI는 서버를 동적(SSR)·시간 기반 ISR로 만들지 않고 브라우저(Client Component, `lib/use-current-time.ts`)에서 보정합니다.
 - 정적 페이지 안에서 `useSearchParams()`를 쓰는 경우, `<Suspense>`의 `fallback`에 기본 본문 HTML을 그대로 담아 JS 없는 크롤러도 모든 콘텐츠를 읽게 합니다(예: `features/events/components/browse/event-browse-page.tsx`). `loading.tsx`로 본문을 푸터 뒤 숨김 영역으로 미루지 않습니다.
 - 예전 검색 주소(`/?q=`), 예전 분야 주소(`/?category=`), `/months`, `/calendar`, 없는 토픽 404처럼 검색엔진·북마크에 진짜 상태 코드(307·308·404)가 가야 하는 경로는 `proxy.ts`에서 먼저 처리합니다.

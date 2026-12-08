@@ -28,6 +28,16 @@ export function expirePublicEvents(slug?: string | null) {
   revalidatePath("/admin");
 }
 
+/**
+ * 달이 바뀐 뒤 이번 달·다음 달 링크와 사이트맵만 다시 만든다.
+ * 행사 데이터는 그대로이므로 목록 캐시(updateTag)는 지우지 않는다(2026-12-08).
+ */
+export function expireMonthBoundary() {
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/months/[month]", "page");
+  revalidatePath("/months/[month]/[category]", "page");
+}
+
 /** IndexNow로 검색엔진에 알릴 경로: 홈, 행사 상세, 그 행사가 속한 토픽 페이지. 분류가 아닌 값은 건너뛴다. */
 export function eventIndexNowPaths(slug: string, categories: readonly unknown[] = []) {
   const paths = ["/", `/events/${slug}`];

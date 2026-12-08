@@ -21,8 +21,7 @@ import {
   selectMonthEvents,
 } from "@/features/events/model/event-month";
 
-// 월별 페이지 목록(이번 달·다음 달)이 월이 바뀔 때 갱신되도록 하루 1회만 재검증하고, 평소 변경은 관리자 온디맨드(revalidatePath)를 따른다(2026-12-08).
-export const revalidate = 86400;
+// 이번 달·다음 달 주소는 만들 때의 날짜로 고정된다. 행사 저장은 revalidatePath로, 달 넘김은 매월 1일 크론이 갱신한다(2026-12-08).
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");

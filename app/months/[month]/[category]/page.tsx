@@ -7,8 +7,7 @@ import { buildEventMonthMetadata } from "@/features/events/month-seo";
 
 // 달 안에서 한 분야만 보는 페이지(예: /months/2026-11/education). "속초 11월 교육" 같은 검색에 답하고,
 // 월별 페이지에서 헤더 분야 탭을 누르면 여기로 온다(2026-11-15 사용자 결정).
-// 달 넘김은 관리자 저장이 없어도 바뀌므로 하루 1회 다시 만든다. 행사 내용 변경은 온디맨드 갱신이다(2026-12-08).
-export const revalidate = 86400;
+// 달 넘김은 매월 1일 크론이 갱신한다. 행사 내용 변경은 온디맨드 갱신이다(2026-12-08).
 export function generateStaticParams() {
   return getListedEventMonths().flatMap((month) => (
     eventCategories.map((category) => ({ month: formatEventMonthKey(month), category }))
