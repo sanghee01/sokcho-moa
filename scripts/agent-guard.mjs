@@ -16,6 +16,8 @@ const REMOTE_POSTGRES_PATTERN = /\b(?:psql|pg_dump|pg_restore)\b[^\n;&|]*supabas
 const SECRET_ENV_FILE_PATTERN = /(?:^|[\s'"=/<>:])\.env(?!\.example\b)(?:\.[\w-]+)*(?=$|[\s'";|&)<>])/;
 const SECRET_ENV_PATH_PATTERN = /(?:^|\/)\.env(?!\.example$)(?:\.[\w-]+)*$/;
 const GENERATED_TYPES_SUFFIX = "/lib/supabase/database.types.ts";
+// PR 머지는 사용자가 GitHub에서 한다(AGENTS.md Git). 조회·본문 수정은 막지 않는다.
+const PR_MERGE_PATTERN = /\bgh\s+pr\s+merge\b|\bgh\s+api\b[^\n;&|]*\/pulls\/[^/\s]+\/merge\b/;
 
 // 도구마다 같은 일을 하는 도구 이름이 다르다.
 // Claude Code(Bash·Read·Edit·Write·MultiEdit), Codex(Bash·apply_patch), Cursor(Shell·Read·Write), Antigravity(run_command·read_file·write_file·edit_file)
@@ -86,6 +88,9 @@ function isTrackedByGit(filePath) {
 /** 막을 이유. 막지 않으면 null. */
 function findBlockReason({ shellCommand, readPaths, editPaths }) {
   if (shellCommand !== null) {
+    if (PR_MERGE_PATTERN.test(shellCommand)) {
+      return "PR 머지는 사용자가 GitHub에서 합니다(AGENTS.md Git). gh pr merge는 실행하지 마세요.";
+    }
     if (REMOTE_SUPABASE_PATTERN.test(shellCommand) || REMOTE_POSTGRES_PATTERN.test(shellCommand)) {
       return "운영 Supabase에 닿는 명령은 실행하지 않습니다(AGENTS.md 운영 데이터). 실행할 명령이나 읽기 전용 SQL을 사용자에게 보여 주고 사용자가 실행하게 하세요.";
     }
