@@ -22,7 +22,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | 이벤트 | 발생 시점 | 주요 파라미터 | 역할 |
 | --- | --- | --- | --- |
 | `event_detail_viewed` | 행사 상세가 표시될 때마다. 뒤로·앞으로 가기로 숨겨 둔 상세가 다시 보일 때도 `page_view`처럼 센다(2026-11-24) | `event_slug`, `event_category`, `event_audiences`, `application_available` | 상세 도달 |
-| `select_content` | 목록·관련 행사·많이 보는 행사·지도 장소 카드·통합 검색에서 행사나 장소를 선택할 때 | 행사: `content_type` = `event`, `content_id`, `content_source`(`event_list`, `related_events`, `popular_events`, `event_map`, `place_detail`, `site_search`), `event_category`. 장소(2026-11-21): `content_type` = `place`, `content_id`(장소 slug), `content_source`(`place_list`, `site_search`, `similar_places`, `event_map`), `place_category` | 상세 진입 출처, 상세에서 다른 행사로 이어 가는지. 장소는 가볼만한 곳 목록·검색·지도 가운데 어디서 고르는지 |
+| `select_content` | 목록·관련 행사·많이 보는 행사·지도 장소 카드·통합 검색·블로그 글 본문 링크에서 행사나 장소를 선택할 때 | 행사: `content_type` = `event`, `content_id`, `content_source`(`event_list`, `related_events`, `popular_events`, `event_map`, `place_detail`, `site_search`, `blog_post`), `event_category`. 장소(2026-11-21): `content_type` = `place`, `content_id`(장소 slug), `content_source`(`place_list`, `site_search`, `similar_places`, `event_map`, `blog_post`), `place_category` | 상세 진입 출처, 상세에서 다른 행사로 이어 가는지. 장소는 가볼만한 곳 목록·검색·지도 가운데 어디서 고르는지. `blog_post`(2026-12-09)는 블로그 글(`/blog/<slug>`) 본문의 `/events/…`·`/places/…` 링크다. 글이 상세로 이어 주는지 본다 |
 | `sort_changed` | 정렬 칩으로 정렬 기준을 실제로 변경할 때 | `sort_method`(`latest` 행사일순·기본, `views` 조회순) | 정렬 선호도. 2026-11-06 기본을 `published`에서 `latest`로 바꾸고 `published`·`deadline` 칩을 뺐으므로 그 전후 값을 따로 본다. |
 | `application_link_clicked` | 신청·예매 링크를 선택할 때 | `event_slug`, `event_category`, `link_position` | 주요 이벤트. 참여 의도 |
 | `source_link_clicked` | 공식 원문·안내 링크를 선택할 때 | `event_slug`, `event_category`, `link_position`, `source_type` | 주요 이벤트. 정보 검증·참여 의도 |
@@ -76,6 +76,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | 제보·의견 폼을 줄일지 | `/report`의 `page_view` → 같은 경로의 `form_start` → `event_report_submitted`(의견은 `/feedback`, `feedback_submitted`) | 검색창도 `<form>`이라 `form_start`가 생기므로 반드시 페이지 경로로 거른다 |
 | 마감 탭을 둘지 | 목록 `page_view` 사용자 중 `status_tab_changed`(`closed`) 사용자 비율 | 몇 달 쌓인 뒤 본다 |
 | 검색이 쓸모 있는지 | `site_search_viewed` 사용자 중 `select_content`(`content_source` = `site_search`) 사용자 비율. 결과 0건 비율은 `event_count` + `place_count` = 0 | 기준값은 출시 뒤 쌓이면 사용자가 정한다(2026-11-21) |
+| 블로그 글이 상세로 이어 주는지 | 블로그 글 `page_view`(페이지 경로 `/blog/` 시작) 사용자 중 `select_content`(`content_source` = `blog_post`) 사용자 비율. 글별로는 페이지 경로로 나눈다 | 기준값은 글이 쌓이면 오너가 정한다(2026-12-09). 클릭이 거의 없으면 글 안의 상세 링크 위치·문구를 바꾼다 |
 | 가볼만한 곳 입구를 키울지 | `place_detail_viewed` 직전 `select_content`(`content_type` = `place`)의 `content_source` 나눔: `place_list` · `site_search` · `event_map` · `similar_places` | 한쪽이 대부분이면 그 입구를 키우고, 거의 없는 입구는 줄일지 본다(2026-11-21) |
 | 지도 왼쪽 목록 판을 남길지 | 기기 카테고리 = desktop인 `map_place_selected` 가운데 `select_method` = `list` 비율(GA에는 화면 폭이 없어 기기로 나눈다. 목록 판은 md 이상에만 있다) | 거의 쓰지 않으면 지도를 넓게 쓰도록 판을 줄인다(2026-11-21) |
 | 고성·양양을 더 넓힐지, 기본 지역을 속초로 둘지 | 가볼만한 곳 목록(`/places`, `/places/category/…`) `page_view` 사용자 중 `place_region_changed`(`surface` = `place_list`) 사용자 비율과 `region` 나눔. 고성·양양 장소의 `place_detail_viewed`(`place_region` = `goseong`·`yangyang`) 비율을 함께 본다 | 기준값은 출시 뒤 쌓이면 사용자가 정한다. 바꾸는 사람이 드물면 지금처럼 속초 기본, 고성·양양을 고르는 사람이 많으면 장소를 더 넓히거나 기본값을 다시 본다 |

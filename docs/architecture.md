@@ -43,6 +43,8 @@ features/
                      place-photo.ts(사진 고르기: 출처 문구가 없는 사진은 싣지 않음, 정적·Storage 썸네일 이름 규칙)
                      region.ts(지역: 속초·고성·양양. 주소의 시·군으로 정하고 진부령미술관만 고성으로 묶음, 목록 기본은 속초)
     admin/           관리자 queries·actions·components·schemas, image/(대표 사진 업로드·3:2 WebP 최적화·240×240 썸네일·Storage 저장)
+  blog/              블로그(2026-12-09). 글 원본은 content/blog/*.md. model/(frontmatter 검증 post.ts, 마크다운 부분집합 markdown.ts),
+                     posts.ts(빌드 때 파일 읽기), seo.ts(metadata·BlogPosting·RSS·IndexNow 주소), components/(목록·본문). 쓰는 법은 docs/blog-writing.md
   notices/           공지·업데이트와 상단 공지 띠 (model, queries, cache, mappers, components, admin/)
   reports/           방문자 행사 제보 (schemas, actions, components, admin/)
   feedback/          방문자 서비스 의견 (schemas, actions, components, admin/)
@@ -60,13 +62,14 @@ lib/                 도메인을 모르는 인프라
 data/                처음 넣을 때의 확인된 조사 데이터(출시 뒤 장소 값의 원본은 운영 DB·관리자 화면, docs/decisions/conventions.md 2026-11-22): attractions.json(명소 수집·검증 결과), activity-places.json(즐길거리 값과 즐길거리로 새로 넣은 장소),
                      venues.json(시설 이름→공식 주소·지도 좌표 장소 사전). 두 장소 파일은 scripts/generate-place-assets.mjs가 합쳐 로컬 seed를 만든다.
                      `pnpm places:check`는 seed가 최신인지와, migration을 차례로 적용한 장소(운영에 가는 값)가 seed와 같은지(scripts/check-place-migrations.mjs)를 함께 본다
+content/blog/        블로그 글 마크다운(오너가 PR로 검수, 머지·배포 = 발행). 확인용 글은 tests/e2e/fixtures/blog/(로컬 주소 빌드에서만 읽음)
 supabase/            migrations, seed.sql, tests/database(pgTAP), rollbacks(migration마다 같은 이름), config.toml
 public/              brand/(헤더 로고 wordmark.webp, 기본 포스터 default-event-poster.svg), icons/(홈 화면 아이콘), sample-events/(시드 이미지),
                      places/(즐길거리 장소 사진 <slug>.webp와 목록 썸네일 <slug>-thumb.webp. 공개 라이선스 사진과 공식 누리집 사진이고, 출처·원본 주소는 data/activity-places.json의 imageProvenance에 남긴다).
                      icon.jpeg(검색엔진 로고)와 검색엔진 소유 확인 html은 URL이 외부에 알려져 있어 루트에 둔다
 tests/               unit/(Vitest), e2e/(Playwright, 로컬 Supabase)
 proxy.ts             없는 토픽 404, /months·/calendar·예전 검색 주소(?q=) 리다이렉트, 관리자 세션 갱신
-scripts/             장소 seed 생성·점검, 이미지 처리, agent-guard.mjs(AI 도구 hook이 운영 DB 명령·비밀값 파일·커밋된 migration 수정을 실행 전에 막는 규칙)
+scripts/             장소 seed 생성·점검, 이미지 처리, blog-indexnow.ts(블로그 발행 뒤 IndexNow 수동 전송, pnpm blog:indexnow), agent-guard.mjs(AI 도구 hook이 운영 DB 명령·비밀값 파일·커밋된 migration 수정을 실행 전에 막는 규칙)
 .claude/, .codex/,   AI 도구별 hook 연결 설정(Antigravity는 .agents/). 지침 원본은 AGENTS.md이고,
 .cursor/, .agents/   각 도구의 hook은 scripts/agent-guard.mjs를 부르기만 함
 .ai/                 화면 명세(DESIGN.md), 리뷰 정책(review/). AI 작업 규칙은 루트·폴더별 AGENTS.md
@@ -96,11 +99,12 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/places/category/[category]` | 위와 같음, 장소가 있는 분류만 미리 생성 | 한 분류의 목록(지역 select 같음). 모르는 분류와 장소가 없는 분류는 404 |
 | (공통 틀) `app/places/(list)/layout.tsx` | - | `/places`와 `/places/category/[category]`가 함께 쓰는 지역 select·분류 칩 줄과 `main`(`features/places/components/activity-list-layout.tsx`). 분류를 바꿔도 칩 줄을 다시 그리지 않음(2026-11-24). 상세 `/places/[slug]`는 이 틀 밖 |
 | `/places/[slug]` | 위와 같음, 즐길거리 장소 전부 미리 생성 | 즐길거리 상세: 핵심 정보(주소 아래 지도 링크), 하단 행동 바, 확인일, 운영 안내(`PlaceStatusNote`가 기한 지난 안내를 브라우저에서 숨김), 근처 행사(300m 안), 같은 분류의 다른 곳. 분류가 없는 장소는 404 |
+| `/blog`, `/blog/[slug]` | 정적(SSG만, 배포 때 생성), 글 전부 미리 생성 | 블로그 목록·글(`features/blog`). 원본이 저장소 파일이라 온디맨드 갱신도 없다. `dynamicParams = false`라 없는 slug는 404. 본문의 행사·장소 링크 분야는 빌드 때 공개 행사·장소에서 찾는다 |
 | `/notices`, `/notices/[id]` | 정적(SSG + 온디맨드, 공개한 공지 전부 미리 생성) | 공지·업데이트 목록과 글 페이지(`features/notices`). 공개하지 않은 글과 uuid가 아닌 주소는 404 |
 | (공통 틀) 공지 띠 | - | `app/layout.tsx`의 `NoticeBanner`가 공개한 지 14일이 지나지 않은 가장 최근 공지 하나를 헤더 아래에 보인다. 공지 저장 시 온디맨드 갱신하고, 닫은 글과 14일 기한 만료는 inline script가 첫 그리기 전에 숨겨 다른 정적 페이지를 오염시키지 않는다(2026-12-08) |
 | `/map` | 정적(SSG + 온디맨드) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사·장소 핀과 카드를 정적으로 만들고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그리며 현재 시각으로 종료된 행사 핀을 제외한다(2026-12-08) |
 | `/search` | 동적(`searchParams`) | 통합 검색. 행사(`filterEvents`의 검색어)와 가볼만한 곳(`searchActivityPlaces`)을 함께 찾고 `?type=events|places`로 좁힌다. 가볼만한 곳 범위는 `?region=`으로 지역까지 좁힌다. 검색어가 없으면 최근 검색어(브라우저 localStorage, `components/layout/recent-search-list.tsx`). `noindex` |
-| (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
+| (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도 · 블로그). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
 | `/calendar` | 동적 | 목록으로 redirect만(캘린더는 삭제, 옛 북마크 보호) |
 | `/contact` | 정적 | 문의. 헤더 "문의"의 목적지로, 행사 제보(`/report`)·의견 보내기(`/feedback`)·카카오톡 오픈채팅을 고른다. `noindex` |
 | `/report`, `/feedback` | 정적 | 방문자 제보·의견 폼 |
@@ -109,7 +113,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `POST /api/events/[slug]/view` | 동적 | 요청 제한(IP·행사별 10분 10회) 뒤 service_role로 조회수 +1 RPC |
 | `GET /api/cron/month-boundary` | 동적 | 매월 1일 00:00 UTC(09:00 KST). `CRON_SECRET`이 맞을 때만 사이트맵과 월 페이지를 온디맨드 갱신(`features/events/cache.ts`) |
 | `/sitemap.xml` | 정적(SSG + 온디맨드) | 검색엔진용. 행사 저장 시 갱신하고, 달 넘김은 매월 1일 크론이 갱신 |
-| `/rss.xml` | 정적(`force-static`) + 온디맨드 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈 `<link rel="alternate">`로도 알림 |
+| `/rss.xml` | 정적(`force-static`) + 온디맨드 | 최근 공개 행사 50개와 블로그 글 전부의 RSS 2.0(`features/events/rss.ts`, 블로그 항목은 `features/blog/seo.ts`). 네이버 서치어드바이저 제출용, 홈 `<link rel="alternate">`로도 알림 |
 | `/robots.txt`, `/indexnow-key.txt`, `/manifest.webmanifest` | 정적 | 검색엔진·PWA용 |
 
 ---
@@ -157,6 +161,7 @@ flowchart LR
 - 행사 저장은 행사·회차·출처를 RPC 하나로 처리합니다. 행사 삭제는 DB가 직접 delete를 막아 RPC로만 되고, 재수집 제외 기록을 남깁니다.
 - 저장 직후 캐시는 `updateTag`로 즉시 만료합니다(이전 `revalidateTag(…, "max")`는 저장한 사람에게 옛 값을 먼저 보여 줬음).
 - IndexNow(네이버에 바뀐 주소 알림)는 공개된 행사와, 공개 + 가볼만한 곳 분류가 있는 장소를 저장할 때 보냅니다(장소는 2026-11-30부터, `features/places/cache.ts`의 `placeIndexNowPaths`).
+  블로그 글은 저장 시점이 없어 배포가 끝난 뒤 `pnpm blog:indexnow <slug>`로 손으로 보냅니다(2026-12-09 오너 결정, [blog-writing.md](blog-writing.md)).
 
 ### Supabase client 세 종류
 

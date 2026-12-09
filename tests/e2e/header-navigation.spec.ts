@@ -2,12 +2,13 @@ import { expect, test } from "@playwright/test";
 import { SAMPLE_EVENT_PATH } from "@/tests/e2e/fixtures";
 
 // 2026-11-21 사용자 결정: 주요 메뉴는 행사 · 가볼만한 곳 · 지도 세 곳이다. 모바일은 하단 탭, md 이상은 헤더 가로 메뉴다.
+// 2026-12-09 오너 결정으로 블로그를 맨 끝에 더해 네 곳이 됐다.
 // 행사 분야 탭은 헤더에서 행사 목록 안으로 옮겼다("행사 분야").
-test("주요 메뉴는 행사·가볼만한 곳·지도이고, 행사 목록에는 분야 탭이 있다", async ({ page }) => {
+test("주요 메뉴는 행사·가볼만한 곳·지도·블로그이고, 행사 목록에는 분야 탭이 있다", async ({ page }) => {
   await page.goto("/");
 
   const mainNavigation = page.getByRole("navigation", { name: "주요 메뉴" });
-  await expect(mainNavigation.getByRole("link")).toHaveText(["행사", "가볼만한 곳", "지도"]);
+  await expect(mainNavigation.getByRole("link")).toHaveText(["행사", "가볼만한 곳", "지도", "블로그"]);
   await expect(mainNavigation.locator('a[aria-current="page"]')).toHaveText("행사");
 
   const categories = page.getByRole("navigation", { name: "행사 분야" });

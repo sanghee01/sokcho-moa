@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { getPublicEnv } from "@/lib/env";
 import { SITE_LOGO_PATH } from "@/lib/seo/site-identity";
 import { isHttpUrl } from "@/lib/url";
+import { blogDateToIso, blogPostPath, BLOG_LIST_PATH } from "@/features/blog/model/post";
+import { getBlogPosts } from "@/features/blog/posts";
 import { getAllPublicEvents } from "@/features/events/queries";
 import {
   ACTIVITY_LIST_PATH,
@@ -29,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 즐길거리: 운영을 끝낸 곳을 뺀 목록·분류·상세. 확인일(verifiedOn)이 있으면 마지막으로 바뀐 날로 알린다.
   const activityPlaces = selectActivityPlaces(places);
   const homeLastModified = latestModifiedAt(events);
+  const blogPosts = getBlogPosts();
   return [
     {
       url: baseUrl,
@@ -82,6 +85,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "monthly" as const,
         priority: 0.6,
         ...(photoUrl ? { images: [photoUrl] } : {}),
+      };
+    }),
+    // 블로그: 글이 있을 때만 목록을 알린다(빈 목록은 noindex). 글은 고친 날(updatedAt, 없으면 발행일)을 마지막으로 바뀐 날로 쓴다(2026-12-09).
+    ...(blogPosts.length > 0
+      ? [{
+        url: `${baseUrl}${BLOG_LIST_PATH}`,
+        lastModified: new Date(blogDateToIso(blogPosts.map((post) => post.updatedOn).sort().at(-1) ?? blogPosts[0].updatedOn)),
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      }]
+      : []),
+    ...blogPosts.map((post) => {
+      const imageUrl = sameOriginHttpUrl(post.image?.url ?? null, baseUrl);
+      return {
+        url: `${baseUrl}${blogPostPath(post.slug)}`,
+        lastModified: new Date(blogDateToIso(post.updatedOn)),
+        changeFrequency: "monthly" as const,
+        priority: 0.7,
+        ...(imageUrl ? { images: [imageUrl] } : {}),
       };
     }),
     ...events.map((event) => {

@@ -28,6 +28,16 @@ export function currentSeoulMonth(now = new Date(), offset = 0) {
   };
 }
 
+/**
+ * E2E 확인용 블로그 글(tests/e2e/fixtures/blog/e2e-blog-fixture.md). 로컬 주소로 빌드할 때만 목록에 나온다(features/blog/posts.ts).
+ * 본문에 SAMPLE_PLACE·SAMPLE_EVENT로 가는 링크와, 공개되지 않은 행사로 가는 링크(글자로만 보임)가 있다.
+ */
+export const SAMPLE_BLOG_POST = {
+  slug: "e2e-blog-fixture",
+  path: "/blog/e2e-blog-fixture",
+  title: "속초 겨울 가볼만한곳 확인용 글",
+};
+
 /** supabase/seed.sql의 명소 하나. 명소 수정 화면(삭제 구역이 그려지는 화면) E2E가 연다. */
 export const E2E_PLACE_ID = "20000000-0000-4000-8000-000000000073";
 

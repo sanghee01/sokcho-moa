@@ -24,7 +24,14 @@ export async function notifyIndexNow(paths: readonly string[]) {
   const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;
   const homeUrl = new URL("/", siteUrl);
   if (homeUrl.hostname === "localhost" || homeUrl.hostname === "127.0.0.1") return false;
+  return sendIndexNow(paths, siteUrl);
+}
 
+/**
+ * 네이버 IndexNow로 바뀐 주소를 보낸다. 관리자 저장(notifyIndexNow)과 블로그 발행 뒤 수동 실행(scripts/blog-indexnow.ts)이 함께 쓴다.
+ * 블로그 script는 환경 변수 없이 운영 주소를 직접 넘기므로 사이트 주소를 인자로 받는다(2026-12-09).
+ */
+export async function sendIndexNow(paths: readonly string[], siteUrl: string) {
   const payload = buildIndexNowPayload(paths, siteUrl);
   if (payload.urlList.length === 0) return false;
 

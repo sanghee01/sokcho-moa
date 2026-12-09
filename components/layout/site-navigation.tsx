@@ -1,17 +1,20 @@
 "use client";
 
-import { CalendarDays, Map as MapIcon, MapPin } from "lucide-react";
+import { BookOpen, CalendarDays, Map as MapIcon, MapPin } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { iconProps } from "@/components/ui/icon";
 
-// 사이트의 최상위 목적지 세 곳(.ai/DESIGN.md 주요 메뉴). 모바일은 하단 탭, md 이상은 헤더 가로 메뉴로 같은 세 곳을 보인다.
+// 사이트의 최상위 목적지(.ai/DESIGN.md 주요 메뉴). 모바일은 하단 탭, md 이상은 헤더 가로 메뉴로 같은 곳을 보인다.
+// 블로그는 2026-12-09 오너 결정으로 맨 끝에 더했다(네 곳).
 // 숨긴 메뉴(햄버거)보다 보이는 메뉴를 더 많이 쓰고(NN/g: 57% 대 86%), 탭이 3개면 360px에서도 라벨을 늘 보일 수 있다(2026-11-21 사용자 결정).
+// 4개가 되어도 360px에서 한 칸이 90px이라 가장 긴 라벨(가볼만한 곳)까지 다 보인다(2026-12-09 확인).
 // 이 파일은 도메인을 모르므로 주소와 이름만 둔다.
 const primaryDestinations = [
   { href: "/", label: "행사", icon: CalendarDays, matches: (path: string) => path === "/" || /^\/(topics|months|events)(\/|$)/.test(path) },
   { href: "/places", label: "가볼만한 곳", icon: MapPin, matches: (path: string) => /^\/places(\/|$)/.test(path) },
   { href: "/map", label: "지도", icon: MapIcon, matches: (path: string) => path === "/map" },
+  { href: "/blog", label: "블로그", icon: BookOpen, matches: (path: string) => /^\/blog(\/|$)/.test(path) },
 ] as const;
 
 /**
@@ -56,7 +59,7 @@ export function BottomNavigation() {
   const pathname = usePathname();
   return (
     <nav aria-label="주요 메뉴" data-bottom-nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-      <ul className="grid h-16 grid-cols-3">
+      <ul className="grid h-16 grid-cols-4">
         {primaryDestinations.map((item) => {
           const isCurrent = item.matches(pathname);
           const Icon = item.icon;

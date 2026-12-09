@@ -5,7 +5,7 @@
 /** 기록 칸(history.state)에 남기는 표시. 처음 들어올 때 정해 두어, 앞으로 가기로 다시 와도 같은 답을 낸다. Next.js는 뒤로·앞으로 가기 때 이 값을 그대로 둔다. */
 const RETURNS_TO_LIST_STATE_KEY = "sokchoMoaReturnsToList";
 
-/** 돌아갈 만한 목록 화면. 상세(/events/…, /places/이름, /notices/…)와 안내 페이지는 넣지 않는다. */
+/** 돌아갈 만한 목록 화면. 상세(/events/…, /places/이름, /notices/…, /blog/…)와 안내 페이지는 넣지 않는다. */
 const LIST_PATHNAME_PATTERNS = [
   /^\/$/,
   /^\/topics\/[^/]+$/,
@@ -14,6 +14,7 @@ const LIST_PATHNAME_PATTERNS = [
   /^\/search$/,
   /^\/places$/,
   /^\/places\/category\/[^/]+$/,
+  /^\/blog$/,
 ];
 
 // 이 탭에서 본 페이지 주소(경로만). 새로 고치면 비어, 그때는 정해 둔 목록으로 간다.

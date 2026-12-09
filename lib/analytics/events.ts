@@ -25,13 +25,14 @@ export interface AnalyticsEventParams {
       content_type: "event";
       content_id: string;
       // place_detail: 즐길거리 상세의 "근처에서 열리는 행사", site_search: 통합 검색 결과(2026-11-21)
-      content_source: "event_list" | "related_events" | "popular_events" | "event_map" | "place_detail" | "site_search";
+      // blog_post: 블로그 글 본문의 링크(2026-12-09). 글이 행사·장소 상세로 이어 주는지 본다.
+      content_source: "event_list" | "related_events" | "popular_events" | "event_map" | "place_detail" | "site_search" | "blog_post";
       event_category: string;
     }
     | {
       content_type: "place";
       content_id: string;
-      content_source: "place_list" | "site_search" | "similar_places" | "event_map";
+      content_source: "place_list" | "site_search" | "similar_places" | "event_map" | "blog_post";
       place_category: string;
     };
   sort_changed: {
