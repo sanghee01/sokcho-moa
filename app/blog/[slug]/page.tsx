@@ -2,13 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
 import { BackToListLink } from "@/components/ui/back-to-list-link";
-import { BlogPostBody, type BlogLinkCategories } from "@/features/blog/components/blog-post-body";
+import { BlogPostBody } from "@/features/blog/components/blog-post-body";
+import { getBlogLinkCategories } from "@/features/blog/link-targets";
 import { BLOG_LIST_PATH, formatBlogDate } from "@/features/blog/model/post";
 import { getBlogPost, getBlogPosts } from "@/features/blog/posts";
 import { buildBlogPostingStructuredData, buildBlogPostMetadata } from "@/features/blog/seo";
-import { getAllPublicEvents } from "@/features/events/queries";
-import { selectActivityPlaces } from "@/features/places/model/activity";
-import { getPublicPlaces } from "@/features/places/queries";
 import { getPublicEnv } from "@/lib/env";
 import { withEmptyStaticParam } from "@/lib/static-params";
 
@@ -26,18 +24,10 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   return buildBlogPostMetadata(post);
 }
 
-/** 본문 링크의 GA 파라미터(분야)를 채우려고 공개 행사·가볼만한 곳의 slug → 분야 표를 만든다. 빌드할 때 한 번 읽는다. */
-async function getBlogLinkCategories(): Promise<BlogLinkCategories> {
-  const [events, places] = await Promise.all([getAllPublicEvents(), getPublicPlaces()]);
-  return {
-    events: new Map(events.map((event) => [event.slug, event.category])),
-    places: new Map(selectActivityPlaces(places).map((place) => [place.slug, place.activityCategory])),
-  };
-}
-
 export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
   const post = getBlogPost((await params).slug);
   if (post === null) notFound();
+  // 본문 링크의 GA 분야. 행사·장소 저장 시 무효화 tag가 붙지 않는 빌드 전용 조회라 글은 다음 배포까지 그대로다(features/blog/link-targets.ts).
   const categories = await getBlogLinkCategories();
 
   return (
