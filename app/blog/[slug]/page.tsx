@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
 import { BackToListLink } from "@/components/ui/back-to-list-link";
 import { BlogPostBody } from "@/features/blog/components/blog-post-body";
-import { getBlogLinkCategories } from "@/features/blog/link-targets";
+import { buildBlogLinkCategories } from "@/features/blog/model/link-categories";
 import { BLOG_LIST_PATH, formatBlogDate } from "@/features/blog/model/post";
 import { getBlogPost, getBlogPosts } from "@/features/blog/posts";
 import { buildBlogPostingStructuredData, buildBlogPostMetadata } from "@/features/blog/seo";
+import { fetchPublicEvents } from "@/features/events/queries";
+import { fetchPublicPlaces } from "@/features/places/queries";
 import { getPublicEnv } from "@/lib/env";
 import { withEmptyStaticParam } from "@/lib/static-params";
 
@@ -27,8 +29,10 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
   const post = getBlogPost((await params).slug);
   if (post === null) notFound();
-  // 본문 링크의 GA 분야. 행사·장소 저장 시 무효화 tag가 붙지 않는 빌드 전용 조회라 글은 다음 배포까지 그대로다(features/blog/link-targets.ts).
-  const categories = await getBlogLinkCategories();
+  // 본문 링크의 GA 분야. 캐시 tag가 붙는 getAllPublicEvents·getPublicPlaces를 쓰면 행사·장소를 저장할 때 글까지 무효화돼
+  // 운영 함수에서 다시 그려진다. 캐시 없는 같은 조회를 빌드 때 불러 글은 다음 배포까지 그대로 둔다(2026-12-09 리뷰).
+  const [events, places] = await Promise.all([fetchPublicEvents(), fetchPublicPlaces()]);
+  const categories = buildBlogLinkCategories(events, places);
 
   return (
     // 가볼만한 곳 상세처럼 글을 읽는 화면이라 가운데 한 단(본문 폭 640px)이다.

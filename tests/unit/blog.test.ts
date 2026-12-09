@@ -1,11 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { BlogPostBody } from "@/features/blog/components/blog-post-body";
+import { buildBlogLinkCategories } from "@/features/blog/model/link-categories";
 import { classifyBlogLink, parseBlogMarkdown } from "@/features/blog/model/markdown";
 import { collectBlogPosts, parseBlogPostFile, type BlogPost } from "@/features/blog/model/post";
 import { blogIndexNowPaths, buildBlogPostingStructuredData, buildBlogPostMetadata, buildBlogRssItems } from "@/features/blog/seo";
 import { buildEventsRssXml } from "@/features/events/rss";
 import { buildIndexNowPayload } from "@/lib/seo/indexnow";
+import type { Place } from "@/features/places/model/place";
 import { makeEvent } from "@/tests/unit/support/event-builder";
 
 const SITE_URL = "https://sokchomoa.com";
@@ -120,6 +125,45 @@ describe("블로그 본문 마크다운", () => {
     expect(classifyBlogLink("/places/category/water").kind).toBe("internal");
     expect(classifyBlogLink("/places").kind).toBe("internal");
     expect(classifyBlogLink("https://www.sokcho.go.kr").kind).toBe("external");
+  });
+});
+
+function makePlace(overrides: Partial<Place>): Place {
+  return {
+    id: "20000000-0000-4000-8000-000000000001", slug: "sample-place", name: "샘플", category: "전시관", summary: null,
+    address: null, latitude: 38.2, longitude: 128.59, imageUrl: null, imageCredit: null, imageSourceUrl: null, imageAlt: null,
+    officialUrl: null, mapUrl: null, isPublished: true, activityCategory: "exhibition", tags: [], description: null,
+    hoursSummary: null, closedSummary: null, priceSummary: null, phone: null, parkingSummary: null, cautions: [],
+    bookingUrl: null, operationStatus: "open", statusNote: null, statusNoteUntil: null, verifiedOn: null,
+    ...overrides,
+  };
+}
+
+// 본문 링크의 GA 분야 표. 공개 조건은 행사·장소 조회와 model 함수(selectActivityPlaces)를 그대로 쓴다(2026-12-09 리뷰).
+describe("블로그 본문 링크의 분야 표", () => {
+  const categories = buildBlogLinkCategories(
+    [makeEvent({ slug: "dorumuk-festival", category: "festival" })],
+    [
+      makePlace({ slug: "seorak-waterpia", activityCategory: "water" }),
+      makePlace({ slug: "closed-tower", activityCategory: "view", operationStatus: "closed" }),
+      makePlace({ slug: "plain-beach", activityCategory: null }),
+    ],
+  );
+
+  it("공개 행사와 가볼만한 곳의 분야를 담고, 운영을 끝낸 곳과 분류 없는 장소는 뺀다", () => {
+    expect(categories.events.get("dorumuk-festival")).toBe("festival");
+    expect(categories.places.get("seorak-waterpia")).toBe("water");
+    expect(categories.places.has("closed-tower")).toBe(false);
+    expect(categories.places.has("plain-beach")).toBe(false);
+  });
+
+  it("운영을 끝낸 장소로 가는 링크는 링크 없이 글자로만 보인다", () => {
+    const html = renderToStaticMarkup(createElement(BlogPostBody, {
+      blocks: parseBlogMarkdown("지금은 [닫은 전망대](/places/closed-tower)가 문을 닫았어요."),
+      categories,
+    }));
+    expect(html).toContain("닫은 전망대");
+    expect(html).not.toContain("<a");
   });
 });
 

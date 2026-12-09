@@ -44,7 +44,7 @@ features/
                      region.ts(지역: 속초·고성·양양. 주소의 시·군으로 정하고 진부령미술관만 고성으로 묶음, 목록 기본은 속초)
     admin/           관리자 queries·actions·components·schemas, image/(대표 사진 업로드·3:2 WebP 최적화·240×240 썸네일·Storage 저장)
   blog/              블로그(2026-12-09). 글 원본은 content/blog/*.md. model/(frontmatter 검증 post.ts, 마크다운 부분집합 markdown.ts),
-                     posts.ts(빌드 때 파일 읽기), link-targets.ts(본문 링크의 행사·장소 분야, 캐시 tag 없는 빌드 전용 조회), seo.ts(metadata·BlogPosting·RSS·IndexNow 주소), components/(목록·본문). 쓰는 법은 docs/blog-writing.md
+                     posts.ts(빌드 때 파일 읽기), model/link-categories.ts(본문 링크의 행사·장소 분야 표), seo.ts(metadata·BlogPosting·RSS·IndexNow 주소), components/(목록·본문). 쓰는 법은 docs/blog-writing.md
   notices/           공지·업데이트와 상단 공지 띠 (model, queries, cache, mappers, components, admin/)
   reports/           방문자 행사 제보 (schemas, actions, components, admin/)
   feedback/          방문자 서비스 의견 (schemas, actions, components, admin/)
@@ -99,7 +99,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/places/category/[category]` | 위와 같음, 장소가 있는 분류만 미리 생성 | 한 분류의 목록(지역 select 같음). 모르는 분류와 장소가 없는 분류는 404 |
 | (공통 틀) `app/places/(list)/layout.tsx` | - | `/places`와 `/places/category/[category]`가 함께 쓰는 지역 select·분류 칩 줄과 `main`(`features/places/components/activity-list-layout.tsx`). 분류를 바꿔도 칩 줄을 다시 그리지 않음(2026-11-24). 상세 `/places/[slug]`는 이 틀 밖 |
 | `/places/[slug]` | 위와 같음, 즐길거리 장소 전부 미리 생성 | 즐길거리 상세: 핵심 정보(주소 아래 지도 링크), 하단 행동 바, 확인일, 운영 안내(`PlaceStatusNote`가 기한 지난 안내를 브라우저에서 숨김), 근처 행사(300m 안), 같은 분류의 다른 곳. 분류가 없는 장소는 404 |
-| `/blog`, `/blog/[slug]` | 정적(SSG만, 배포 때 생성), 글 전부 미리 생성 | 블로그 목록·글(`features/blog`). 원본이 저장소 파일이라 온디맨드 갱신도 없다. `dynamicParams = false`라 없는 slug는 404. 본문의 행사·장소 링크 분야는 빌드 때 공개 행사·장소에서 찾되, `public-events`·`public-places` tag가 붙지 않는 조회를 써서 행사·장소 저장이 글을 무효화하지 않는다(링크 상태는 다음 배포 때 바뀜). 루트 layout의 공지 띠 때문에 `public-notices` tag는 다른 페이지처럼 붙는다 |
+| `/blog`, `/blog/[slug]` | 정적(SSG만, 배포 때 생성), 글 전부 미리 생성 | 블로그 목록·글(`features/blog`). 원본이 저장소 파일이라 온디맨드 갱신도 없다. `dynamicParams = false`라 없는 slug는 404. 본문의 행사·장소 링크 분야는 빌드 때 공개 행사·장소에서 찾되, 캐시 tag 없는 같은 공개 조회(`fetchPublicEvents`·`fetchPublicPlaces`)를 써서 행사·장소 저장이 글을 무효화하지 않는다(링크 상태는 다음 배포 때 바뀜). 루트 layout의 공지 띠 때문에 `public-notices` tag는 다른 페이지처럼 붙는다 |
 | `/notices`, `/notices/[id]` | 정적(SSG + 온디맨드, 공개한 공지 전부 미리 생성) | 공지·업데이트 목록과 글 페이지(`features/notices`). 공개하지 않은 글과 uuid가 아닌 주소는 404 |
 | (공통 틀) 공지 띠 | - | `app/layout.tsx`의 `NoticeBanner`가 공개한 지 14일이 지나지 않은 가장 최근 공지 하나를 헤더 아래에 보인다. 공지 저장 시 온디맨드 갱신하고, 닫은 글과 14일 기한 만료는 inline script가 첫 그리기 전에 숨겨 다른 정적 페이지를 오염시키지 않는다(2026-12-08) |
 | `/map` | 정적(SSG + 온디맨드) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사·장소 핀과 카드를 정적으로 만들고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그리며 현재 시각으로 종료된 행사 핀을 제외한다(2026-12-08) |

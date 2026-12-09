@@ -1,13 +1,9 @@
 import { Fragment } from "react";
 import { TransitionLink } from "@/components/ui/transition-link";
+import type { BlogLinkCategories } from "@/features/blog/model/link-categories";
 import { classifyBlogLink, type BlogBlock, type BlogInline } from "@/features/blog/model/markdown";
 import { analyticsData } from "@/lib/analytics/events";
 
-/** 본문 링크가 가리키는 행사·장소의 분야. GA select_content의 event_category·place_category에 그대로 쓴다. */
-export interface BlogLinkCategories {
-  events: ReadonlyMap<string, string>;
-  places: ReadonlyMap<string, string>;
-}
 
 // 문단 안의 글자 링크. 줄 사이에 놓이는 링크라 44px 높이를 주지 않는다(WCAG 2.5.8 문장 안 링크 예외). 밑줄로 링크임을 알린다.
 const inlineLinkClassName = "font-medium text-primary-text underline decoration-line-strong underline-offset-4 hover:decoration-primary";
