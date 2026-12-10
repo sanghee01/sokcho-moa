@@ -30,7 +30,7 @@ jobs:
 
           prefix=""
           # 정규식을 [[ ]] 안에 직접 쓰면 ) 를 문법으로 읽는다. 변수에 두어야 패턴으로 본다.
-          pattern='^(feat|fix|docs|chore)(\([^)]+\))?:'
+          pattern='^(feat|fix|docs|chore|refactor|perf|build|ci|test)(\([^)]+\))?:'
           if [[ "$PR_TITLE" =~ $pattern ]]; then
             prefix="${BASH_REMATCH[1]}"
           fi
@@ -40,11 +40,17 @@ jobs:
 
           # 영역 라벨(FE, BE, DESIGN, DOCS)은 만들지 않는다.
           # 화면과 서버가 한 PR에 섞이고, 문서는 제목의 docs로 구분된다(2026-12-10).
+          # 타입은 Angular 커밋 타입에 기존 chore를 더한 것이다. style, revert는 현재 타입 표에 없다(2026-12-10).
           case "$prefix" in
             feat) name="✨ feat"; description="기능" ;;
             fix) name="🐛 fix"; description="수정" ;;
             docs) name="📝 docs"; description="문서" ;;
             chore) name="🧹 chore"; description="정리" ;;
+            refactor) name="♻️ refactor"; description="리팩터" ;;
+            perf) name="⚡ perf"; description="성능" ;;
+            build) name="📦 build"; description="빌드" ;;
+            ci) name="👷 ci"; description="자동화" ;;
+            test) name="✅ test"; description="테스트" ;;
             *) exit 1 ;;
           esac
 
