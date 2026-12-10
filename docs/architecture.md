@@ -102,7 +102,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | (공통 틀) 공지 띠 | - | `app/layout.tsx`의 `NoticeBanner`가 공개한 지 14일이 지나지 않은 가장 최근 공지 하나를 헤더 아래에 보인다. 공지 저장 시 온디맨드 갱신하고, 닫은 글과 14일 기한 만료는 inline script가 첫 그리기 전에 숨겨 다른 정적 페이지를 오염시키지 않는다(2026-12-08) |
 | `/map` | 정적(SSG + 온디맨드) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사·장소 핀과 카드를 정적으로 만들고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그리며 현재 시각으로 종료된 행사 핀을 제외한다(2026-12-08) |
 | `/search` | 동적(`searchParams`) | 통합 검색. 행사(`filterEvents`의 검색어)와 가볼만한 곳(`searchActivityPlaces`)을 함께 찾고 `?type=events|places`로 좁힌다. 가볼만한 곳 범위는 `?region=`으로 지역까지 좁힌다. 검색어가 없으면 최근 검색어(브라우저 localStorage, `components/layout/recent-search-list.tsx`). `noindex` |
-| (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
+| (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭(홈 · 행사 · 가볼만한 곳 · 지도, 홈은 2026-12-11)과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도, 홈은 로고). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
 | `/calendar` | 동적 | 목록으로 redirect만(캘린더는 삭제, 옛 북마크 보호) |
 | `/contact` | 정적 | 문의. 헤더 "문의"의 목적지로, 행사 제보(`/report`)·의견 보내기(`/feedback`)·카카오톡 오픈채팅을 고른다. `noindex` |
 | `/report`, `/feedback` | 정적 | 방문자 제보·의견 폼 |

@@ -7,7 +7,7 @@ import { analyticsEventParams } from "@/tests/e2e/fixtures";
 const EVENTS_REGION_NAME = /^(이번 주|다가오는) 속초 행사$/;
 const PLACES_REGION_NAME = "요즘 속초 가볼만한 곳";
 
-test("홈은 이번 주 행사와 가볼만한 곳을 보여 주고, 전체 보기는 행사 목록·가볼만한 곳 목록으로 간다", async ({ page }) => {
+test("홈은 이번 주 행사와 가볼만한 곳을 보여 주고, 전체 보기는 행사 목록·가볼만한 곳 목록으로 간다", async ({ page, isMobile }) => {
   await page.goto("/");
 
   const weekly = page.getByRole("region", { name: EVENTS_REGION_NAME });
@@ -21,9 +21,11 @@ test("홈은 이번 주 행사와 가볼만한 곳을 보여 주고, 전체 보�
   await expect(placeLinks.first()).toHaveAttribute("href", /^\/places\/[^/]+$/);
   await expect(places.getByRole("link", { name: "속초 가볼만한 곳 전체 보기" })).toHaveAttribute("href", "/places");
 
-  // 지도는 홈에 두지 않는다. 홈에서는 주요 메뉴의 어느 탭도 현재 위치로 표시하지 않고, 행사 탭은 /events로 간다.
+  // 지도는 홈에 두지 않는다. 행사 탭은 /events로 간다.
+  // 모바일 하단 탭은 맨 앞 "홈"이 켜지고, 넓은 화면의 헤더 메뉴(홈 메뉴 없음)는 켜진 메뉴가 없다(2026-12-11 사용자 결정).
   const mainNavigation = page.getByRole("navigation", { name: "주요 메뉴" });
-  await expect(mainNavigation.locator('a[aria-current="page"]')).toHaveCount(0);
+  if (isMobile) await expect(mainNavigation.locator('a[aria-current="page"]')).toHaveText("홈");
+  else await expect(mainNavigation.locator('a[aria-current="page"]')).toHaveCount(0);
   await expect(mainNavigation.getByRole("link", { name: "행사", exact: true })).toHaveAttribute("href", "/events");
 });
 
