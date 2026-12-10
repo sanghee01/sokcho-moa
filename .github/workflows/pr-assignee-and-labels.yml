@@ -1,0 +1,57 @@
+name: PR 담당자와 라벨
+
+# 제목을 나중에 고쳐도 라벨을 바꾸지 않는다. 연 순간만 처리한다(2026-12-10).
+on:
+  pull_request:
+    types: [opened]
+
+# 담당자 지정, 라벨 부착, 없는 라벨 생성은 pull-requests 쓰기로 한다.
+# 라벨 생성 API는 Pull requests 쓰기만으로 허용된다(2026-12-10).
+permissions:
+  pull-requests: write
+
+jobs:
+  assign-and-label:
+    # 포크 PR의 GITHUB_TOKEN은 읽기 전용이다. 같은 저장소에서 연 PR만 갱신한다.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: 연 사람을 담당자로 넣고 접두사 라벨을 붙인다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          OPENER: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+
+          gh pr edit "$PR_NUMBER" --repo "$REPO" --add-assignee "$OPENER"
+
+          prefix=""
+          # 정규식을 [[ ]] 안에 직접 쓰면 ) 를 문법으로 읽는다. 변수에 두어야 패턴으로 본다.
+          pattern='^(feat|fix|docs|chore)(\([^)]+\))?:'
+          if [[ "$PR_TITLE" =~ $pattern ]]; then
+            prefix="${BASH_REMATCH[1]}"
+          fi
+          if [ -z "$prefix" ]; then
+            exit 0
+          fi
+
+          # 영역 라벨(FE, BE, DESIGN, DOCS)은 만들지 않는다.
+          # 화면과 서버가 한 PR에 섞이고, 문서는 제목의 docs로 구분된다(2026-12-10).
+          case "$prefix" in
+            feat) name="✨ feat"; description="기능" ;;
+            fix) name="🐛 fix"; description="수정" ;;
+            docs) name="📝 docs"; description="문서" ;;
+            chore) name="🧹 chore"; description="정리" ;;
+            *) exit 1 ;;
+          esac
+
+          # 같은 이름이 있으면 설명과 색을 덮어쓰지 않는다. bug, enhancement 같은 기본 라벨도 그대로 둔다.
+          existing="$(gh api --paginate "repos/${REPO}/labels?per_page=100" --jq '.[].name')"
+          if ! printf '%s\n' "$existing" | grep -Fx "$name" >/dev/null; then
+            gh label create "$name" --repo "$REPO" --description "$description"
+          fi
+
+          gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label "$name"
