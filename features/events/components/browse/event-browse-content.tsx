@@ -80,12 +80,14 @@ export function EventBrowseContent({
   rawParams,
   now,
   renderedAt,
+  isLive = false,
 }: {
   events: EventListItem[];
   topic?: EventTopic;
   rawParams: EventSearchParams;
   now: Date;
   renderedAt?: string;
+  isLive?: boolean;
 }) {
   const browseParams = topic
     ? Object.fromEntries(Object.entries(rawParams).filter(([name]) => name !== "category"))
@@ -100,7 +102,8 @@ export function EventBrowseContent({
   const statusTab = closedView ? "closed" : "active";
 
   return (
-    <section aria-labelledby="event-results-title" data-event-view={statusTab}>
+    // 정적 HTML 목록은 hydration 뒤 브라우저 목록으로 통째로 바뀐다. E2E가 바뀐 뒤의 카드를 누르도록 표시를 남긴다(2026-12-10).
+    <section aria-labelledby="event-results-title" data-event-view={statusTab} data-live={isLive ? "true" : undefined}>
       {/* 행사 개수는 보여 주지 않는다(2026-11-06). 구역 제목은 화면 읽기 프로그램용으로 남긴다. */}
       <h2 id="event-results-title" className="sr-only">{closedView ? "마감 행사" : "행사 목록"}</h2>
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-line">

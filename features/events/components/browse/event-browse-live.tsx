@@ -24,5 +24,5 @@ export function EventBrowseLive({
   const now = useCurrentTime(renderedAt);
   const rawParams = searchParams ? searchParamsToRecord(searchParams) : {};
 
-  return <EventBrowseContent events={events} topic={topic} rawParams={rawParams} now={now} />;
+  return <EventBrowseContent events={events} topic={topic} rawParams={rawParams} now={now} isLive />;
 }
