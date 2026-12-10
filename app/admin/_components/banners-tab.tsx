@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
+import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { getAdminHomeBanners } from "@/features/banners/admin/queries";
@@ -8,11 +9,8 @@ import { getAdminHomeBanners } from "@/features/banners/admin/queries";
 export async function AdminBannersTab() {
   const banners = await getAdminHomeBanners();
   return (
-    <section className="mt-10" aria-labelledby="admin-banners-title">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 id="admin-banners-title" className="text-title-2 text-content-strong">배너 {banners.length}개</h1>
-        <TransitionLink href="/admin/banners/new" showPendingIndicator={false} className={getButtonClassName({ variant: "tonal" })}>배너 추가</TransitionLink>
-      </div>
+    <section aria-labelledby="admin-banners-title">
+      <AdminPageHeader title={`배너 ${banners.length}개`} titleId="admin-banners-title" actions={<TransitionLink href="/admin/banners/new" showPendingIndicator={false} className={getButtonClassName({ variant: "primary" })}>배너 추가</TransitionLink>} />
       {banners.length === 0 && <p className="rounded-card bg-surface p-6 text-content-muted ring-1 ring-line">아직 등록한 배너가 없습니다. 공개한 배너가 없으면 홈 위쪽 배너 자리가 비어 있습니다.</p>}
       <div className="grid gap-3">
         {banners.map((row) => (

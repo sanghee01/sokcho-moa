@@ -77,7 +77,7 @@ export async function savePlaceAction(
       .maybeSingle();
     if (readError) {
       console.error("Place image read failed", readError.message);
-      return adminActionFailed("수정 전 명소 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      return adminActionFailed("수정 전 장소 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     }
     if (!previous) {
       return adminActionFailed("이미 삭제되었거나 권한이 없는 항목입니다. 목록을 새로고침해 주세요.");
@@ -134,7 +134,7 @@ export async function savePlaceAction(
   if (result.error) {
     await removePlaceImage(client, newImagePath);
     console.error("Place save failed", result.error.message);
-    return adminActionFailed("명소를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    return adminActionFailed("장소를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 
   if (place.id) {
@@ -148,7 +148,8 @@ export async function savePlaceAction(
   if (place.isPublished && activityCategory !== null) {
     after(() => notifyIndexNow(placeIndexNowPaths(place.slug, activityCategory)));
   }
-  redirect(adminResultHref(`/admin/places/${result.data.id}`, "place-saved"));
+  // 저장하면 장소 목록으로 돌아간다. 배너와 같다(2026-12-09 사용자 결정).
+  redirect(adminResultHref("/admin?tab=places", "place-saved"));
 }
 
 export async function deletePlaceAction(
@@ -166,7 +167,7 @@ export async function deletePlaceAction(
   const { data: deleted, error } = await client.from("places").delete().eq("id", parsed.data.id).select("id, image_url");
   if (error) {
     console.error("Place delete failed", error.message);
-    return adminActionFailed("명소를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    return adminActionFailed("장소를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
   // RLS에 막히거나 이미 삭제된 행이면 오류 없이 0행이다.
   if (!deleted?.length) return adminActionFailed("이미 삭제되었거나 권한이 없는 항목입니다. 목록을 새로고침해 주세요.");

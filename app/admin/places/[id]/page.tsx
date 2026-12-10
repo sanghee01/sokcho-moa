@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ActionFeedback } from "@/components/admin/action-feedback";
 import { getAdminResultMessage } from "@/components/admin/admin-result";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
+import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { PlaceForm } from "@/features/places/admin/components/place-form";
 import { requireAdmin } from "@/lib/auth/admin";
 import { getAdminPlace } from "@/features/places/admin/queries";
@@ -15,5 +16,5 @@ export default async function EditPlacePage({ params, searchParams }: PageProps<
     searchParams,
   ]);
   if (!row) notFound();
-  return <AdminShell email={admin.email}><ActionFeedback message={getAdminResultMessage(firstSearchParam(query.result))} /><h1 className="mb-5 text-title-2">명소 수정</h1><PlaceForm row={row} /></AdminShell>;
+  return <AdminShell email={admin.email} current="places"><AdminPageHeader title="장소 수정" back={{ href: "/admin?tab=places", label: "장소 목록" }} /><ActionFeedback message={getAdminResultMessage(firstSearchParam(query.result))} /><PlaceForm row={row} /></AdminShell>;
 }

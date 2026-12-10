@@ -106,7 +106,7 @@ export function placeImagePathFromPublicUrl(url: string | null) {
 }
 
 /**
- * 장소 사진을 바꾸거나 지운 뒤(또는 명소를 삭제한 뒤) 이전 Storage 파일을 정리한다.
+ * 장소 사진을 바꾸거나 지운 뒤(또는 장소를 삭제한 뒤) 이전 Storage 파일을 정리한다.
  * 공개 bucket이라 남겨 두면 삭제한 사진도 예전 URL로 계속 공개된다.
  * 새 값과 같거나, 다른 장소가 아직 같은 URL을 쓰거나, 정적(/places/...)·외부 이미지면 지우지 않는다.
  */
@@ -124,4 +124,15 @@ export async function cleanupUnusedPlaceImage(client: SupabaseClient, previousUr
     return;
   }
   if (count === 0) await removePlaceImage(client, path);
+}
+
+/**
+ * 저장 전에 올렸다가 다른 파일로 바꾼 사진을 지운다. 브라우저가 보낸 경로라 그대로 믿지 않고, 장소가 쓰고 있으면 남긴다.
+ * 저장 뒤 같은 수정 화면으로 돌아오면 칸이 직전 업로드 경로를 기억해, 확인 없이 지우면 공개 중인 사진이 사라졌다
+ * (2026-12-10, 배너에서 같은 문제를 고친 removeUnsavedHomeBannerImage와 같은 방식).
+ */
+export async function removeUnsavedPlaceImage(client: SupabaseClient, path: string | null) {
+  if (!path?.startsWith("places/") || path.includes("..")) return;
+  const { data } = client.storage.from(PLACE_IMAGE_BUCKET).getPublicUrl(path);
+  await cleanupUnusedPlaceImage(client, data.publicUrl, null);
 }

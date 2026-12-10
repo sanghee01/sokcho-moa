@@ -25,7 +25,7 @@ DB의 RLS·RPC가 다시 권한을 검사합니다.
 
 ```text
 app/                 URL과 1:1. 데이터 함수 호출 + feature 컴포넌트 조립. 전역 헤더·푸터는 layout.tsx
-  admin/_components/ 관리자 shell, 대시보드 탭(행사·재수집 제외·제보·의견·명소·공지·배너)마다 자기 데이터를 조회하는 서버 컴포넌트
+  admin/_components/ 관리자 shell·메뉴(게시 관리: 행사·장소·공지·배너 / 접수 확인: 제보·의견), 탭마다 자기 데이터를 조회하는 서버 컴포넌트(재수집 제외는 행사 탭 안)
 features/
   events/            행사 탐색·상세·관리 (model, queries, cache, mappers, seo, components, admin/)
     model/           event.ts(타입), event-state.ts(진행·신청 상태), event-list.ts(필터·정렬),

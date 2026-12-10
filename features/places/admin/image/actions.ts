@@ -5,7 +5,7 @@ import { formString } from "@/lib/form-data";
 import { createSessionSupabaseClient } from "@/lib/supabase/server";
 import {
   readPlaceImageFile,
-  removePlaceImage,
+  removeUnsavedPlaceImage,
   uploadPlaceImage,
 } from "@/features/places/admin/image/storage";
 import type { PlaceImageUploadState } from "@/features/places/admin/image/upload-state";
@@ -46,7 +46,7 @@ export async function uploadPlaceImageAction(
   }
 
   const previousPath = formString(formData, "previousUploadedImagePath");
-  if (previousPath !== upload.image.path) await removePlaceImage(client, previousPath);
+  if (previousPath !== upload.image.path) await removeUnsavedPlaceImage(client, previousPath || null);
 
   return {
     error: null,

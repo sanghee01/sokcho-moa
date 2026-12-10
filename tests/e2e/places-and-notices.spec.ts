@@ -549,13 +549,17 @@ test.describe("공지", () => {
     await page.getByLabel("내용").fill("E2E가 쓴 공지 본문입니다.\n둘째 줄입니다.");
     await page.getByLabel("방문자에게 공개").check();
     await page.getByRole("button", { name: "공지 저장" }).click();
-    await expect(page).toHaveURL(/\/admin\/notices\/[0-9a-f-]{36}\?result=notice-saved$/);
+    // 저장하면 공지 목록으로 돌아가 방금 쓴 공지를 바로 본다(2026-12-09 사용자 결정).
+    await expect(page).toHaveURL(/\/admin\?tab=notices&result=notice-saved$/);
     await expect(page.getByText("공지를 저장했습니다.")).toBeVisible();
+    const adminNoticeLink = page.getByRole("main").getByRole("link", { name: new RegExp(title) });
+    await expect(adminNoticeLink).toBeVisible();
 
     await page.goto("/notices");
     await expect(page.getByRole("main").getByRole("link", { name: new RegExp(title) })).toBeVisible();
 
     await page.goBack();
+    await adminNoticeLink.click();
     await page.getByRole("button", { name: "공지 삭제" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "공지 삭제" }).click();
     await expect(page).toHaveURL(/\/admin\?tab=notices&result=notice-deleted$/);
@@ -588,10 +592,11 @@ test.describe("관리자 장소 저장", () => {
     await page.locator('input[name="statusNote"]').fill("겨울에는 쉬어요.");
     await page.locator('textarea[name="hoursSummary"]').fill("매일 10:00~18:00");
     await page.locator('input[name="verifiedOn"]').fill("2026-11-21");
-    await page.getByRole("button", { name: "명소 저장" }).click();
-    await expect(page).toHaveURL(/\/admin\/places\/[0-9a-f-]{36}\?result=place-saved$/);
-    await expect(page.getByText("명소 정보를 저장했습니다.")).toBeVisible();
-    const editUrl = page.url();
+    await page.getByRole("button", { name: "장소 저장" }).click();
+    // 저장하면 장소 목록으로 돌아간다(2026-12-09 사용자 결정).
+    await expect(page).toHaveURL(/\/admin\?tab=places&result=place-saved$/);
+    await expect(page.getByText("장소 정보를 저장했습니다.")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: new RegExp(name) })).toBeVisible();
 
     await page.goto(`/places/${slug}`);
     const main = page.getByRole("main");
@@ -602,9 +607,10 @@ test.describe("관리자 장소 저장", () => {
     await expect(main.getByText("매일 10:00~18:00")).toBeVisible();
     await expect(main.getByText("2026년 11월 확인")).toBeVisible();
 
-    await page.goto(editUrl);
-    await page.getByRole("button", { name: "명소 삭제" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "명소 삭제" }).click();
+    await page.goto("/admin?tab=places");
+    await page.getByRole("main").getByRole("link", { name: new RegExp(name) }).click();
+    await page.getByRole("button", { name: "장소 삭제" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "장소 삭제" }).click();
     await expect(page).toHaveURL(/\/admin\?tab=places&result=place-deleted$/);
 
     const response = await page.goto(`/places/${slug}`);
