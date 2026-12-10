@@ -9,10 +9,13 @@ export const EVENT_RSS_PATH = "/rss.xml";
 // 검색엔진이 새 행사를 찾는 용도라 최근 것만 담는다. 전체 목록은 sitemap이 맡는다(2026-11-15).
 const EVENT_RSS_ITEM_LIMIT = 50;
 
-/** 새 행사 RSS 2.0. 네이버 서치어드바이저에 제출해 새로 공개한 행사를 빨리 수집하게 한다(2026-11-15). */
-export function buildEventsRssXml(events: readonly Event[], siteUrl: string) {
+/**
+ * 새 행사 RSS 2.0. 네이버 서치어드바이저에 제출해 새로 공개한 행사를 빨리 수집하게 한다(2026-11-15).
+ * extraItems: 같은 피드에 함께 싣는 다른 글(블로그, 2026-12-09). 행사 최근 50개와 합쳐 발행일 최신순으로 둔다.
+ */
+export function buildEventsRssXml(events: readonly Event[], siteUrl: string, extraItems: readonly RssItem[] = []) {
   const homeUrl = new URL("/", siteUrl).toString();
-  const items = [...events]
+  const eventItems = [...events]
     .map((event) => ({ event, publishedAt: parseDate(event.publishedAt) }))
     .sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0))
     .slice(0, EVENT_RSS_ITEM_LIMIT)
@@ -23,6 +26,8 @@ export function buildEventsRssXml(events: readonly Event[], siteUrl: string) {
       category: categoryLabels[event.category],
       publishedAt,
     }));
+  const items = [...eventItems, ...extraItems]
+    .sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0));
 
   return buildRssXml({
     title: HOME_TITLE,

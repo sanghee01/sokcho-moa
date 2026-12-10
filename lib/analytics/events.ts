@@ -26,13 +26,14 @@ export interface AnalyticsEventParams {
       content_id: string;
       // place_detail: 즐길거리 상세의 "근처에서 열리는 행사", site_search: 통합 검색 결과(2026-11-21)
       // popular_events(홈 "지금 많이 보는 행사")는 2026-12-09에 관리자 배너로 바꾸며 뺐다. 배너 클릭은 select_promotion으로 센다.
-      content_source: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search";
+      // blog_post: 블로그 글 본문의 링크(2026-12-09). 글이 행사·장소 상세로 이어 주는지 본다.
+      content_source: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search" | "blog_post";
       event_category: string;
     }
     | {
       content_type: "place";
       content_id: string;
-      content_source: "place_list" | "site_search" | "similar_places" | "event_map";
+      content_source: "place_list" | "site_search" | "similar_places" | "event_map" | "blog_post";
       place_category: string;
     };
   // 홈 위쪽 관리자 배너를 눌렀을 때(2026-12-09, GA4 권장 이벤트 이름). 홈 page_view 대비 클릭률로 배너 자리를 유지할지 정한다.

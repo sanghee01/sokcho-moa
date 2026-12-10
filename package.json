@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "places:generate": "node scripts/generate-place-assets.mjs",
     "places:check": "node scripts/generate-place-assets.mjs --check && node scripts/check-place-migrations.mjs",
+    "blog:indexnow": "node --import ./scripts/ts-path-alias.mjs scripts/blog-indexnow.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
