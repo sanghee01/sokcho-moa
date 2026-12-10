@@ -28,3 +28,4 @@ DB schema, 권한, DB test의 규칙입니다. 운영 DB 안전 규칙은 [루�
 - RLS·grant·RPC를 추가하거나 바꾸면 허용되는 경우와 거부되는 경우를 각각 하나 이상 test로 추가합니다. RLS 거부는 오류 없이 0행이 되어 눈에 띄지 않습니다.
 - `public`·`private`의 RLS 누락, `for all` 정책, `search_path` 없는 `security definer`는 [10_schema_security_invariants.test.sql](tests/database/10_schema_security_invariants.test.sql)이 카탈로그로 막습니다. 개별 허용·거부는 이 테스트가 대신하지 않습니다.
 - 검증 순서: `pnpm db:reset` → `pnpm db:test` → `pnpm db:types` → 생성 타입 diff 확인.
+- 로컬 DB는 모든 worktree가 함께 쓰는 버려도 되는 DB입니다. 검증하는 worktree에서 검증 직전에 `pnpm db:reset`하고, 사용자가 로컬에서 직접 확인 중이면 먼저 묻습니다([결정](../docs/decisions/conventions.md#로컬-db는-버려도-되는-db-2026-12-10)).

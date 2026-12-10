@@ -122,7 +122,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 **React**
 - 컴포넌트는 기본이 Server Component입니다. `"use client"`는 상태·이벤트·브라우저 API가 필요한 가장 작은 컴포넌트에만 붙입니다.
-- `"use client"` 파일은 컴포넌트·hook(`useX`)·타입만 export합니다. 서버 컴포넌트가 가져가면 함수·상수는 부르면 오류를 던지는 값이 됩니다. 함께 쓰는 값은 `"use client"`가 없는 파일에 둡니다(예: `components/ui/banner-styles.ts`).
+- `"use client"` 파일은 컴포넌트·hook(`useX`)·타입만 export합니다. 서버 컴포넌트가 가져가면 함수·상수는 부르면 오류를 던지는 값이 됩니다. 함께 쓰는 값은 `"use client"`가 없는 파일에 둡니다(예: `components/ui/button-styles.ts`).
 - Client Component에는 화면에 필요한 필드만 props로 넘깁니다.
 - props 타입은 함수 시그니처에 바로 씁니다(`({ event }: { event: Event })`). `app/` 페이지는 `PageProps<"/route">`를 씁니다.
 - 한쪽만 그리는 조건은 `cond && <X />`로 쓰고, `&&` 왼쪽에는 boolean만 둡니다(숫자 0이 화면에 찍힘). lint는 타입을 몰라 boolean 변수도 `Boolean(x)`나 비교식(`x !== null`)으로 씁니다.

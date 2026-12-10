@@ -53,7 +53,10 @@ test("목록으로 돌아올 때 스크롤이 미끄러지지 않고 바로 그 
 
 test("행사 목록에서 상세에 갔다가 맨 아래 버튼으로 돌아가면 같은 위치로 돌아간다", async ({ page }) => {
   await page.goto("/");
-  const cards = page.getByRole("region", { name: "행사 목록" }).getByRole("article");
+  const list = page.getByRole("region", { name: "행사 목록" });
+  // 정적 HTML 목록이 브라우저 목록으로 바뀐 뒤에 카드를 잡는다. 바뀌기 전에 잡은 카드는 화면에서 떨어져 나간다.
+  await expect(list).toHaveAttribute("data-live", "true");
+  const cards = list.getByRole("article");
   const target = cards.last();
   await target.scrollIntoViewIfNeeded();
   const scrollBefore = await getScrollY(page);

@@ -121,6 +121,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"home_banners": {
+                  Row: {
+                    "created_at": string,"desktop_image_url": string | null,"id": string,"is_published": boolean,"link_url": string,"mobile_image_url": string,"published_at": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"desktop_image_url"?: string | null,"id"?: string,"is_published"?: boolean,"link_url": string,"mobile_image_url": string,"published_at"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"desktop_image_url"?: string | null,"id"?: string,"is_published"?: boolean,"link_url"?: string,"mobile_image_url"?: string,"published_at"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"notices": {
                   Row: {
                     "body": string,"created_at": string,"id": string,"is_published": boolean,"kind": string,"published_at": string | null,"title": string,"updated_at": string

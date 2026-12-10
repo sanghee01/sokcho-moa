@@ -98,6 +98,8 @@ test("정렬을 바꾸면 응답이 늦어도 누른 정렬이 불러오는 중�
   });
 
   await page.goto("/");
+  // hydration 전에 누르면 일반 링크 이동이라 불러오는 중 표시가 없다. 브라우저 목록으로 바뀐 뒤에 누른다.
+  await expect(page.getByRole("region", { name: "행사 목록" })).toHaveAttribute("data-live", "true");
   const viewsSort = page.getByRole("navigation", { name: "행사 정렬" }).locator('a[href*="sort=views"]');
 
   await viewsSort.click();

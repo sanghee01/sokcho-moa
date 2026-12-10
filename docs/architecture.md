@@ -25,13 +25,13 @@ DB의 RLS·RPC가 다시 권한을 검사합니다.
 
 ```text
 app/                 URL과 1:1. 데이터 함수 호출 + feature 컴포넌트 조립. 전역 헤더·푸터는 layout.tsx
-  admin/_components/ 관리자 shell, 대시보드 탭(행사·재수집 제외·제보·의견·명소·공지)마다 자기 데이터를 조회하는 서버 컴포넌트
+  admin/_components/ 관리자 shell, 대시보드 탭(행사·재수집 제외·제보·의견·명소·공지·배너)마다 자기 데이터를 조회하는 서버 컴포넌트
 features/
   events/            행사 탐색·상세·관리 (model, queries, cache, mappers, seo, components, admin/)
-    model/           event.ts(타입), event-state.ts(진행·신청 상태), event-list.ts(필터·정렬·인기 행사),
+    model/           event.ts(타입), event-state.ts(진행·신청 상태), event-list.ts(필터·정렬),
                      review-status.ts, taxonomy.ts, location.ts(지도 링크, 가볼만한 곳 근처 행사), venue.ts(장소 사전으로 빈 주소 채우기), badges.ts, format.ts
     components/      카드·이미지·상태 배지처럼 목록과 상세가 함께 쓰는 부품
-      browse/        목록 화면(검색·정렬·분야 탭·인기 배너)
+      browse/        목록 화면(검색·정렬·분야 탭·홈 배너 노출 여부)
       detail/        상세 화면(정보 목록·하단 버튼·공유·조회수 기록)
     admin/           관리자 queries·actions·components·schemas(행사 폼 검증)
       image/         포스터 업로드·외부 이미지 가져오기·최적화·Storage 저장
@@ -45,6 +45,7 @@ features/
     admin/           관리자 queries·actions·components·schemas, image/(대표 사진 업로드·3:2 WebP 최적화·240×240 썸네일·Storage 저장)
   blog/              블로그(2026-12-09). 글 원본은 content/blog/*.md. model/(frontmatter 검증 post.ts, 마크다운 부분집합 markdown.ts),
                      posts.ts(빌드 때 파일 읽기), model/link-categories.ts(본문 링크의 행사·장소 분야 표), seo.ts(metadata·BlogPosting·RSS·IndexNow 주소), components/(목록·본문). 쓰는 법은 docs/blog-writing.md
+  banners/           홈 위쪽 이미지 배너 (model, queries, cache, mappers, components, admin/). admin/image/는 2:1·4:1 비율 확인(맞으면 정확히 맞추고 다르면 자르지 않음)·WebP 최적화·Storage 저장(2026-12-09)
   notices/           공지·업데이트와 상단 공지 띠 (model, queries, cache, mappers, components, admin/)
   reports/           방문자 행사 제보 (schemas, actions, components, admin/)
   feedback/          방문자 서비스 의견 (schemas, actions, components, admin/)
@@ -90,7 +91,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | --- | --- | --- |
 | `/` | 정적(SSG + 온디맨드) | `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR). 예전 `/?q=`·`/?category=`는 `proxy.ts`가 308 리다이렉트 |
 | `/topics/[topic]` | 정적(SSG + 온디맨드, 6개 미리 생성) | 위와 같음. 카테고리 SEO 페이지 6개. `dynamicParams = false` 및 `proxy.ts`가 없는 토픽 404 |
-| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/`와 `/topics/[topic]`이 함께 쓰는 분야 탭·배너(많이 보는 행사, 브라우저 현재 시각으로 종료 제외). 탭을 바꿔도 다시 그리지 않음 |
+| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/`와 `/topics/[topic]`이 함께 쓰는 분야 탭·홈 배너(`features/banners`, 공개한 관리자 배너를 최근 공개순으로, 홈에서만 보임). 탭을 바꿔도 다시 그리지 않음. 배너 저장 시 `public-home-banners` tag와 `/`를 온디맨드 갱신(2026-12-09) |
 | `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
 | `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(`proxy.ts`) |
 | `/months/[month]` | 정적(SSG + 온디맨드), 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 달 넘김은 매월 1일 크론이 갱신하고, 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
@@ -129,7 +130,7 @@ flowchart LR
   Cache --> Pub["lib/supabase/public.ts<br/>publishable key, 세션 없음 = anon"]
   Pub --> RLS["RLS: published 행만"]
   Q --> Map["mappers.ts: DB 행(생성 타입) → Event"]
-  Page --> Model["features/events/model/event-list.ts<br/>filterEvents·sortEvents·selectPopularEvents"]
+  Page --> Model["features/events/model/event-list.ts<br/>filterEvents·sortEvents"]
 ```
 
 - 행사 수가 적어 전체 목록 하나만 `revalidate: false`(무기한)로 캐시하고, 관리자가 저장할 때 `updateTag` + `revalidatePath`로만 무효화합니다(2026-12-08).
@@ -184,6 +185,7 @@ pgTAP(`supabase/tests/database/`)으로 실제 권한을 확인했습니다. 정
 | `events` | 공개 행만 읽기. 쓰기는 권한 오류(42501) | 읽기·추가·수정. **직접 delete 불가**(RPC만) | `01_public_access`, `03_event_admin_rpc`, `08_admin_policies_per_command` |
 | `event_sources`, `event_occurrences`, `places` | 공개 행사·공개 명소에 딸린 행만 읽기 | 읽기·추가·수정·삭제 | `01_public_access`, `08_admin_policies_per_command` |
 | `notices` | 공개한 글만 읽기. 쓰기는 권한 오류(42501) | 읽기·추가·수정·삭제 | `09_notices_and_place_activity` |
+| `home_banners` | 공개한 배너만 읽기. 쓰기는 권한 오류(42501) | 읽기·추가·수정·삭제 | `11_home_banners` |
 | `event_reports`, `site_feedback` | 직접 쓰기 불가(권한 오류), 조회는 0행 | 읽기·상태 변경·삭제 | `01_public_access`, `07_api_role_grants`, `08_admin_policies_per_command` |
 | `admin_users` | 접근 불가 | 접근 불가(`is_admin()` RPC로만 확인) | `07_api_role_grants` |
 | `public_submission_rate_limits`(private) | 함수 실행 불가 | 함수 실행 불가(서버만) | `02_rate_limit` |
@@ -196,6 +198,7 @@ Supabase는 table 권한(grant)을 기본으로 넓게 줍니다. migration `202
 `event-images` bucket은 공개 URL로 누구나 볼 수 있지만, 목록 조회(list)는 관리자만 할 수 있습니다.
 관리자가 포스터를 올리면 원본(`events/<id>.webp`, 최대 1600px) 옆에 지도 핀용 썸네일(`events/<id>-thumb.webp`, 폭 240px)도 저장합니다. 이름 규칙은 `features/events/model/event-image-thumbnail.ts`에 있습니다.
 관리자가 장소 사진을 올리면 같은 `event-images` bucket 안에 상세용(`places/<id>.webp`, 3:2 최대 1200×800px)과 목록 썸네일(`places/<id>-thumb.webp`, 240×240px)을 함께 저장합니다. 이름 규칙은 `features/places/model/place-photo.ts`에 있습니다.
+홈 배너 이미지는 같은 bucket의 `banners/<uuid>.webp`(모바일 2:1 최대 1600px, PC 4:1 최대 2400px)입니다. 두 장 합쳐 server action 본문 한도(4MB)를 넘지 않게 한 장씩 먼저 올리고, 저장·삭제 때 어느 배너도 쓰지 않는 파일을 지웁니다(`features/banners/admin/image/storage.ts`).
 
 ---
 

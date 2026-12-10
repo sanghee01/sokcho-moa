@@ -460,3 +460,36 @@ values
     null
   )
 on conflict (id) do nothing;
+
+-- 홈 배너 샘플(2026-12-09). 이미지는 public/sample-banners/의 정적 파일이다.
+-- 1번은 모바일·PC 이미지와 바깥 주소(새 탭), 2번은 모바일 이미지만 있고 사이트 안 경로(같은 탭), 3번은 비공개다.
+insert into public.home_banners (id, title, link_url, mobile_image_url, desktop_image_url, is_published, published_at)
+values
+  (
+    '50000000-0000-4000-8000-000000000001',
+    '[샘플] 속초 겨울 바다 축제 12.20 – 12.31 속초해수욕장',
+    'https://example.org/sokcho-moa-demo/winter-sea-festival',
+    '/sample-banners/festival-mobile.svg',
+    '/sample-banners/festival-desktop.svg',
+    true,
+    now()
+  ),
+  (
+    '50000000-0000-4000-8000-000000000002',
+    '[샘플] 가볼만한 곳이 생겼어요',
+    '/places',
+    '/sample-banners/places-mobile.svg',
+    null,
+    true,
+    now() - interval '1 day'
+  ),
+  (
+    '50000000-0000-4000-8000-000000000003',
+    '[샘플] 아직 공개하지 않은 배너',
+    '/notices',
+    '/sample-banners/places-mobile.svg',
+    null,
+    false,
+    null
+  )
+on conflict (id) do nothing;
