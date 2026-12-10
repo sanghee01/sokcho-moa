@@ -75,7 +75,7 @@ test("관리자가 배너를 올려 공개하면 방문자 홈에 바로 보이�
 
   await loginAsAdmin(page);
   await page.goto("/admin?tab=banners");
-  await expect(page.getByRole("link", { name: new RegExp(HIDDEN_BANNER.replace(/[[\]]/g, "\\$&")) })).toContainText("비공개");
+  await expect(page.getByRole("link", { name: HIDDEN_BANNER })).toContainText("비공개");
   await page.getByRole("link", { name: "배너 추가" }).click();
   await expect(page).toHaveURL("/admin/banners/new");
 
@@ -95,7 +95,7 @@ test("관리자가 배너를 올려 공개하면 방문자 홈에 바로 보이�
   await page.getByRole("button", { name: "배너 저장" }).click();
   // 저장하면 배너 목록으로 돌아와 공개 상태를 바로 본다(2026-12-09 사용자 결정).
   await expect(page).toHaveURL(/\/admin\?tab=banners&result=banner-saved/);
-  const savedBanner = page.getByRole("link", { name: new RegExp(title.replace(/[[\]]/g, "\\$&")) });
+  const savedBanner = page.getByRole("link", { name: title });
   await expect(savedBanner).toContainText("공개");
 
   try {
