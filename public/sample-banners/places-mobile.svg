@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 540" role="img" aria-label="샘플 배너: 가볼만한 곳 메뉴 안내">
+  <rect width="1080" height="540" fill="#e8f3f7"/>
+  <rect x="760" y="120" width="240" height="300" rx="28" fill="#0b6b88"/>
+  <text x="64" y="150" fill="#0a3443" font-family="sans-serif" font-size="40" font-weight="700">샘플 배너 · 모바일 이미지만</text>
+  <text x="64" y="260" fill="#0a3443" font-family="sans-serif" font-size="76" font-weight="700">가볼만한 곳이</text>
+  <text x="64" y="350" fill="#0a3443" font-family="sans-serif" font-size="76" font-weight="700">생겼어요</text>
+</svg>

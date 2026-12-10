@@ -1,6 +1,7 @@
 import { ActionFeedback } from "@/components/admin/action-feedback";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
+import { AdminBannersTab } from "@/app/admin/_components/banners-tab";
 import { AdminEventsTab } from "@/app/admin/_components/events-tab";
 import { AdminExclusionsTab } from "@/app/admin/_components/exclusions-tab";
 import { AdminNoticesTab } from "@/app/admin/_components/notices-tab";
@@ -19,6 +20,7 @@ const adminTabs = [
   { id: "feedback", label: "접수된 의견" },
   { id: "places", label: "장소" },
   { id: "notices", label: "공지" },
+  { id: "banners", label: "배너" },
 ] as const;
 
 type AdminTab = (typeof adminTabs)[number]["id"];
@@ -72,6 +74,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {selectedTab === "feedback" && <AdminFeedbackTab />}
       {selectedTab === "places" && <AdminPlacesTab />}
       {selectedTab === "notices" && <AdminNoticesTab />}
+      {selectedTab === "banners" && <AdminBannersTab />}
     </AdminShell>
   );
 }

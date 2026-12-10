@@ -25,7 +25,8 @@ export interface AnalyticsEventParams {
       content_type: "event";
       content_id: string;
       // place_detail: 즐길거리 상세의 "근처에서 열리는 행사", site_search: 통합 검색 결과(2026-11-21)
-      content_source: "event_list" | "related_events" | "popular_events" | "event_map" | "place_detail" | "site_search";
+      // popular_events(홈 "지금 많이 보는 행사")는 2026-12-09에 관리자 배너로 바꾸며 뺐다. 배너 클릭은 select_promotion으로 센다.
+      content_source: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search";
       event_category: string;
     }
     | {
@@ -34,6 +35,13 @@ export interface AnalyticsEventParams {
       content_source: "place_list" | "site_search" | "similar_places" | "event_map";
       place_category: string;
     };
+  // 홈 위쪽 관리자 배너를 눌렀을 때(2026-12-09, GA4 권장 이벤트 이름). 홈 page_view 대비 클릭률로 배너 자리를 유지할지 정한다.
+  // creative_slot: 몇 번째 장인지(home_top_1부터). 뒤쪽 장이 거의 눌리지 않으면 배너 수를 줄인다.
+  select_promotion: {
+    promotion_id: string;
+    promotion_name: string;
+    creative_slot: string;
+  };
   sort_changed: {
     sort_method: string;
   };
@@ -138,6 +146,7 @@ export type AnalyticsEvent = keyof AnalyticsEventParams;
 const analyticsEventNames = {
   event_detail_viewed: true,
   select_content: true,
+  select_promotion: true,
   sort_changed: true,
   status_tab_changed: true,
   application_link_clicked: true,

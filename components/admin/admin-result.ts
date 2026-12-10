@@ -10,6 +10,8 @@ const adminResultMessages = {
   "place-deleted": "명소를 삭제했습니다.",
   "notice-saved": "공지를 저장했습니다.",
   "notice-deleted": "공지를 삭제했습니다.",
+  "banner-saved": "배너를 저장했습니다.",
+  "banner-deleted": "배너를 삭제했습니다.",
 } as const;
 
 export type AdminResult = keyof typeof adminResultMessages;
