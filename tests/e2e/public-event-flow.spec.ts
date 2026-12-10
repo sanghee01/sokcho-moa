@@ -433,7 +433,7 @@ test("진행중과 마감 탭으로 참여 가능한 행사와 지난 기록을 
   await expect(endedEvent).toBeVisible();
   await expect(endedEvent.getByText("종료된 행사예요", { exact: true })).toBeVisible();
   await expect(endedEvent.getByText("신청이 마감된 행사예요", { exact: true })).toHaveCount(0);
-  // 마감 탭에서도 위쪽 배너(많이 보는 행사)는 보이므로, 진행 중 행사가 빠졌는지는 마감 행사 목록 안에서 확인한다(2026-11-06).
+  // 마감 탭에서도 위쪽 배너는 보이므로, 진행 중 행사가 빠졌는지는 마감 행사 목록 안에서 확인한다(2026-11-06).
   await expect(page.getByRole("region", { name: "마감 행사" }).getByRole("link", { name: /바다빛 가족 문화축제/ })).toHaveCount(0);
 });
 

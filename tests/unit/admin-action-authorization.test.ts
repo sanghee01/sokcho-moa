@@ -28,6 +28,8 @@ vi.mock("next/cache", () => ({
   updateTag: mocks.updateTag,
 }));
 
+import * as bannerActions from "@/features/banners/admin/actions";
+import * as bannerImageActions from "@/features/banners/admin/image/actions";
 import * as eventActions from "@/features/events/admin/actions";
 import * as eventImageActions from "@/features/events/admin/image/actions";
 import * as eventImportActions from "@/features/events/admin/candidate/actions";
@@ -126,6 +128,19 @@ const cases: Array<[string, string, () => Promise<unknown>]> = [
     isPublished: "on",
   }))],
   ["notices/admin/actions", "deleteNoticeAction", () => noticeActions.deleteNoticeAction(adminState, form({ id: ID, confirmation: "delete" }))],
+  ["banners/admin/actions", "saveHomeBannerAction", () => bannerActions.saveHomeBannerAction(adminState, form({
+    title: "속초 겨울 바다 축제",
+    linkUrl: "https://example.org/festival",
+    mobileImageUrl: "/sample-banners/festival-mobile.svg",
+    desktopImageUrl: "",
+    isPublished: "on",
+  }))],
+  ["banners/admin/actions", "deleteHomeBannerAction", () => bannerActions.deleteHomeBannerAction(adminState, form({ id: ID, confirmation: "delete" }))],
+  ["banners/admin/image/actions", "uploadHomeBannerImageAction", () => bannerImageActions.uploadHomeBannerImageAction({ ...imageState, notice: null }, form({
+    slot: "mobile",
+    image: new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "banner.jpg", { type: "image/jpeg" }),
+    imageSelectionToken: "selection-1",
+  }))],
   ["reports/admin/actions", "setEventReportReviewStatusAction", () => reportActions.setEventReportReviewStatusAction({
     id: ID,
     status: "reviewed",
@@ -145,6 +160,8 @@ const modules = {
   "places/admin/actions": placeActions,
   "places/admin/image/actions": placeImageActions,
   "notices/admin/actions": noticeActions,
+  "banners/admin/actions": bannerActions,
+  "banners/admin/image/actions": bannerImageActions,
   "reports/admin/actions": reportActions,
   "feedback/admin/actions": feedbackActions,
 };

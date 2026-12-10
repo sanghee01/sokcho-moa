@@ -99,8 +99,11 @@ export function BannerCarousel({ label, slides }: { label: string; slides: React
             <ChevronRight {...iconProps} />
           </button>
           {/* 점과 멈춤 버튼은 보이는 모양은 작게 두고 누르는 영역을 44px로, 사이를 8px로 둔다. 예전에는 24px이 서로 붙어 있었다(2026-11-07).
-              이 줄이 장의 아래 44px을 차지하므로 장 내용은 banner-styles.ts의 bannerSlideBottomSpaceClassName만큼 아래를 비운다. */}
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2">
+              이 줄이 장의 아래 44px을 차지한다. 장 안에 따로 누르는 글자·버튼을 두면 아래 44px(pb-11)을 비운다.
+              이미지 한 장으로 된 홈 배너는 장 전체가 링크라 점이 이미지 아래쪽 가운데에 겹친다(2026-12-09).
+              관리자가 올린 밝은 이미지 위에서도 흰 점이 보이게, 점 줄 뒤에 높이 20px의 어두운 알약(image-scrim)을 깐다(2026-12-09).
+              알약은 보이는 모양일 뿐이고 누르는 영역은 그대로 버튼마다 44px이다. */}
+          <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center justify-center gap-2 before:absolute before:inset-x-1 before:inset-y-3 before:rounded-full before:bg-image-scrim">
             {slides.map((_, index) => (
               <button
                 key={index}
@@ -108,7 +111,7 @@ export function BannerCarousel({ label, slides }: { label: string; slides: React
                 onClick={() => goTo(index)}
                 aria-label={`${index + 1}번째 배너 보기`}
                 aria-current={index === current ? "true" : undefined}
-                className="inline-flex size-11 items-center justify-center"
+                className="relative inline-flex size-11 items-center justify-center"
               >
                 <span className={`block h-1.5 rounded-full transition-all ${index === current ? "w-4 bg-on-image" : "w-1.5 bg-on-image/50"}`} />
               </button>
@@ -117,7 +120,7 @@ export function BannerCarousel({ label, slides }: { label: string; slides: React
               type="button"
               onClick={() => setPaused((value) => !value)}
               aria-label={paused ? "배너 자동 넘김 다시 켜기" : "배너 자동 넘김 멈추기"}
-              className="inline-flex size-11 items-center justify-center text-on-image"
+              className="relative inline-flex size-11 items-center justify-center text-on-image"
             >
               {paused ? <Play {...iconProps} size={14} /> : <Pause {...iconProps} size={14} />}
             </button>

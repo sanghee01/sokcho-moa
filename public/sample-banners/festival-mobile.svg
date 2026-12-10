@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 540" role="img" aria-label="샘플 배너: 속초 겨울 바다 축제">
+  <rect width="1080" height="540" fill="#0b6b88"/>
+  <circle cx="900" cy="140" r="90" fill="#f6c86b"/>
+  <path d="M0 400 C 200 360, 350 440, 540 400 S 880 360, 1080 400 V540 H0Z" fill="#3a93ae"/>
+  <text x="64" y="150" fill="#ffffff" font-family="sans-serif" font-size="40" font-weight="700">샘플 배너 · 모바일 2:1</text>
+  <text x="64" y="260" fill="#ffffff" font-family="sans-serif" font-size="84" font-weight="700">속초 겨울 바다 축제</text>
+  <text x="64" y="340" fill="#ffffff" font-family="sans-serif" font-size="40" font-weight="600">12.20 – 12.31 · 속초해수욕장</text>
+</svg>

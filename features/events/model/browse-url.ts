@@ -103,10 +103,10 @@ export function calendarRedirectHref(params: EventSearchParams) {
 }
 
 /**
- * 상단 "지금 많이 보는 행사" 배너 노출 여부(2026-12-08).
- * 토픽 페이지(/topics/*)에서는 다른 분야 인기 행사가 먼저 보여 해당 토픽 목록을 밀어내므로 홈(/)에서만 노출한다.
+ * 홈 위쪽 배너 노출 여부(2026-12-08). 토픽 페이지(/topics/*)에서는 배너가 해당 토픽 목록을 밀어내므로 홈(/)에서만 노출한다.
+ * 배너 내용은 2026-12-09에 "지금 많이 보는 행사"에서 관리자 배너로 바뀌었고, 보여 주는 자리 규칙은 그대로다.
  */
-export function shouldShowPopularBanner(pathname: string, query?: string | null) {
+export function shouldShowHomeBanner(pathname: string, query?: string | null) {
   if (pathname !== "/") return false;
   return !Boolean(query?.trim());
 }
