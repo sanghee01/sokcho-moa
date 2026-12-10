@@ -120,12 +120,3 @@ export function legacyHomeEventListHref(params: EventSearchParams) {
 export function calendarRedirectHref(params: EventSearchParams) {
   return buildEventBrowseHref(params, { view: undefined, month: undefined, status: undefined }, EVENT_LIST_PATH);
 }
-
-/**
- * 행사 목록 틀의 위쪽 배너(관리자 홈 배너) 노출 여부(2026-12-08). 토픽 페이지(/topics/*)에서는 배너가 해당 토픽 목록을 밀어내므로 전체 목록에서만 노출한다.
- * 목록을 홈(/)에서 /events로 옮기며 배너도 그대로 따라갔다. 홈은 같은 배너를 맨 위에 따로 둔다(2026-12-09). /events에 둘지는 오너 결정 전이다.
- */
-export function shouldShowHomeBanner(pathname: string, query?: string | null) {
-  if (pathname !== EVENT_LIST_PATH) return false;
-  return !Boolean(query?.trim());
-}

@@ -31,7 +31,7 @@ features/
     model/           event.ts(타입), event-state.ts(진행·신청 상태), event-list.ts(필터·정렬),
                      review-status.ts, taxonomy.ts, location.ts(지도 링크, 가볼만한 곳 근처 행사), venue.ts(장소 사전으로 빈 주소 채우기), badges.ts, format.ts
     components/      카드·이미지·상태 배지처럼 목록과 상세가 함께 쓰는 부품
-      browse/        목록 화면(검색·정렬·분야 탭·홈 배너 노출 여부)
+      browse/        목록 화면(검색·정렬·분야 탭)
       detail/        상세 화면(정보 목록·하단 버튼·공유·조회수 기록)
     admin/           관리자 queries·actions·components·schemas(행사 폼 검증)
       image/         포스터 업로드·외부 이미지 가져오기·최적화·Storage 저장
@@ -89,7 +89,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/` | 정적(SSG + 온디맨드) | 사이트 요약 화면(2026-12-09): 관리자 홈 배너 → "이번 주 속초 행사"(7일, 모자라면 "다가오는 속초 행사" 14일. `features/events/components/home/home-events-section`, 4주 안 후보를 브라우저 현재 시각(KST)으로 다시 고름) → "요즘 속초 가볼만한 곳"(관리자 "홈 노출" `places.home_featured` 최대 4곳 + 빈 자리는 분류마다 1곳, `features/places/model/home-featured-places.ts`). 예전 `/?q=`·`/?category=`·목록 조건(`?status=`·`?sort=` 등)은 `proxy.ts`가 308 리다이렉트 |
 | `/events` | 정적(SSG + 온디맨드) | 행사 목록(예전 홈). `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR) |
 | `/topics/[topic]` | 정적(SSG + 온디맨드, 6개 미리 생성) | 위와 같음. 카테고리 SEO 페이지 6개. `dynamicParams = false` 및 `proxy.ts`가 없는 토픽 404 |
-| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/events`와 `/topics/[topic]`이 함께 쓰는 분야 탭·홈 배너(`features/banners`, 공개한 관리자 배너를 최근 공개순으로, `/events`에서만 보임. 홈은 `app/page.tsx`가 같은 배너를 맨 위에 둠). 탭을 바꿔도 다시 그리지 않음. 배너 저장 시 `public-home-banners` tag와 `/`·`/events`를 온디맨드 갱신(2026-12-09) |
+| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/events`와 `/topics/[topic]`이 함께 쓰는 분야 탭. 탭을 바꿔도 다시 그리지 않음. 관리자 홈 배너(`features/banners`)는 홈(`app/page.tsx`)에만 두고(2026-12-11), 배너 저장 시 `public-home-banners` tag와 `/`를 온디맨드 갱신 |
 | `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
 | `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(`proxy.ts`) |
 | `/months/[month]` | 정적(SSG + 온디맨드), 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 달 넘김은 매월 1일 크론이 갱신하고, 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |

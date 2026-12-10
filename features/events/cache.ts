@@ -9,7 +9,7 @@ export const PUBLIC_EVENTS_CACHE_TAG = "public-events";
 
 /** 행사가 바뀌면 다시 만들어야 하는 공개 경로. 무효화 경로의 원본은 이 함수 하나다. */
 function publicEventPaths(slug?: string | null) {
-  // 홈(/)의 "이번 주 속초 행사"·배너와 행사 목록(/events)을 함께 다시 만든다(2026-12-09 홈 개편).
+  // 홈(/)의 "이번 주 속초 행사"와 행사 목록(/events)을 함께 다시 만든다(2026-12-09 홈 개편).
   const paths = ["/", EVENT_LIST_PATH, "/map", "/sitemap.xml", EVENT_RSS_PATH, ...eventTopics.map((topic) => topic.path)];
   if (slug) paths.push(`/events/${slug}`);
   return paths;

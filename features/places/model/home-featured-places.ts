@@ -9,6 +9,9 @@ export const HOME_FEATURED_PLACES_TITLE = "요즘 속초 가볼만한 곳";
 /** 홈에 싣는 장소 수이자 관리자가 "홈 노출"을 켤 수 있는 최대 수. 모바일 가로 한 줄·데스크톱 4열이 빈칸 없이 찬다. */
 export const HOME_FEATURED_PLACE_LIMIT = 4;
 
+/** 관리자 장소 목록의 "홈 노출만 보기" 주소 값(`/admin?tab=places&filter=home-featured`, 2026-12-11). */
+export const HOME_FEATURED_FILTER = "home-featured";
+
 /** 지금 켜 둔 수(featuredCount, 이번에 켤 곳은 빼고 센 수)로 한 곳을 더 켤 수 있는지. 관리자 화면과 server action이 함께 쓴다. */
 export function canTurnOnHomeFeatured(featuredCount: number) {
   return featuredCount < HOME_FEATURED_PLACE_LIMIT;

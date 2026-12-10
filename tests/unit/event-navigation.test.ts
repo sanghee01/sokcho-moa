@@ -3,10 +3,8 @@ import {
   buildEventBrowseHref,
   carriedEventParams,
   clearEventFiltersHref,
-  shouldShowHomeBanner,
   withEventBrowsePath,
 } from "@/features/events/model/browse-url";
-import { eventCategories } from "@/features/events/model/taxonomy";
 
 // 2026-12-09: 행사 목록이 홈(/)에서 /events로 옮겨 가 경로 없는 목록 링크의 기본 경로가 /events다.
 describe("event browse navigation", () => {
@@ -70,14 +68,5 @@ describe("event browse navigation", () => {
 
     expect(buildEventBrowseHref(params)).toBe("/topics/festival?category=festival");
     expect(carriedEventParams(params)).toEqual([["category", "festival"]]);
-  });
-
-  it("홈 배너는 행사 목록(/events)에서만 보여 주고 모든 토픽 페이지와 검색 조건에서는 숨긴다", () => {
-    expect(shouldShowHomeBanner("/events")).toBe(true);
-    expect(shouldShowHomeBanner("/events", "   ")).toBe(true);
-    expect(shouldShowHomeBanner("/events", "바다빛")).toBe(false);
-    for (const category of eventCategories) {
-      expect(shouldShowHomeBanner(`/topics/${category}`)).toBe(false);
-    }
   });
 });

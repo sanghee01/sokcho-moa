@@ -9,7 +9,7 @@ import {
 import { analyticsData } from "@/lib/analytics/events";
 
 // 한 장의 상자. 비율을 고정해 이미지가 뜨기 전에도 자리를 잡는다(화면 밀림 없음).
-// 1024px(lg) 미만 2:1 모바일 이미지, 이상 4:1 PC 이미지(2026-12-09 사용자 결정, .ai/DESIGN.md 홈·주제 목록 > 배너).
+// 1024px(lg) 미만 2:1 모바일 이미지, 이상 4:1 PC 이미지(2026-12-09 사용자 결정, .ai/DESIGN.md 홈 > 배너).
 const slideClassName = "relative block aspect-2/1 overflow-hidden bg-surface-muted lg:aspect-4/1";
 
 /**
