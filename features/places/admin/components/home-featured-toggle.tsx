@@ -19,11 +19,13 @@ const UNEXPECTED_ERROR = "홈 노출을 바꾸지 못했습니다. 잠시 후 �
  * 4곳이 다 찼으면(canTurnOn이 false) 꺼진 곳의 버튼을 막는다. 켜진 곳은 언제든 끌 수 있다.
  * 바꾼 뒤에는 화면을 다시 불러와 "홈 노출 n/4"와 다른 버튼의 막힘이 함께 바뀌게 한다.
  */
-export function HomeFeaturedToggle({ id, placeName, initialFeatured, canTurnOn }: {
+export function HomeFeaturedToggle({ id, placeName, initialFeatured, canTurnOn, describedBy }: {
   id: string;
   placeName: string;
   initialFeatured: boolean;
   canTurnOn: boolean;
+  /** 옆에 보이는 도움말의 id(수정 화면). 화면 읽기 프로그램이 별의 뜻을 함께 읽는다. */
+  describedBy?: string;
 }) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState(initialFeatured);
@@ -57,6 +59,7 @@ export function HomeFeaturedToggle({ id, placeName, initialFeatured, canTurnOn }
         type="button"
         aria-pressed={featured}
         aria-label={`홈 노출, ${placeName}`}
+        aria-describedby={describedBy}
         disabled={isPending || isBlocked}
         onClick={handleClick}
         className={homeFeaturedStarClassName}
