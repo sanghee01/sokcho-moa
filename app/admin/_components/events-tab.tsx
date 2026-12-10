@@ -1,4 +1,6 @@
+import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { getButtonClassName } from "@/components/ui/button-styles";
+import { getFilterChipClassName } from "@/components/ui/filter-chip-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { toAdminEventListItem } from "@/features/events/admin/mappers";
 import { EventReviewRow } from "@/features/events/admin/components/event-review-row";
@@ -17,6 +19,13 @@ function adminPageHref(page: number, status?: string) {
 const pageLinkClassName = `${getButtonClassName({ variant: "neutral" })} min-w-11`;
 const currentPageClassName = `${getButtonClassName({ variant: "tonal" })} min-w-11`;
 const unavailablePageClassName = `${pageLinkClassName} pointer-events-none opacity-60`;
+
+interface EventStatusFilter {
+  /** 없으면 "전체" */
+  status?: EventReviewStatus;
+  label: string;
+  count: number;
+}
 
 function paginationPages(currentPage: number, totalPages: number) {
   if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
@@ -41,25 +50,46 @@ export async function AdminEventsTab({ status, requestedPage }: { status?: Event
     eventPage = await getAdminEvents({ status, page: currentPage });
   }
   const { events } = eventPage;
+  const statusFilters: EventStatusFilter[] = [
+    { label: "전체", count: eventReviewStatuses.reduce((sum, key) => sum + statusCounts[key], 0) },
+    ...eventReviewStatuses.map((key) => ({ status: key, label: eventReviewStatusLabels[key], count: statusCounts[key] })),
+  ];
 
   return (
     <>
-      <section className="mt-8 grid gap-4 sm:grid-cols-3">
-        {eventReviewStatuses.map((key) => (
-          <TransitionLink key={key} href={adminPageHref(1, key)} className={`rounded-card p-5 ring-1 ${status === key ? "bg-primary text-on-primary ring-primary" : "bg-surface ring-line"}`}>
-            <p className="text-label font-bold opacity-75">{eventReviewStatusLabels[key]}</p>
-            <p className="mt-2 text-title-1">{statusCounts[key]}</p>
-          </TransitionLink>
-        ))}
-      </section>
-
-      <section className="mt-10" aria-labelledby="admin-events-title">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h1 id="admin-events-title" className="text-title-2 text-content-strong">행사 관리</h1>
-          {/* 위 관리자 메뉴의 "행사 등록"이 이 화면의 primary라, 같은 곳으로 가는 이 버튼은 보조 색으로 둔다(.ai/DESIGN.md Button). */}
-          {/* 버튼 모양 링크라 모서리 스피너를 끈다(admin-shell.tsx와 같은 이유). */}
-          <TransitionLink href="/admin/events/new" showPendingIndicator={false} className={getButtonClassName({ variant: "tonal" })}>신규 행사</TransitionLink>
-        </div>
+      <section aria-labelledby="admin-events-title">
+        {/* 행사를 넣는 길(직접 등록·후보 JSON)과 재수집 제외를 행사 탭 안에 모은다(2026-12-09 사용자 결정). 직접 등록이 이 화면의 primary다. */}
+        {/* 버튼 모양 링크라 모서리 스피너를 끈다. 44px 버튼에서는 글자 옆에 붙어 "["처럼 보였다(2026-11-07 사용자 결정). */}
+        <AdminPageHeader
+          title="행사 관리"
+          titleId="admin-events-title"
+          actions={<>
+            <TransitionLink href="/admin/events/new" prefetch={false} showPendingIndicator={false} className={getButtonClassName({ variant: "primary" })}>행사 등록</TransitionLink>
+            <TransitionLink href="/admin/import" prefetch={false} showPendingIndicator={false} className={getButtonClassName({ variant: "neutral" })}>후보 JSON</TransitionLink>
+            <TransitionLink href="/admin?tab=exclusions" prefetch={false} showPendingIndicator={false} className={getButtonClassName({ variant: "neutral" })}>재수집 제외</TransitionLink>
+          </>}
+        />
+        {/* 검수 상태 필터. 예전의 큰 숫자 카드 3개는 행사 탭에만 있어 탭을 바꿀 때마다 제목 줄이 오르내렸고 자리도 많이 차지했다.
+            공개 화면 분야 칩(FilterChip)과 같은 모양의 한 줄로 바꿔 제목 줄을 다른 탭과 같은 자리에 둔다(2026-12-10 사용자 피드백). */}
+        <nav aria-label="검수 상태" className="mb-4 flex flex-wrap gap-x-2">
+          {statusFilters.map((filter) => {
+            const isSelected = filter.status === status;
+            return (
+              <TransitionLink
+                key={filter.status ?? "all"}
+                href={adminPageHref(1, filter.status)}
+                showPendingIndicator={false}
+                aria-current={isSelected ? "page" : undefined}
+                className="group inline-flex min-h-11 items-center"
+              >
+                <span className={`${getFilterChipClassName(isSelected)} gap-1.5`}>
+                  {filter.label}
+                  <span className="tabular-nums">{filter.count.toLocaleString("ko-KR")}</span>
+                </span>
+              </TransitionLink>
+            );
+          })}
+        </nav>
         <div className="overflow-x-auto rounded-card bg-surface ring-1 ring-line">
           <table className="min-w-full text-left text-label">
             <thead className="bg-surface-subtle text-content-muted"><tr><th className="px-4 py-3">행사</th><th className="px-4 py-3 text-right">조회수</th><th className="px-4 py-3">상태</th><th className="px-4 py-3">출처</th><th className="px-4 py-3">작업</th></tr></thead>

@@ -59,7 +59,8 @@ export async function saveNoticeAction(
   if (!result.data) return adminActionFailed("이미 삭제되었거나 권한이 없는 공지입니다. 목록을 새로고침해 주세요.");
 
   expirePublicNotices();
-  redirect(adminResultHref(`/admin/notices/${result.data.id}`, "notice-saved"));
+  // 저장하면 공지 목록으로 돌아간다. 배너와 같다(2026-12-09 사용자 결정).
+  redirect(adminResultHref("/admin?tab=notices", "notice-saved"));
 }
 
 export async function deleteNoticeAction(

@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { getAdminNotices } from "@/features/notices/admin/queries";
@@ -8,11 +9,8 @@ import { formatNoticeDate, isNoticeKind, noticeKindLabels } from "@/features/not
 export async function AdminNoticesTab() {
   const notices = await getAdminNotices();
   return (
-    <section className="mt-10" aria-labelledby="admin-notices-title">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 id="admin-notices-title" className="text-title-2 text-content-strong">공지 {notices.length}개</h1>
-        <TransitionLink href="/admin/notices/new" showPendingIndicator={false} className={getButtonClassName({ variant: "tonal" })}>공지 쓰기</TransitionLink>
-      </div>
+    <section aria-labelledby="admin-notices-title">
+      <AdminPageHeader title={`공지 ${notices.length}개`} titleId="admin-notices-title" actions={<TransitionLink href="/admin/notices/new" showPendingIndicator={false} className={getButtonClassName({ variant: "primary" })}>공지 쓰기</TransitionLink>} />
       {notices.length === 0 && <p className="rounded-card bg-surface p-6 text-content-muted ring-1 ring-line">아직 쓴 공지가 없습니다.</p>}
       <div className="grid gap-3">
         {notices.map((row) => (

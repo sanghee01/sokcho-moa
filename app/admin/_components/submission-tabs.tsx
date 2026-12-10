@@ -1,3 +1,4 @@
+import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { SubmissionReviewCard } from "@/components/admin/submission-review-card";
 import { deleteSiteFeedbackAction, setSiteFeedbackReviewStatusAction } from "@/features/feedback/admin/actions";
 import { toSiteFeedbackCardData } from "@/features/feedback/admin/mappers";
@@ -12,10 +13,8 @@ import { getAdminEventReports } from "@/features/reports/admin/queries";
 export async function AdminReportsTab() {
   const reports = await getAdminEventReports();
   return (
-    <section className="mt-10" aria-labelledby="admin-reports-title">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 id="admin-reports-title" className="text-title-2 text-content-strong">접수된 제보 {reports.length}건</h1>
-      </div>
+    <section aria-labelledby="admin-reports-title">
+      <AdminPageHeader title={`접수된 제보 ${reports.length}건`} titleId="admin-reports-title" />
       <div className="space-y-3">
         {reports.map((report) => (
           <SubmissionReviewCard
@@ -36,10 +35,8 @@ export async function AdminReportsTab() {
 export async function AdminFeedbackTab() {
   const feedback = await getAdminSiteFeedback();
   return (
-    <section className="mt-10" aria-labelledby="admin-feedback-title">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 id="admin-feedback-title" className="text-title-2 text-content-strong">접수된 의견 {feedback.length}건</h1>
-      </div>
+    <section aria-labelledby="admin-feedback-title">
+      <AdminPageHeader title={`접수된 의견 ${feedback.length}건`} titleId="admin-feedback-title" />
       <div className="space-y-3">
         {feedback.map((item) => (
           <SubmissionReviewCard
