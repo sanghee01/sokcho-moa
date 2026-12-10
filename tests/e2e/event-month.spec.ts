@@ -7,7 +7,7 @@ const currentMonth = currentSeoulMonth();
 const nextMonth = currentSeoulMonth(new Date(), 1);
 
 test("행사 목록의 월별 탭으로 이번 달 행사 페이지에 가면 제목과 행사 카드만 보이고 요약 문장은 화면에 없다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events");
   await page.getByRole("navigation", { name: "행사 상태" }).getByRole("link", { name: "월별" }).click();
 
   await expect(page).toHaveURL(new RegExp(`${currentMonth.path}$`));
@@ -22,7 +22,7 @@ test("월별 페이지에서는 상태 탭의 월별이 선택되고, 진행중 
   const views = page.getByRole("navigation", { name: "행사 상태" });
   await expect(views.locator('a[aria-current="page"]')).toHaveText("월별");
   await views.getByRole("link", { name: "진행중" }).click();
-  await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/events");
 });
 
 test("월별 페이지 위쪽 화살표로 다음 달과 이전 달을 오간다", async ({ page }) => {

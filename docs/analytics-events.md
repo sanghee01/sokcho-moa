@@ -22,8 +22,9 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | 이벤트 | 발생 시점 | 주요 파라미터 | 역할 |
 | --- | --- | --- | --- |
 | `event_detail_viewed` | 행사 상세가 표시될 때마다. 뒤로·앞으로 가기로 숨겨 둔 상세가 다시 보일 때도 `page_view`처럼 센다(2026-11-24) | `event_slug`, `event_category`, `event_audiences`, `application_available` | 상세 도달 |
-| `select_content` | 목록·관련 행사·지도 장소 카드·통합 검색에서 행사나 장소를 선택할 때 | 행사: `content_type` = `event`, `content_id`, `content_source`(`event_list`, `related_events`, `event_map`, `place_detail`, `site_search`. `popular_events`는 2026-12-09 많이 보는 행사 배너를 없애며 뺌), `event_category`. 장소(2026-11-21): `content_type` = `place`, `content_id`(장소 slug), `content_source`(`place_list`, `site_search`, `similar_places`, `event_map`), `place_category` | 상세 진입 출처, 상세에서 다른 행사로 이어 가는지. 장소는 가볼만한 곳 목록·검색·지도 가운데 어디서 고르는지 |
-| `select_promotion` | 홈 위쪽 관리자 배너를 누를 때(2026-12-09) | `promotion_id`(배너 uuid), `promotion_name`(배너 설명), `creative_slot`(`home_top_<보이던 순서, 1부터>`) | 배너를 계속 둘지, 몇 장까지 돌릴지. 순서별 클릭으로 뒤쪽 장이 보이기는 하는지 본다 |
+| `select_content` | 목록·관련 행사·지도 장소 카드·통합 검색·홈 구역 카드에서 행사나 장소를 선택할 때 | 행사: `content_type` = `event`, `content_id`, `content_source`(`event_list`, `related_events`, `event_map`, `place_detail`, `site_search`, `home_weekly_events` 홈 "이번 주 속초 행사"(2026-12-09). `popular_events`는 2026-12-09 많이 보는 행사 배너를 없애며 뺌), `event_category`. 장소(2026-11-21): `content_type` = `place`, `content_id`(장소 slug), `content_source`(`place_list`, `site_search`, `similar_places`, `event_map`, `home_featured_places` 홈 "요즘 많이 찾는 가볼만한 곳"(2026-12-09)), `place_category` | 상세 진입 출처, 상세에서 다른 행사로 이어 가는지. 장소는 가볼만한 곳 목록·검색·지도 가운데 어디서 고르는지 |
+| `select_promotion` | 홈 맨 위와 행사 목록(`/events`) 위쪽 관리자 배너를 누를 때(2026-12-09) | `promotion_id`(배너 uuid), `promotion_name`(배너 설명), `creative_slot`(`home_top_<보이던 순서, 1부터>`) | 배너를 계속 둘지, 몇 장까지 돌릴지. 순서별 클릭으로 뒤쪽 장이 보이기는 하는지 본다 |
+| `home_view_all_clicked` | 홈 구역 아래 "전체 보기" 버튼을 누를 때(2026-12-09 홈 개편) | `home_section`(`weekly_events` → `/events`, `featured_places` → `/places`) | 홈이 목록으로 가는 입구 노릇을 하는지. 같은 구역의 `select_content`(`home_*`)와 비교해 카드를 바로 고르는지, 전체를 보러 가는지 본다 |
 | `sort_changed` | 정렬 칩으로 정렬 기준을 실제로 변경할 때 | `sort_method`(`latest` 행사일순·기본, `views` 조회순) | 정렬 선호도. 2026-11-06 기본을 `published`에서 `latest`로 바꾸고 `published`·`deadline` 칩을 뺐으므로 그 전후 값을 따로 본다. |
 | `application_link_clicked` | 신청·예매 링크를 선택할 때 | `event_slug`, `event_category`, `link_position` | 주요 이벤트. 참여 의도 |
 | `source_link_clicked` | 공식 원문·안내 링크를 선택할 때 | `event_slug`, `event_category`, `link_position`, `source_type` | 주요 이벤트. 정보 검증·참여 의도 |
@@ -174,6 +175,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 - `map_category`, `event_count`, `reason`(지도 탭, 2026-11-16 등록)
 - 등록할 것(2026-11-21 출시 때): `content_type`, `place_category`, `link_type`, `select_method`, `notice_kind`, `region`·`surface`(지역 select `place_region_changed` 전용, 2026-11-22 — `select_content` 출처는 `content_source`를 본다), `place_region`(장소 상세의 지역, 2026-11-22). `place_slug`·`content_id`·`notice_id`는 값이 계속 늘어나 등록하지 않는다
 - `creative_slot`(홈 배너 클릭 순서, 값이 `home_top_1`~몇 개뿐, 2026-12-09 등록). `promotion_id`·`promotion_name`은 배너마다 늘어나 등록하지 않고, 필요하면 탐색 분석에서 이벤트 파라미터로 본다
+- 등록할 것(2026-12-09 홈 개편 배포 때): `home_section`. 홈 카드 출처는 이미 등록한 `content_source`의 새 값(`home_weekly_events`, `home_featured_places`)이라 따로 등록하지 않는다
 - `in_app_browser`(유입 경로, 2026-11-17 등록, 2026-12-06부터 `gtag('config', ...)`·이벤트 파라미터 직접 전송으로 실제 값 수집)
 
 `event_slug`, `place_name`, 날짜처럼 값 종류가 계속 늘어나는 항목은 등록하지 않는다. 행사 상세에서 일어난 이벤트는 모든 이벤트에 자동으로 붙는 페이지 경로로 행사를 구분한다.

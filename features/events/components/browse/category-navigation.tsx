@@ -4,10 +4,11 @@ import { usePathname } from "next/navigation";
 import { useOptimistic } from "react";
 import { getFilterChipClassName } from "@/components/ui/filter-chip-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
+import { EVENT_LIST_PATH } from "@/features/events/model/browse-url";
 import { categoryLabels, eventCategories } from "@/features/events/model/taxonomy";
 
 const topicLinks = [
-  { href: "/", label: "전체" },
+  { href: EVENT_LIST_PATH, label: "전체" },
   ...eventCategories.map((category) => ({
     href: `/topics/${category}`,
     label: categoryLabels[category],
@@ -18,7 +19,7 @@ const topicLinks = [
 const MONTH_PATH_PATTERN = /^\/months\/(\d{4}-(?:0[1-9]|1[0-2]))(?:\/[^/]+)?$/;
 
 /**
- * 주소에 맞는 분야 탭 링크. 홈·분야 목록에서는 분야 목록(/topics/*)으로 가고, 월별 페이지에서는 같은 달 안에서 분야만 거른다
+ * 주소에 맞는 분야 탭 링크. 행사 목록(/events)·분야 목록에서는 분야 목록(/topics/*)으로 가고, 월별 페이지에서는 같은 달 안에서 분야만 거른다
  * (2026-11-15 사용자 결정: 월별 페이지도 홈과 같은 헤더를 쓰고 탭을 누르면 그 달의 그 분야를 본다). 상세·제보·관리자에는 탭이 없다.
  */
 function getCategoryLinks(pathname: string) {
@@ -29,7 +30,7 @@ function getCategoryLinks(pathname: string) {
       ...eventCategories.map((category) => ({ href: `/months/${monthKey}/${category}`, label: categoryLabels[category] })),
     ];
   }
-  return pathname === "/" || pathname.startsWith("/topics/") ? topicLinks : null;
+  return pathname === EVENT_LIST_PATH || pathname.startsWith("/topics/") ? topicLinks : null;
 }
 
 /**

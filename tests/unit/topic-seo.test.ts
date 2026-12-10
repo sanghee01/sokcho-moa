@@ -28,7 +28,8 @@ vi.mock("@/components/ui/transition-link", () => ({
   TransitionLink: () => null,
 }));
 
-import { metadata as homeMetadata } from "@/app/(event-browse)/page";
+import { metadata as eventListMetadata } from "@/app/(event-browse)/events/page";
+import { metadata as homeMetadata } from "@/app/page";
 import sitemap from "@/app/sitemap";
 import {
   generateMetadata as generateTopicMetadata,
@@ -101,11 +102,18 @@ describe("event topic SEO", () => {
     ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 
-  it("홈 정적 metadata는 대표 경로(/)를 canonical로 사용한다", () => {
-    expect(homeMetadata).toMatchObject({
+  // 2026-12-09 홈 개편: 예전 홈의 제목("속초 행사·축제 일정")은 행사 목록(/events)이 넘겨받고, 홈은 브랜드 중심 제목을 쓴다.
+  it("행사 목록은 예전 홈 제목을 넘겨받고 /events를 canonical로 사용한다", () => {
+    expect(eventListMetadata).toMatchObject({
       title: { absolute: "속초모아 | 속초 행사·축제 일정" },
-      alternates: { canonical: "/" },
+      alternates: { canonical: "/events" },
     });
+  });
+
+  it("홈은 행사 목록과 다른 제목으로 대표 경로(/)를 canonical로 사용한다", () => {
+    expect(homeMetadata).toMatchObject({ alternates: { canonical: "/" } });
+    expect(homeMetadata.title).not.toEqual(eventListMetadata.title);
+    expect(homeMetadata.description).not.toEqual(eventListMetadata.description);
   });
 
   it("CollectionPage와 BreadcrumbList를 같은 대표 URL로 연결한다", () => {

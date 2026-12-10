@@ -1,5 +1,6 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import { getButtonClassName } from "@/components/ui/button-styles";
+import { EVENT_LIST_PATH } from "@/features/events/model/browse-url";
 import { InfoNote } from "@/features/places/components/info-note";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { ActivityPlaceRow, activityPlaceListClassName } from "@/features/places/components/activity-place-row";
@@ -48,7 +49,7 @@ export function ActivityListPage({ places, category }: { places: readonly Place[
       {groups.length === 0 && (
         <div className="mt-10">
           <p className="text-body text-content-muted">아직 올라온 곳이 없어요.</p>
-          <TransitionLink href="/" pendingLabel="행사 목록 불러오는 중" showPendingIndicator={false} className={`${getButtonClassName({ variant: "tonal" })} mt-4`}>진행 중인 행사 보기</TransitionLink>
+          <TransitionLink href={EVENT_LIST_PATH} pendingLabel="행사 목록 불러오는 중" showPendingIndicator={false} className={`${getButtonClassName({ variant: "tonal" })} mt-4`}>진행 중인 행사 보기</TransitionLink>
         </div>
       )}
       {emptyRegions.map((region) => (

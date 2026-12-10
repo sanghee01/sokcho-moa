@@ -23,7 +23,7 @@ const posterTagClassName = "inline-flex max-w-full items-center rounded-badge bg
  */
 interface EventCardProps {
   event: EventListItem;
-  contentSource?: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search";
+  contentSource?: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search" | "home_weekly_events";
   headingLevel?: 3 | 4;
   showCategory?: boolean;
   now?: Date;

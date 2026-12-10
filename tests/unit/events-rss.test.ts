@@ -45,7 +45,8 @@ describe("행사 RSS", () => {
     ], SITE_URL);
     const channel = xml.slice(0, xml.indexOf("<item>"));
 
-    expect(channel).toContain("<link>https://sokchomoa.com/</link>");
+    // 2026-12-09: 행사 피드의 채널 주소는 행사 목록(/events)이다.
+    expect(channel).toContain("<link>https://sokchomoa.com/events</link>");
     expect(channel).toContain('<atom:link href="https://sokchomoa.com/rss.xml" rel="self" type="application/rss+xml"/>');
     expect(channel).toContain("<language>ko</language>");
     expect(channel).toContain("<lastBuildDate>Tue, 10 Nov 2026 03:00:00 GMT</lastBuildDate>");

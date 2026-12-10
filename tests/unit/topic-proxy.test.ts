@@ -10,6 +10,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 import { NextRequest } from "next/server";
+import { HOME_EVENT_LIST_PARAMS } from "@/features/events/model/browse-url";
 import { config, proxy } from "@/proxy";
 
 afterEach(() => {
@@ -57,11 +58,13 @@ describe("topic proxy", () => {
     expect(supabaseMocks.getClaims).toHaveBeenCalledOnce();
   });
 
-  // 리다이렉트를 그리기 전에 보내려고 /?q=, /?category=, /months, /calendar를 둔다. 홈은 ?q=·?category=가 있을 때만, 그 밖의 공개 페이지에서는 돌지 않는다(2026-12-08).
+  // 리다이렉트를 그리기 전에 보내려고 /?q=, /?category=, 예전 홈 목록 조건, /months, /calendar를 둔다.
+  // 홈은 이 쿼리가 있을 때만, 그 밖의 공개 페이지에서는 돌지 않는다(2026-12-08, 목록 조건은 2026-12-09 /events 분리).
   it("proxy matcher가 리다이렉트할 주소와 관리자·주제 경로만 포함한다", () => {
     expect(config.matcher).toEqual([
       { source: "/", has: [{ type: "query", key: "q" }] },
       { source: "/", has: [{ type: "query", key: "category" }] },
+      ...HOME_EVENT_LIST_PARAMS.map((key) => ({ source: "/", has: [{ type: "query", key }] })),
       "/months",
       "/calendar",
       "/admin/:path*",
@@ -89,7 +92,7 @@ describe("redirect proxy", () => {
     const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/calendar?category=festival&view=month&month=2026-07&__browsePath=//evil.example"));
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("https://sokcho-moa.vercel.app/?category=festival");
+    expect(response.headers.get("location")).toBe("https://sokcho-moa.vercel.app/events?category=festival");
   });
 
   it.each(["/", "/topics/festival"])("예전 검색 주소 %s?q=는 통합 검색의 행사 결과로 308 리다이렉트한다", async (path) => {
@@ -100,7 +103,21 @@ describe("redirect proxy", () => {
   });
 
   it("검색어가 없는 홈은 그대로 통과시킨다", async () => {
-    const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/?q=%20&sort=views"));
+    const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/?q=%20"));
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  // 2026-12-09: 홈이 사이트 요약 화면이 되어 공유된 목록 링크(/?status=closed 등)는 같은 쿼리의 /events로 보낸다.
+  it("예전 홈 목록 주소는 같은 쿼리를 유지해 /events로 308 리다이렉트한다", async () => {
+    const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/?status=closed&sort=views&utm_source=kakao"));
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://sokcho-moa.vercel.app/events?status=closed&sort=views&utm_source=kakao");
+  });
+
+  it("목록 조건이 없는 홈(홈 화면 아이콘의 utm 등)은 그대로 통과시킨다", async () => {
+    const response = await proxy(new NextRequest("https://sokcho-moa.vercel.app/?utm_source=homescreen&utm_medium=app"));
 
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });

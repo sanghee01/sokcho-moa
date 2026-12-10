@@ -103,12 +103,12 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
       <JsonLd data={breadcrumbJsonLd} />
       {/* 맨 위의 "‹ 목록으로 돌아가기". 가볼만한 곳이 생겨 로고만으로는 어느 목록으로 가는지 알 수 없어 둔다(2026-11-21 사용자 결정). */}
       <div className="px-4 pt-1 lg:mb-4 lg:px-0 lg:pt-0">
-        <BackToListLink href="/" pendingLabel="행사 목록 불러오는 중" />
+        <BackToListLink href="/events" pendingLabel="행사 목록 불러오는 중" />
       </div>
       {/* 경로는 화면 읽기 프로그램용으로만 둔다. 넓은 화면에서도 보였지만 위 "목록으로 돌아가기"와 겹쳐 숨겼다(2026-11-21).
           안의 링크는 Tab 초점을 받으므로, 초점이 들어오면 보이게 해 보이지 않는 곳에 초점이 머물지 않게 한다(WCAG 2.4.7). */}
       <nav aria-label="현재 위치" className="sr-only text-label font-normal text-content-subtle focus-within:not-sr-only focus-within:block focus-within:px-4 focus-within:py-2 lg:focus-within:px-0">
-        <TransitionLink href="/" pendingLabel="행사 목록 불러오는 중" showPendingIndicator={false} className="text-primary-text hover:underline">{SITE_NAME}</TransitionLink>{" "}
+        <TransitionLink href="/" pendingLabel="홈 불러오는 중" showPendingIndicator={false} className="text-primary-text hover:underline">{SITE_NAME}</TransitionLink>{" "}
         <span aria-hidden="true">/</span>{" "}
         <TransitionLink href={eventTopicPath(event.category)} pendingLabel={`속초 ${categoryLabels[event.category]} 목록 불러오는 중`} showPendingIndicator={false} className="text-primary-text hover:underline">속초 {categoryLabels[event.category]}</TransitionLink>{" "}
         <span aria-hidden="true">/</span> {event.title}
@@ -161,7 +161,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
 
       <div className={`${lowerSectionClassName} flex justify-center`}>
         {/* 버튼 모양 링크의 모서리 스피너는 글자 옆 "["처럼 보여 쓰지 않는다(2026-11-07 관리자 버튼과 같은 결정, BackToListLink). */}
-        <BackToListLink href="/" pendingLabel="행사 목록 불러오는 중" appearance="button" />
+        <BackToListLink href="/events" pendingLabel="행사 목록 불러오는 중" appearance="button" />
       </div>
     </main>
   );

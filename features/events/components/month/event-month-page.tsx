@@ -5,7 +5,7 @@ import { EventMonthView } from "@/features/events/components/month/event-month-v
 import type { EventMonthPageData } from "@/features/events/month-page";
 import { toEventListItem } from "@/features/events/model/event-list";
 import { buildMonthStructuredData } from "@/features/events/month-seo";
-import { buildEventBrowseHref, withEventBrowsePath } from "@/features/events/model/browse-url";
+import { buildEventBrowseHref, EVENT_LIST_PATH, withEventBrowsePath } from "@/features/events/model/browse-url";
 import { getPublicEnv } from "@/lib/env";
 
 /**
@@ -21,7 +21,7 @@ export function EventMonthPage({ data }: { data: EventMonthPageData }) {
         <CategoryNavigation />
         {/* 행사 목록과 같은 자리의 상태 탭. 월별이 골라져 있고, 진행중·마감은 전체 분야의 행사 목록으로 간다. */}
         <div className="mt-4 border-b border-line">
-          <EventViewTabs current="month" activeHref="/" closedHref={buildEventBrowseHref(withEventBrowsePath({}, "/"), { status: "closed" })} />
+          <EventViewTabs current="month" activeHref={EVENT_LIST_PATH} closedHref={buildEventBrowseHref(withEventBrowsePath({}, EVENT_LIST_PATH), { status: "closed" })} />
         </div>
         <div className="mt-6">
           <EventMonthView month={month} category={category} events={events.map(toEventListItem)} previousMonth={previousMonth} nextMonth={nextMonth} renderedAt={now.toISOString()} />

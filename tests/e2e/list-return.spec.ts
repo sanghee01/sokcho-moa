@@ -52,7 +52,7 @@ test("목록으로 돌아올 때 스크롤이 미끄러지지 않고 바로 그 
 });
 
 test("행사 목록에서 상세에 갔다가 맨 아래 버튼으로 돌아가면 같은 위치로 돌아간다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events");
   const list = page.getByRole("region", { name: "행사 목록" });
   // 정적 HTML 목록이 브라우저 목록으로 바뀐 뒤에 카드를 잡는다. 바뀌기 전에 잡은 카드는 화면에서 떨어져 나간다.
   await expect(list).toHaveAttribute("data-live", "true");
@@ -66,7 +66,7 @@ test("행사 목록에서 상세에 갔다가 맨 아래 버튼으로 돌아가�
   await expect(page).toHaveURL(/\/events\//);
   await page.getByRole("link", { name: "목록으로 돌아가기" }).last().click();
 
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page).toHaveURL(/\/events$/);
   await expect.poll(() => getScrollY(page)).toBeGreaterThan(scrollBefore - 50);
 });
 

@@ -25,7 +25,7 @@ describe("buildSiteStructuredData", () => {
     expect(webpage).toMatchObject({
       "@type": "WebPage",
       "@id": "https://sokcho-moa.vercel.app/#webpage",
-      name: "속초모아 | 속초 행사·축제 일정",
+      name: "속초모아 | 속초 행사·가볼만한 곳·지도를 한곳에",
       primaryImageOfPage: { "@id": "https://sokcho-moa.vercel.app/#logo" },
     });
     expect(logo).toMatchObject({ "@type": "ImageObject", "@id": "https://sokcho-moa.vercel.app/#logo" });

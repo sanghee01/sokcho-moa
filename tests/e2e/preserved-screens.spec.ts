@@ -12,7 +12,7 @@ test.describe("숨겨 둔 화면의 전역 모양", () => {
   // 행사 상세는 하단 탭 대신 행동 바를 보인다. 상세를 떠난 뒤에도 그 규칙이 남아 목록에서 하단 탭이 사라졌다(2026-11-24 리뷰).
   test("행사 상세에서 목록으로 돌아오면 하단 탭이 다시 보인다", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium", "하단 탭은 md 미만에서만 보인다");
-    await page.goto("/");
+    await page.goto("/events");
     const bottomNavigation = page.locator("[data-bottom-nav]");
     await expect(bottomNavigation).toBeVisible();
 
@@ -21,7 +21,7 @@ test.describe("숨겨 둔 화면의 전역 모양", () => {
     await expect(bottomNavigation).toBeHidden();
     await page.getByRole("link", { name: "목록으로 돌아가기" }).first().click();
 
-    await expect(page).toHaveURL(/:\d+\/$/);
+    await expect(page).toHaveURL(/\/events$/);
     await expect(bottomNavigation).toBeVisible();
     await expect(primaryMenuLink(page, "지도")).toBeInViewport();
   });

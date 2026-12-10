@@ -9,7 +9,8 @@ import { iconProps } from "@/components/ui/icon";
 // 숨긴 메뉴(햄버거)보다 보이는 메뉴를 더 많이 쓰고(NN/g: 57% 대 86%), 탭이 3개면 360px에서도 라벨을 늘 보일 수 있다(2026-11-21 사용자 결정).
 // 이 파일은 도메인을 모르므로 주소와 이름만 둔다.
 const primaryDestinations = [
-  { href: "/", label: "행사", icon: CalendarDays, matches: (path: string) => path === "/" || /^\/(topics|months|events)(\/|$)/.test(path) },
+  // 행사 탭은 행사 목록(/events)으로 간다. 홈(/)은 사이트 요약 화면이라 어느 탭도 선택하지 않고, 로고로 간다(2026-12-09 홈 개편).
+  { href: "/events", label: "행사", icon: CalendarDays, matches: (path: string) => /^\/(topics|months|events)(\/|$)/.test(path) },
   { href: "/places", label: "가볼만한 곳", icon: MapPin, matches: (path: string) => /^\/places(\/|$)/.test(path) },
   { href: "/map", label: "지도", icon: MapIcon, matches: (path: string) => path === "/map" },
 ] as const;

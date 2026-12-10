@@ -8,6 +8,7 @@ import type { EventListItem } from "@/features/events/model/event-list";
 import {
   buildEventBrowseHref,
   clearEventFiltersHref,
+  EVENT_LIST_PATH,
   type EventSearchParams,
   withEventBrowsePath,
 } from "@/features/events/model/browse-url";
@@ -54,7 +55,7 @@ function getEmptyResultContent({
   return {
     title: `예정되거나 진행 중인 ${label} 일정이 아직 없어요`,
     description: "새 일정이 올라오면 여기에 보여 드릴게요.",
-    action: topicLabel ? { label: "전체 행사 보기", href: "/" } : undefined,
+    action: topicLabel ? { label: "전체 행사 보기", href: EVENT_LIST_PATH } : undefined,
   };
 }
 
@@ -92,7 +93,7 @@ export function EventBrowseContent({
   const browseParams = topic
     ? Object.fromEntries(Object.entries(rawParams).filter(([name]) => name !== "category"))
     : rawParams;
-  const navigationParams = withEventBrowsePath(browseParams, topic?.path ?? "/");
+  const navigationParams = withEventBrowsePath(browseParams, topic?.path ?? EVENT_LIST_PATH);
   const parsedFilters = parseEventFilters(rawParams);
   const filters = topic ? { ...parsedFilters, category: topic.category } : parsedFilters;
   const filteredEvents = filterEvents(events, filters, now);

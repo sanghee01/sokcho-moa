@@ -253,7 +253,8 @@ export function overlapsEventSchedule(event: EventListItem, range: { start: Date
   return eventScheduleRanges(event).some(({ start, end }) => end >= range.start && start < range.end);
 }
 
-function eventScheduleRanges(event: EventListItem) {
+/** 실제로 열리는 구간들. 회차형은 회차마다, 아니면 전체 기간 하나다. 홈의 "이번 주 행사"가 가장 가까운 날을 찾을 때도 쓴다. */
+export function eventScheduleRanges(event: EventListItem) {
   const values = event.scheduleMode === "occurrences"
     ? event.occurrences.map((occurrence) => ({ startsAt: occurrence.startsAt, endsAt: occurrence.endsAt }))
     : [{ startsAt: event.eventStartAt, endsAt: event.eventEndAt }];

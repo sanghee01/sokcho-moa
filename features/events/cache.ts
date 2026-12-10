@@ -1,4 +1,5 @@
 import { revalidatePath, updateTag } from "next/cache";
+import { EVENT_LIST_PATH } from "@/features/events/model/browse-url";
 import { isEventCategory } from "@/features/events/model/taxonomy";
 import { eventTopicPath, eventTopics } from "@/features/events/model/topics";
 import { EVENT_RSS_PATH } from "@/features/events/rss";
@@ -8,7 +9,8 @@ export const PUBLIC_EVENTS_CACHE_TAG = "public-events";
 
 /** 행사가 바뀌면 다시 만들어야 하는 공개 경로. 무효화 경로의 원본은 이 함수 하나다. */
 function publicEventPaths(slug?: string | null) {
-  const paths = ["/", "/map", "/sitemap.xml", EVENT_RSS_PATH, ...eventTopics.map((topic) => topic.path)];
+  // 홈(/)의 "이번 주 속초 행사"·배너와 행사 목록(/events)을 함께 다시 만든다(2026-12-09 홈 개편).
+  const paths = ["/", EVENT_LIST_PATH, "/map", "/sitemap.xml", EVENT_RSS_PATH, ...eventTopics.map((topic) => topic.path)];
   if (slug) paths.push(`/events/${slug}`);
   return paths;
 }
@@ -38,9 +40,9 @@ export function expireMonthBoundary() {
   revalidatePath("/months/[month]/[category]", "page");
 }
 
-/** IndexNow로 검색엔진에 알릴 경로: 홈, 행사 상세, 그 행사가 속한 토픽 페이지. 분류가 아닌 값은 건너뛴다. */
+/** IndexNow로 검색엔진에 알릴 경로: 홈, 행사 목록, 행사 상세, 그 행사가 속한 토픽 페이지. 분류가 아닌 값은 건너뛴다. */
 export function eventIndexNowPaths(slug: string, categories: readonly unknown[] = []) {
-  const paths = ["/", `/events/${slug}`];
+  const paths = ["/", EVENT_LIST_PATH, `/events/${slug}`];
   for (const category of categories) {
     if (typeof category === "string" && isEventCategory(category)) paths.push(eventTopicPath(category));
   }

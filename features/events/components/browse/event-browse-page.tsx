@@ -7,10 +7,9 @@ import { toEventListItem } from "@/features/events/model/event-list";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { buildTopicStructuredData } from "@/features/events/topic-seo";
 import { getPublicEnv } from "@/lib/env";
-import { buildSiteStructuredData } from "@/lib/seo/site-structured-data";
 
 /**
- * 홈(/)과 주제 페이지(/topics/[topic]) 본문. 정적 생성(SSG) + 관리자 온디맨드 갱신으로 서빙한다(2026-12-08).
+ * 행사 목록(/events)과 주제 페이지(/topics/[topic]) 본문. 정적 생성(SSG) + 관리자 온디맨드 갱신으로 서빙한다(2026-12-08).
  * 초기 HTML(Suspense fallback)에 기본 진행중 행사 목록과 제목·구조화 데이터를 그대로 담아 JS 없는 크롤러도
  * 모든 행사를 읽게 하고, 브라우저에서는 EventBrowseLive가 URL 조건(?status=closed, ?sort=views)과 현재 시각을 즉시 반영한다.
  */
@@ -20,13 +19,12 @@ export async function EventBrowsePage({ topic }: { topic?: EventTopic }) {
   const now = new Date();
   const renderedAt = now.toISOString();
   const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;
-  const jsonLd = topic
-    ? buildTopicStructuredData(topic, siteUrl)
-    : buildSiteStructuredData(siteUrl);
+  // 사이트 소개 구조화 데이터(WebSite·Organization)는 홈(/)에 둔다. 목록이 /events로 옮겨 가며 홈에 남겼다(2026-12-09).
+  const jsonLd = topic ? buildTopicStructuredData(topic, siteUrl) : null;
 
   return (
     <main id="main-content">
-      <JsonLd data={jsonLd} />
+      {jsonLd !== null && <JsonLd data={jsonLd} />}
 
       <div className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6">
         {/* 주제 페이지 제목은 화면 읽기 프로그램·검색엔진용으로만 남긴다. 소개 문장은 쓰지 않는다(2026-11-06). */}

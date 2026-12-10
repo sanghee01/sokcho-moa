@@ -86,9 +86,10 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 
 | 경로 | 렌더링 | 조립하는 것 |
 | --- | --- | --- |
-| `/` | 정적(SSG + 온디맨드) | `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR). 예전 `/?q=`·`/?category=`는 `proxy.ts`가 308 리다이렉트 |
+| `/` | 정적(SSG + 온디맨드) | 사이트 요약 화면(2026-12-09): 많이 보는 행사 배너 → "이번 주 속초 행사"(`features/events/components/home/home-weekly-events`, 넉넉한 후보를 브라우저 현재 시각(KST)으로 다시 고름) → "요즘 많이 찾는 가볼만한 곳"(`features/places/model/home-featured-places.ts`의 slug 4개, 매달 이 파일만 바꿈). 예전 `/?q=`·`/?category=`·목록 조건(`?status=`·`?sort=` 등)은 `proxy.ts`가 308 리다이렉트 |
+| `/events` | 정적(SSG + 온디맨드) | 행사 목록(예전 홈). `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR) |
 | `/topics/[topic]` | 정적(SSG + 온디맨드, 6개 미리 생성) | 위와 같음. 카테고리 SEO 페이지 6개. `dynamicParams = false` 및 `proxy.ts`가 없는 토픽 404 |
-| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/`와 `/topics/[topic]`이 함께 쓰는 분야 탭·홈 배너(`features/banners`, 공개한 관리자 배너를 최근 공개순으로, 홈에서만 보임). 탭을 바꿔도 다시 그리지 않음. 배너 저장 시 `public-home-banners` tag와 `/`를 온디맨드 갱신(2026-12-09) |
+| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/events`와 `/topics/[topic]`이 함께 쓰는 분야 탭·홈 배너(`features/banners`, 공개한 관리자 배너를 최근 공개순으로, `/events`에서만 보임. 홈은 `app/page.tsx`가 같은 배너를 맨 위에 둠). 탭을 바꿔도 다시 그리지 않음. 배너 저장 시 `public-home-banners` tag와 `/`·`/events`를 온디맨드 갱신(2026-12-09) |
 | `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
 | `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(`proxy.ts`) |
 | `/months/[month]` | 정적(SSG + 온디맨드), 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 달 넘김은 매월 1일 크론이 갱신하고, 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
@@ -110,7 +111,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `POST /api/events/[slug]/view` | 동적 | 요청 제한(IP·행사별 10분 10회) 뒤 service_role로 조회수 +1 RPC |
 | `GET /api/cron/month-boundary` | 동적 | 매월 1일 00:00 UTC(09:00 KST). `CRON_SECRET`이 맞을 때만 사이트맵과 월 페이지를 온디맨드 갱신(`features/events/cache.ts`) |
 | `/sitemap.xml` | 정적(SSG + 온디맨드) | 검색엔진용. 행사 저장 시 갱신하고, 달 넘김은 매월 1일 크론이 갱신 |
-| `/rss.xml` | 정적(`force-static`) + 온디맨드 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈 `<link rel="alternate">`로도 알림 |
+| `/rss.xml` | 정적(`force-static`) + 온디맨드 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈·`/events`의 `<link rel="alternate">`로도 알림 |
 | `/robots.txt`, `/indexnow-key.txt`, `/manifest.webmanifest` | 정적 | 검색엔진·PWA용 |
 
 ---

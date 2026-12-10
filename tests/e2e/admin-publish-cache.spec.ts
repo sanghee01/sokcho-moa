@@ -19,16 +19,17 @@ async function setReviewStatus(page: Page, buttonName: "공개" | "비공개로 
   await expect(row).toContainText(expectedText);
 }
 
-/** 로그인하지 않은 방문자의 요청으로 홈 목록과 상세를 읽는다. 관리자 브라우저의 화면 캐시와 섞이지 않게 한다. */
+/** 로그인하지 않은 방문자의 요청으로 행사 목록과 상세를 읽는다. 관리자 브라우저의 화면 캐시와 섞이지 않게 한다. */
 async function readPublicScreens(request: APIRequestContext) {
-  const home = await request.get("/");
+  // 행사 목록은 2026-12-09 홈 개편 때 홈(/)에서 /events로 옮겼다.
+  const home = await request.get("/events");
   const detail = await request.get(DETAIL_PATH);
   return { homeHtml: await home.text(), detailStatus: detail.status() };
 }
 
 // 2026-11-24 운영: cacheComponents 전환 뒤 공개한 행사가 홈 목록에 없고 상세는 404였다.
 // 2026-12-08 SSG + 온디맨드 갱신 전환 뒤 공개·비공개 직후 방문자 홈·상세에 즉시 반영되는지 확인한다.
-test("관리자가 공개·비공개하면 방문자의 홈 목록과 상세에 바로 반영된다", async ({ page, request }, testInfo) => {
+test("관리자가 공개·비공개하면 방문자의 행사 목록과 상세에 바로 반영된다", async ({ page, request }, testInfo) => {
   // 같은 DB 행을 바꾸므로 한 브라우저 설정에서만 실행한다.
   test.skip(testInfo.project.name !== "desktop-chromium", "DB 상태를 바꾸는 test는 desktop에서만 실행");
 

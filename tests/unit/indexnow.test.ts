@@ -16,6 +16,7 @@ describe("IndexNow", () => {
       null,
     ])).toEqual([
       "/",
+      "/events",
       "/events/summer-concert",
       "/topics/festival",
       "/topics/performance",
