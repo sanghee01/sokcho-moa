@@ -66,7 +66,7 @@ function MonthEventSection({
  * 행사 수·"오늘 기준" 같은 요약 문장은 방문자에게 필요 없어 화면에 쓰지 않고 검색 설명에만 쓴다(2026-11-15 사용자 결정).
  * 맨 위는 "‹ 2026년 11월 ›" 달 넘기기다. 열지 않는 달 쪽 화살표는 두지 않는다.
  * 연·월 드롭다운은 열리는 달이 몇 개뿐이라 쓰지 않는다(2026-11-15 사용자 결정).
- * 아직 참여할 수 있는 행사를 먼저, 끝난 행사를 아래에 둔다. 정적 생성(SSG) 뒤 브라우저 현재 시각으로 구역과 카드 상태를 보정한다(2026-12-08).
+ * 참여할 수 있는 행사, 신청만 마감된 행사, 끝난 행사 순이다. 정적 생성(SSG) 뒤 브라우저 현재 시각으로 구역과 카드 상태를 보정한다(2026-12-10).
  */
 export function EventMonthView({
   month,
@@ -84,7 +84,7 @@ export function EventMonthView({
   renderedAt: string;
 }) {
   const now = useCurrentTime(renderedAt);
-  const { current, ended } = partitionMonthEvents(events, now);
+  const { current, applicationClosed, ended } = partitionMonthEvents(events, now);
 
   return (
     <>
@@ -107,6 +107,7 @@ export function EventMonthView({
         </div>
       )}
       <MonthEventSection id="month-current-events" title="진행 중·예정 행사" events={current} showCategory={!category} now={now} />
+      <MonthEventSection id="month-application-closed-events" title="신청 마감 행사" events={applicationClosed} showCategory={!category} now={now} />
       <MonthEventSection id="month-ended-events" title="끝난 행사" events={ended} showCategory={!category} now={now} />
     </>
   );

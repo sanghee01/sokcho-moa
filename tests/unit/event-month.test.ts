@@ -85,10 +85,14 @@ describe("월별 행사 고르기", () => {
     const ongoing = makeEvent({ eventStartAt: "2026-11-06T00:00:00.000Z", eventEndAt: "2026-11-15T14:00:00.000Z" });
     const upcoming = makeEvent({ eventStartAt: "2026-11-19T04:30:00.000Z", eventEndAt: null });
 
-    expect(partitionMonthEvents([ended, ongoing, upcoming], NOV_15)).toEqual({ current: [ongoing, upcoming], ended: [ended] });
+    expect(partitionMonthEvents([ended, ongoing, upcoming], NOV_15)).toEqual({
+      current: [ongoing, upcoming],
+      applicationClosed: [],
+      ended: [ended],
+    });
   });
 
-  it("진행 중·예정 행사 안에서 신청이 마감된 행사는 참여·신청 가능한 행사 뒤로 보낸다", () => {
+  it("신청만 마감된 진행 중·예정 행사는 신청 마감 행사로 따로 나눈다", () => {
     const earlyClosed = makeEvent({
       slug: "early-closed",
       eventStartAt: "2026-11-16T01:00:00.000Z",
@@ -124,16 +128,15 @@ describe("월별 행사 고르기", () => {
       [laterClosed, upcomingApplicationUpcoming, earlyClosed, upcomingOpen, ongoingNoApplication],
       NOVEMBER,
     );
-    const { current, ended } = partitionMonthEvents(ordered, NOV_15);
+    const { current, applicationClosed, ended } = partitionMonthEvents(ordered, NOV_15);
 
     expect(ended).toEqual([]);
     expect(current.map((event) => event.slug)).toEqual([
       "ongoing-no-app",
       "upcoming-open",
       "upcoming-app-upcoming",
-      "early-closed",
-      "later-closed",
     ]);
+    expect(applicationClosed.map((event) => event.slug)).toEqual(["early-closed", "later-closed"]);
   });
 });
 

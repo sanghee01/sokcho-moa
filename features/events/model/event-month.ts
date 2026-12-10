@@ -80,11 +80,11 @@ export function isEventMonthPublic(month: EventMonth, events: Event[], now = new
 }
 
 /**
- * 아직 끝나지 않은 행사(진행 중·예정)와 끝난 행사를 나눈다.
- * 진행 중·예정 안에서는 참여·신청 가능한 행사를 먼저 보여 주고, 신청이 마감된 행사는 뒤쪽에 둔다(2026-12-08).
+ * 월 페이지 구역을 나눈다. 신청만 마감된 행사는 일정이 남아 있어 "끝난 행사"가 아니라 "신청 마감 행사"다(2026-12-10).
+ * 각 구역은 들어온 순서(시작일순)를 유지한다.
  */
 export function partitionMonthEvents<T extends EventListItem>(events: readonly T[], now = new Date()) {
-  const participable: T[] = [];
+  const current: T[] = [];
   const applicationClosed: T[] = [];
   const ended: T[] = [];
   for (const event of events) {
@@ -93,10 +93,10 @@ export function partitionMonthEvents<T extends EventListItem>(events: readonly T
     } else if (deriveApplicationState(event, now) === "closed") {
       applicationClosed.push(event);
     } else {
-      participable.push(event);
+      current.push(event);
     }
   }
-  return { current: [...participable, ...applicationClosed], ended };
+  return { current, applicationClosed, ended };
 }
 
 /**
