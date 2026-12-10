@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { HOME_FEATURED_PLACE_SLUGS, selectHomeFeaturedPlaces } from "@/features/places/model/home-featured-places";
+import {
+  HOME_FEATURED_PLACE_LIMIT,
+  canTurnOnHomeFeatured,
+  selectHomeFeaturedPlaces,
+} from "@/features/places/model/home-featured-places";
 import type { Place } from "@/features/places/model/place";
 
 let sequence = 0;
 
-/** 홈에 실을 수 있는 기본 장소: 운영 중, 분류 있음, 우리 사이트에 올린 사진(썸네일 있음)과 출처가 있다. */
+/** 빈 자리를 채울 수 있는 기본 장소: 운영 중, 분류 있음, 우리 사이트에 올린 사진(썸네일 있음)과 출처가 있다. 홈 노출은 꺼져 있다. */
 function makePlace(overrides: Partial<Place> = {}): Place {
   sequence += 1;
   const slug = overrides.slug ?? `place-${sequence}`;
@@ -38,6 +42,7 @@ function makePlace(overrides: Partial<Place> = {}): Place {
     statusNote: null,
     statusNoteUntil: null,
     verifiedOn: null,
+    homeFeatured: false,
     ...overrides,
   };
 }
@@ -47,48 +52,53 @@ function slugs(places: { slug: string }[]) {
 }
 
 describe("selectHomeFeaturedPlaces", () => {
-  it("운영자가 고른 장소를 정한 순서대로 4곳 보여 준다", () => {
-    const places = ["d", "c", "b", "a", "e"].map((slug) => makePlace({ slug }));
-    expect(slugs(selectHomeFeaturedPlaces(places, ["a", "b", "c", "d"]))).toEqual(["a", "b", "c", "d"]);
+  it("관리자가 홈 노출을 켠 곳을 가볼만한 곳 목록 순서로 먼저 싣는다. 사진이 없어도 싣는다", () => {
+    const water = makePlace({ slug: "water", activityCategory: "water", homeFeatured: true, imageUrl: null, imageCredit: null });
+    const nature = makePlace({ slug: "nature", activityCategory: "nature", homeFeatured: true });
+    const exhibition = makePlace({ slug: "exhibition", activityCategory: "exhibition", homeFeatured: true, imageUrl: "https://example.com/photo.jpg" });
+    const view = makePlace({ slug: "view", activityCategory: "view", homeFeatured: true });
+    expect(slugs(selectHomeFeaturedPlaces([view, exhibition, water, nature]))).toEqual(["nature", "water", "exhibition", "view"]);
   });
 
-  it("고른 곳이 없거나 운영 중이 아니면 건너뛰고, 모자란 자리는 운영 중이며 사진 있는 다른 곳으로 채운다", () => {
-    const picked = makePlace({ slug: "picked" });
-    const seasonal = makePlace({ slug: "seasonal", operationStatus: "seasonal_closed" });
-    const noPhoto = makePlace({ slug: "no-photo", imageUrl: null, imageCredit: null });
-    const noCredit = makePlace({ slug: "no-credit", imageCredit: null });
-    const externalPhoto = makePlace({ slug: "external-photo", imageUrl: "https://example.com/photo.jpg" }); // 썸네일이 없어 카드에 사진이 안 보임
-    const unclassified = makePlace({ slug: "unclassified", activityCategory: null });
-    const fillA = makePlace({ slug: "fill-a", name: "가 전시관" });
-    const fillB = makePlace({ slug: "fill-b", name: "나 전시관" });
-    const fillC = makePlace({ slug: "fill-c", name: "다 전시관" });
-    const places = [fillC, fillB, fillA, picked, seasonal, noPhoto, noCredit, externalPhoto, unclassified];
-    const selected = selectHomeFeaturedPlaces(places, ["missing", "seasonal", "picked"]);
-    expect(slugs(selected)).toEqual(["picked", "fill-a", "fill-b", "fill-c"]);
+  it("홈 노출을 켰어도 운영 중이 아니거나 사이트에 보이지 않는 곳은 싣지 않는다", () => {
+    const featured = { homeFeatured: true };
+    const seasonal = makePlace({ ...featured, slug: "seasonal", operationStatus: "seasonal_closed" });
+    const unclassified = makePlace({ ...featured, slug: "unclassified", activityCategory: null });
+    const hidden = makePlace({ ...featured, slug: "hidden", isPublished: false });
+    const open = makePlace({ ...featured, slug: "open" });
+    expect(slugs(selectHomeFeaturedPlaces([seasonal, unclassified, hidden, open]))).toEqual(["open"]);
   });
 
-  it("운영자가 고른 곳은 사진이 없어도 운영 중이면 싣는다", () => {
-    const noPhoto = makePlace({ slug: "no-photo", imageUrl: null, imageCredit: null });
-    const externalPhoto = makePlace({ slug: "external-photo", imageUrl: "https://example.com/photo.jpg" });
-    const fill = makePlace({ slug: "fill" });
-    const selected = selectHomeFeaturedPlaces([fill, externalPhoto, noPhoto], ["no-photo", "external-photo"]);
-    expect(slugs(selected)).toEqual(["no-photo", "external-photo", "fill"]);
+  it("빈 자리는 아직 없는 분류마다 1곳씩(분류 순서) 운영 중이며 사진 있는 곳으로 채운다", () => {
+    const featuredNature = makePlace({ slug: "featured-nature", name: "가", activityCategory: "nature", homeFeatured: true });
+    const otherNature = makePlace({ slug: "other-nature", name: "나", activityCategory: "nature" });
+    const waterNoPhoto = makePlace({ slug: "water-no-photo", name: "가", activityCategory: "water", imageUrl: null, imageCredit: null });
+    const waterClosedSeason = makePlace({ slug: "water-seasonal", name: "나", activityCategory: "water", operationStatus: "seasonal_closed" });
+    const water = makePlace({ slug: "water", name: "다", activityCategory: "water" });
+    const exhibitionA = makePlace({ slug: "exhibition-a", name: "가", activityCategory: "exhibition" });
+    const exhibitionB = makePlace({ slug: "exhibition-b", name: "나", activityCategory: "exhibition" });
+    const view = makePlace({ slug: "view", activityCategory: "view" });
+    const places = [view, exhibitionB, exhibitionA, water, waterClosedSeason, waterNoPhoto, otherNature, featuredNature];
+    expect(slugs(selectHomeFeaturedPlaces(places))).toEqual(["featured-nature", "water", "exhibition-a", "view"]);
   });
 
-  it("모자란 자리를 채우는 장소는 사진이 없으면 고르지 않는다", () => {
-    const picked = makePlace({ slug: "picked" });
-    const noPhoto = makePlace({ slug: "no-photo", name: "가 전시관", imageUrl: null, imageCredit: null });
-    const withPhoto = makePlace({ slug: "with-photo", name: "나 전시관" });
-    expect(slugs(selectHomeFeaturedPlaces([withPhoto, noPhoto, picked], ["picked"]))).toEqual(["picked", "with-photo"]);
+  it("분류마다 1곳으로도 모자라면 남은 곳을 목록 순서로 채우고, 그래도 모자라면 있는 만큼만 싣는다", () => {
+    const natureA = makePlace({ slug: "nature-a", name: "가", activityCategory: "nature" });
+    const natureB = makePlace({ slug: "nature-b", name: "나", activityCategory: "nature" });
+    const water = makePlace({ slug: "water", activityCategory: "water" });
+    expect(slugs(selectHomeFeaturedPlaces([natureB, water, natureA]))).toEqual(["nature-a", "water", "nature-b"]);
+    expect(selectHomeFeaturedPlaces([])).toEqual([]);
   });
 
-  it("같은 장소를 두 번 적어도 한 번만 보여 주고, 채울 장소가 모자라면 있는 만큼만 돌려준다", () => {
-    const only = makePlace({ slug: "only" });
-    expect(slugs(selectHomeFeaturedPlaces([only], ["only", "only"]))).toEqual(["only"]);
-    expect(selectHomeFeaturedPlaces([], ["only"])).toEqual([]);
+  it(`홈 노출을 ${HOME_FEATURED_PLACE_LIMIT}곳보다 많이 켰어도 ${HOME_FEATURED_PLACE_LIMIT}곳만 싣는다`, () => {
+    const places = ["a", "b", "c", "d", "e"].map((slug) => makePlace({ slug, homeFeatured: true }));
+    expect(slugs(selectHomeFeaturedPlaces(places))).toEqual(["a", "b", "c", "d"]);
   });
+});
 
-  it("설정 파일에는 서로 다른 장소 4곳을 적는다", () => {
-    expect(new Set(HOME_FEATURED_PLACE_SLUGS).size).toBe(4);
+describe("canTurnOnHomeFeatured", () => {
+  it(`이미 ${HOME_FEATURED_PLACE_LIMIT}곳을 켰으면 다른 곳을 더 켜지 못한다`, () => {
+    expect(canTurnOnHomeFeatured(HOME_FEATURED_PLACE_LIMIT - 1)).toBe(true);
+    expect(canTurnOnHomeFeatured(HOME_FEATURED_PLACE_LIMIT)).toBe(false);
   });
 });

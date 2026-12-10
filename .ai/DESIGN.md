@@ -222,12 +222,21 @@ class 하나로 함께 적용됩니다.
   링크는 링크로 보이도록 `primary-text` 글자 + 밑줄로 둡니다.
   묶음 제목("함께 만들기" 등)은 두지 않습니다.
 
-**홈** (`/`, 2026-12-09 홈 개편). 사이트 요약 화면입니다. 위에서부터:
+**홈** (`/`, 2026-12-09 홈 개편, 2026-12-10 홈 요약 명세 v1). 사이트 요약 화면입니다. 위에서부터:
 1. **배너**: 행사 목록과 같은 관리자 홈 배너(`HomeBannerCarousel`)를 모양·동작 그대로 맨 위에 둡니다. 분야 탭은 두지 않습니다.
-2. **이번 주 속초 행사**(`h2` `title-2`): `EventCard` 격자로 4개. 이번 주(월~일, KST) 남은 날에 열리는 행사를 가까운 날짜순으로, 모자라면 다가오는 행사로 채웁니다. 끝났거나 신청이 마감된 행사는 보이지 않습니다(`selectHomeEvents`). 아래 `tonal` 버튼 "속초 행사 일정 전체 보기" → `/events`.
-3. **요즘 많이 찾는 가볼만한 곳**(`h2` `title-2`): 운영자가 고른 4곳(`features/places/model/home-featured-places.ts`, 한 달에 한 번 바꿈)을 가볼만한 곳 목록과 같은 `ActivityPlaceRow`로 보입니다. 고른 곳은 공개·운영 중이면 사진이 없어도 싣고(사진 자리 없이 글만 보임), 없거나 운영 중이 아닌 자리만 사진 있는 다른 곳으로 채웁니다(2026-12-10 사용자 결정). 아래 `tonal` 버튼 "속초 가볼만한 곳 전체 보기" → `/places`.
+2. **이번 주 속초 행사**(`h2` `title-2`, 제목 오른쪽에 기간 캡션 `12.9 – 12.15`: `caption`, `content-subtle`, `tabular-nums`): `EventCard` 4개.
+   오늘(KST)부터 7일 안에 열리거나 진행 중인 공개 행사를 행사일순(`DEFAULT_EVENT_SORT`)으로 고릅니다. 4개가 안 되면 제목을 "다가오는 속초 행사"로 바꾸고 14일로 늘립니다.
+   그래도 없으면 "아직 올라온 일정이 없어요" 안내와 아래 버튼 하나만 둡니다. 끝났거나 신청이 마감된 행사는 넣지 않습니다(`selectHomeEventSchedule`).
+   홈은 정적 페이지라 제목·기간·카드는 브라우저가 지금 시각으로 다시 고릅니다(매일 다시 만들지 않음, 2026-12-10 사용자 결정).
+   격자는 `grid-cols-2 gap-x-3 gap-y-5`, `lg` 이상 `grid-cols-4 gap-6`입니다. `md`의 3열은 4개 중 1개가 혼자 남아 쓰지 않습니다.
+3. **요즘 속초 가볼만한 곳**(`h2` `title-2`, 제목은 `HOME_FEATURED_PLACES_TITLE` 한 곳에서 바꿈): `PlaceCard` 4개.
+   관리자 장소 목록·수정 화면의 "홈 노출"(최대 4곳)을 켠 곳 중 공개·정상 운영 중인 곳을 먼저 싣고, 사진이 없어도 싣습니다(2026-12-10 사용자 결정).
+   빈 자리는 아직 없는 분류마다 1곳씩(분류 순서) 정상 운영 중이며 사진 있는 곳으로 채웁니다. 모바일(`md` 미만)은 가로로 밀어 보는 한 줄, `md` 이상은 `grid-cols-4 gap-6`입니다.
 4. 블로그 구역은 블로그 기능이 합쳐진 뒤 같은 방식(최신 글 + "블로그 글 전체 보기")으로 더합니다. 지도는 홈에 두지 않고 주요 메뉴에만 둡니다.
-버튼 문구에 검색어("속초 행사", "속초 가볼만한 곳")를 일부러 넣습니다. "더보기"로 줄이지 않습니다(2026-12-09 사용자 결정). 홈에서는 주요 메뉴의 어느 탭도 현재 위치로 표시하지 않습니다.
+구역마다 `section` + `aria-labelledby`(그 `h2`)이고 틀은 `components/layout/home-section.tsx`입니다. "전체 보기" 버튼은 `tonal` `md` + 오른쪽 `ChevronRight` 16px이고,
+`lg` 미만은 내용 아래 폭 전체, `lg` 이상은 `h2` 줄 오른쪽 끝(자기 폭)에 둡니다. 버튼 문구에 검색어("속초 행사 일정 전체 보기", "속초 가볼만한 곳 전체 보기")를 일부러 넣습니다. "더보기"로 줄이지 않습니다(2026-12-09 사용자 결정).
+간격: 배너 → 첫 구역·구역 사이 32px(`lg` 48px), 제목 → 내용 12px(`lg` 16px), 내용 → 아래 버튼 16px, 마지막 구역 → 푸터 40px(`lg` 48px). 폭은 헤더와 같은 틀(`max-w-6xl` + 좌우 16px, `sm` 이상 24px)입니다.
+`h1` "속초모아 · 속초 행사와 가볼만한 곳을 한곳에"는 화면 읽기용(`sr-only`)입니다. 홈에서는 주요 메뉴의 어느 탭도 현재 위치로 표시하지 않습니다.
 
 **행사 목록·주제 목록** (`/events`, `/topics/*`). 예전 홈(`/`)의 목록을 2026-12-09에 `/events`로 옮겼습니다. 순서는 위에서부터입니다. 글은 최소로 둡니다(2026-11-06 사용자 결정).
 배너는 두 목록이 함께 쓰는 공통 틀(`app/(event-browse)/layout.tsx`)에, 분야 탭은 전역 헤더(`app/layout.tsx`)에 둡니다. 탭을 바꿀 때 아래 목록만 다시 불러오고
@@ -445,6 +454,7 @@ Tailwind 기본 `rounded-sm`·`rounded-md`·`rounded-lg`와 겹치지 않게 역
 | **ListRow**(줄 전체가 링크인 목록 줄) | `components/ui/list-row-styles.ts`의 `listRowLinkClassName`. 문의·가볼만한 곳·공지 목록이 씁니다. hover 배경이 글자에 붙지 않게 좌우 12px 안쪽 여백을 두고, 배경은 위아래 구분선 사이를 꼭 맞게 채웁니다(모서리를 둥글게 하거나 바깥으로 넓히면 구분선 밖으로 삐져나와 어색함, 2026-11-21 사용자 피드백) |
 | **BackToListLink**(상세 맨 위 목록 링크) | `components/ui/back-to-list-link.tsx`. "‹ 목록으로 돌아가기" 글자 링크(`text-label`, `content-muted`, 44px). 목록(행사 목록·분야, 월별, 가볼만한 곳·분류, 지도, 검색)에서 들어왔으면 브라우저 뒤로 가기처럼 그 화면의 그 위치(스크롤, 지도 카드와 확대 수준)로 돌아갑니다(2026-11-22 사용자 결정: "상세를 보고 돌아가면 이전 위치 그대로"). 바로 들어왔거나 다른 상세에서 왔으면 행사 상세는 행사 목록(`/`), 가볼만한 곳 상세는 `/places`로 갑니다(`components/layout/list-return.ts`). 맨 아래 `tonal` 버튼(`appearance="button"`)도 같은 부품입니다(2026-11-21 사용자 결정) |
 | **InfoNote**(안내 띠) | `features/places/components/info-note.tsx`(가볼만한 곳 목록만 써서 그 feature에 둠. 다른 화면도 쓰면 `components/ui`로 올림). 옅은 `primary-subtle` 바탕 + 왼쪽 4px `primary` 선 + 정보 아이콘, 한두 문장. 목록 위에서 방문 전에 꼭 알아야 할 것 한 가지만 알립니다(봄봄 방식, 2026-11-21) |
+| **PlaceCard**(홈 장소 카드) | `features/places/components/place-card.tsx`(2026-12-10 홈 요약 명세 v1). 카드 전체가 링크 하나. 사진 → 분류(`caption`, `content-subtle`) → 이름(`title-3`) → 한 줄 소개(모바일 `caption` 2줄 자름, `lg` `label`). 사진은 모바일 140px 정사각(썸네일), `md` 이상 4:3(원본), `rounded-card`, `object-cover`, 사진 위에 글자를 얹지 않고 비율로 자리를 먼저 잡습니다. **사진이 없는 카드**는 같은 비율의 `surface-muted` 상자 가운데에 지도 핀 아이콘을 둡니다(분류는 아래 글로 이미 보임). 이미지 없는 포스터 자리와 같은 중립 배경이고, 사진 없는 곳도 홈에 싣기로 한 결정(2026-12-10)에 맞춘 최소안입니다. 목록 줄(`ActivityPlaceRow`)과 달리 카드는 격자라 사진 자리를 빼면 줄이 어긋납니다 |
 | **ActivityPlaceRow**(즐길거리 목록 줄) | `features/places/components/activity-place-row.tsx`. 줄 전체가 링크 하나. 분류(전체 목록·분류 페이지에서는 생략) → 이름(`title-3`) + 운영 상태 배지(정상이 아닐 때만 1개) → 한 줄 소개(`label`, `content-muted`) → 요금 · 조건 태그(`caption`, `content-subtle`). 오른쪽에 80px 정사각 썸네일(`rounded-control`, 대체 텍스트는 비움: 이름이 옆에 글로 있음), 사진이 없으면 `ChevronRight`. 줄 사이는 `line` 구분선 |
 | **FormField** | `components/ui/form-field.tsx`. 라벨(위) + 입력창 + 도움말 + 칸 오류(아래, `role="alert"`, `danger`). 선택 칸만 `(선택)`. 입력창에는 `getFieldControlProps`로 `aria-invalid`·`aria-describedby`를 붙입니다. 관리자 폼과 로그인 폼도 같은 입력 스타일(`form-styles.ts`)을 써서 입력 글자가 16px입니다(예전에는 라벨의 14px·굵게를 물려받았음, 2026-11-07) |
 | **SearchField** | 둥근(`rounded-full`) 입력창, 글자 16px, 테두리 `line-input`, 왼쪽 돋보기. 헤더(`md` 이상, 높이 44px)와 검색 화면(`components/layout/site-search-field.tsx`, 높이 48px, 지우기 버튼)이 같은 모양이고 `search` 역할 이름은 "사이트 검색"입니다. 일반 GET 폼이라 `/search?q=`로 갑니다 |

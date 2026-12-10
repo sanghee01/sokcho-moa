@@ -34,5 +34,6 @@ export function mapPlaceRow(row: Tables<"places">): Place {
     statusNote: row.status_note,
     statusNoteUntil: row.status_note_until,
     verifiedOn: row.verified_on,
+    homeFeatured: row.home_featured,
   };
 }

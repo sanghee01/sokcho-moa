@@ -3,7 +3,13 @@
 import { adminResultHref } from "@/components/admin/admin-result";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { adminActionFailed, invalidInput, type AdminActionState } from "@/lib/action-state";
+import {
+  adminActionFailed,
+  buttonActionFailed,
+  invalidInput,
+  type AdminActionState,
+  type ButtonActionResult,
+} from "@/lib/action-state";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formString } from "@/lib/form-data";
 import { notifyIndexNow } from "@/lib/seo/indexnow";
@@ -15,7 +21,8 @@ import {
   removePlaceImage,
   uploadPlaceImage,
 } from "@/features/places/admin/image/storage";
-import { placeDeleteSchema, placeFormSchema } from "@/features/places/admin/schemas";
+import { placeDeleteSchema, placeFormSchema, placeHomeFeaturedSchema } from "@/features/places/admin/schemas";
+import { HOME_FEATURED_PLACE_LIMIT, canTurnOnHomeFeatured } from "@/features/places/model/home-featured-places";
 
 export async function savePlaceAction(
   _previousState: AdminActionState,
@@ -175,4 +182,37 @@ export async function deletePlaceAction(
   await cleanupUnusedPlaceImage(client, deleted[0].image_url ?? null, null);
   expirePublicPlaces();
   redirect(adminResultHref("/admin?tab=places", "place-deleted"));
+}
+
+/**
+ * 관리자 "홈 노출" 켜기·끄기(2026-12-10 사용자 결정). 홈 "요즘 속초 가볼만한 곳"에 먼저 싣는 장소를 고른다.
+ * 최대 4곳이다. 화면이 다섯 번째 버튼을 막아도 action은 직접 부를 수 있어 여기서도 센다.
+ * 두 관리자가 같은 순간에 서로 다른 곳을 켜면 5곳이 될 수 있지만, 홈은 4곳까지만 싣고(selectHomeFeaturedPlaces) 관리자 화면에 수가 보여 바로 고칠 수 있다.
+ */
+export async function setPlaceHomeFeaturedAction(input: unknown): Promise<ButtonActionResult> {
+  await requireAdmin();
+  const parsed = placeHomeFeaturedSchema.safeParse(input);
+  if (!parsed.success) return buttonActionFailed("홈 노출을 바꿀 장소를 확인해 주세요.");
+  const { id, featured } = parsed.data;
+
+  const client = await createSessionSupabaseClient();
+  if (featured) {
+    const { count, error } = await client
+      .from("places")
+      .select("id", { count: "exact", head: true })
+      .eq("home_featured", true)
+      .neq("id", id);
+    if (error) return buttonActionFailed("홈 노출 수를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.", error);
+    if (!canTurnOnHomeFeatured(count ?? 0)) {
+      return buttonActionFailed(`홈 노출은 ${HOME_FEATURED_PLACE_LIMIT}곳까지예요. 다른 곳의 홈 노출을 끈 뒤 다시 켜 주세요.`);
+    }
+  }
+
+  const { data, error } = await client.from("places").update({ home_featured: featured }).eq("id", id).select("id");
+  if (error) return buttonActionFailed("홈 노출을 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.", error);
+  // RLS에 막히거나 이미 삭제된 행이면 오류 없이 0행이다.
+  if (!data?.length) return buttonActionFailed("이미 삭제되었거나 권한이 없는 장소입니다. 목록을 새로고침해 주세요.");
+
+  expirePublicPlaces();
+  return { error: null };
 }

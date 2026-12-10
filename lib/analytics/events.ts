@@ -33,7 +33,7 @@ export interface AnalyticsEventParams {
     | {
       content_type: "place";
       content_id: string;
-      // home_featured_places: 홈의 "요즘 많이 찾는 가볼만한 곳" 카드(2026-12-09)
+      // home_featured_places: 홈의 "요즘 속초 가볼만한 곳" 카드(2026-12-09)
       content_source: "place_list" | "site_search" | "similar_places" | "event_map" | "home_featured_places";
       place_category: string;
     };

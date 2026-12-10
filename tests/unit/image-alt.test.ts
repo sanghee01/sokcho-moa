@@ -48,6 +48,7 @@ function makeActivityPlace(overrides: Partial<ActivityPlace> = {}): ActivityPlac
     statusNote: null,
     statusNoteUntil: null,
     verifiedOn: "2026-11-22",
+    homeFeatured: false,
     ...overrides,
   };
 }

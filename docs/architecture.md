@@ -14,7 +14,7 @@ DB의 RLS·RPC가 다시 권한을 검사합니다.
 | 화면 | 코드·DB | 뜻 |
 | --- | --- | --- |
 | 가볼만한 곳 | `ActivityPlace`, `activity_category`, 라우트 `/places` | 분류(`activity_category`)가 있어 사이트에 보이는 장소. 예전 주석의 "즐길거리"와 같다 |
-| 명소(관리자 화면) | 테이블 `places`, `Place` | 분류가 없는 장소까지 포함한 장소 전체. 분류가 없으면 사이트 어디에도 보이지 않는다 |
+| 명소(관리자 화면) | 테이블 `places`, `Place` | 분류가 없는 장소까지 포함한 장소 전체. 분류가 없으면 사이트 어디에도 보이지 않는다. "홈 노출"(`home_featured`, 최대 4곳)을 켠 곳은 홈에 먼저 실린다(2026-12-10) |
 | 지도 핀 | `MapPin` = `VenueMapPin`(행사 장소) \| `PlaceMapPin`(가볼만한 곳) | `features/map/model/map-pins.ts` |
 
 `places`의 `category`는 수집할 때의 자유 글(예: "공원")이고, 사이트에서 거르는 분류는 `activity_category`다.
@@ -86,7 +86,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 
 | 경로 | 렌더링 | 조립하는 것 |
 | --- | --- | --- |
-| `/` | 정적(SSG + 온디맨드) | 사이트 요약 화면(2026-12-09): 많이 보는 행사 배너 → "이번 주 속초 행사"(`features/events/components/home/home-weekly-events`, 넉넉한 후보를 브라우저 현재 시각(KST)으로 다시 고름) → "요즘 많이 찾는 가볼만한 곳"(`features/places/model/home-featured-places.ts`의 slug 4개, 매달 이 파일만 바꿈). 예전 `/?q=`·`/?category=`·목록 조건(`?status=`·`?sort=` 등)은 `proxy.ts`가 308 리다이렉트 |
+| `/` | 정적(SSG + 온디맨드) | 사이트 요약 화면(2026-12-09): 관리자 홈 배너 → "이번 주 속초 행사"(7일, 모자라면 "다가오는 속초 행사" 14일. `features/events/components/home/home-events-section`, 4주 안 후보를 브라우저 현재 시각(KST)으로 다시 고름) → "요즘 속초 가볼만한 곳"(관리자 "홈 노출" `places.home_featured` 최대 4곳 + 빈 자리는 분류마다 1곳, `features/places/model/home-featured-places.ts`). 예전 `/?q=`·`/?category=`·목록 조건(`?status=`·`?sort=` 등)은 `proxy.ts`가 308 리다이렉트 |
 | `/events` | 정적(SSG + 온디맨드) | 행사 목록(예전 홈). `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR) |
 | `/topics/[topic]` | 정적(SSG + 온디맨드, 6개 미리 생성) | 위와 같음. 카테고리 SEO 페이지 6개. `dynamicParams = false` 및 `proxy.ts`가 없는 토픽 404 |
 | (공통 틀) `app/(event-browse)/layout.tsx` | - | `/events`와 `/topics/[topic]`이 함께 쓰는 분야 탭·홈 배너(`features/banners`, 공개한 관리자 배너를 최근 공개순으로, `/events`에서만 보임. 홈은 `app/page.tsx`가 같은 배너를 맨 위에 둠). 탭을 바꿔도 다시 그리지 않음. 배너 저장 시 `public-home-banners` tag와 `/`·`/events`를 온디맨드 갱신(2026-12-09) |

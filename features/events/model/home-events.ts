@@ -1,77 +1,88 @@
-// 홈의 "이번 주 속초 행사"를 고르는 규칙(2026-12-09 홈 개편).
+// 홈의 "이번 주 속초 행사"를 고르는 규칙(2026-12-09 홈 개편, 2026-12-10 홈 요약 명세 v1 2-2로 바꿈).
 import {
-  eventScheduleRanges,
+  DEFAULT_EVENT_SORT,
   overlapsEventSchedule,
+  sortEvents,
   type EventListItem,
 } from "@/features/events/model/event-list";
-import { effectiveEnd, isEventClosedForDiscovery } from "@/features/events/model/event-state";
-import { getSeoulDateParts, getSeoulMidnight } from "@/lib/seoul-time";
+import { isEventClosedForDiscovery } from "@/features/events/model/event-state";
+import { formatShortDateRange } from "@/features/events/model/format";
+import { DAY_MS, getSeoulDateParts, getSeoulMidnight } from "@/lib/seoul-time";
 
 /** 홈에 보이는 행사 카드 수. 모바일 2열·데스크톱 4열 격자가 빈칸 없이 찬다. */
 export const HOME_EVENT_VISIBLE_LIMIT = 4;
 
-/**
- * 정적 생성 때 HTML에 넣어 두는 후보 수. 브라우저가 지금 시각 기준으로 끝난 행사를 빼고 다시 고른다.
- * 관리자 저장이 몇 주 없어도 남은 후보로 4칸을 채울 만큼 넉넉히 두되, 카드에 쓰는 필드만 실어 payload를 줄인다.
- */
-export const HOME_EVENT_CANDIDATE_LIMIT = 16;
+/** 먼저 보는 범위(오늘부터 7일). 이 안에 4개가 안 되면 14일로 늘리고 제목을 "다가오는 속초 행사"로 바꾼다. */
+export const HOME_EVENT_WEEK_DAYS = 7;
+export const HOME_EVENT_UPCOMING_DAYS = 14;
 
 /**
- * 서울 기준 "이번 주"의 남은 날: 오늘 0시부터 다음 월요일 0시까지(월~일 주).
- * 일요일에는 그날 하루만 남고, 월요일 0시(KST)가 되면 새 주 전체가 된다.
+ * 정적 생성 때 HTML에 넣어 두는 후보의 범위와 수. 브라우저가 지금 시각 기준으로 끝난 행사를 빼고 다시 고른다.
+ * 관리자 저장이 2주쯤 없어도 14일 범위를 채울 수 있게 4주 안 행사를 넣고, 카드에 쓰는 필드만 실어 payload를 줄인다.
  */
-export function getSeoulRestOfWeek(now: Date) {
+const HOME_EVENT_CANDIDATE_DAYS = 28;
+export const HOME_EVENT_CANDIDATE_LIMIT = 24;
+
+export const homeEventTitles = {
+  week: "이번 주 속초 행사",
+  upcoming: "다가오는 속초 행사",
+} as const;
+
+export type HomeEventMode = keyof typeof homeEventTitles;
+
+export interface HomeEventSchedule<T extends EventListItem> {
+  mode: HomeEventMode;
+  /** 제목 옆 기간 캡션의 범위: 오늘(KST) 0시부터 days일 뒤 0시까지 */
+  range: { start: Date; end: Date };
+  events: T[];
+}
+
+/** 오늘(KST) 0시부터 days일. 끝은 마지막 날 다음 날 0시(포함하지 않음)다. */
+export function getHomeEventRange(now: Date, days: number) {
   const { year, month, day } = getSeoulDateParts(now);
-  // 서울 날짜의 요일. 0=일요일. Date.UTC로 만든 날짜는 시간대 영향 없이 그 날짜의 요일을 준다.
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  const daysUntilMonday = weekday === 0 ? 1 : 8 - weekday;
-  return { start: getSeoulMidnight(year, month, day), end: getSeoulMidnight(year, month, day + daysUntilMonday) };
+  return { start: getSeoulMidnight(year, month, day), end: getSeoulMidnight(year, month, day + days) };
 }
 
-/** 서울 날짜의 0시. 시각을 버리고 날짜만 비교하려고 쓴다. */
-function seoulDayStart(timestamp: number) {
-  const { year, month, day } = getSeoulDateParts(new Date(timestamp));
-  return getSeoulMidnight(year, month, day).getTime();
+/** 제목 옆 기간 캡션(예: "12.9 – 12.15"). 표기는 목록 카드의 날짜와 같은 formatShortDateRange다. */
+export function formatHomeEventRange(range: { start: Date; end: Date }, now: Date) {
+  const lastDay = new Date(range.end.getTime() - DAY_MS);
+  return formatShortDateRange(range.start.toISOString(), lastDay.toISOString(), now);
 }
 
 /**
- * 지금 이후 가장 가까운 여는 날(서울 날짜의 0시). 진행 중이면 오늘로 친다. 남은 회차가 없으면 맨 뒤로 보낸다.
- * 끝난 회차는 오늘 0시가 아니라 지금 시각으로 거른다. 오늘 오전에 끝난 회차가 행사를 오늘로 앞당기지 않게 한다.
- * 시각이 아니라 날짜로 비교해, 오늘 저녁 행사가 몇 달째 진행 중인 전시보다 뒤로 밀리지 않게 한다.
+ * 지금 참여할 수 있는(공개, 종료·신청 마감 아님) 행사 중 지금부터 range.end 전에 열리는 것을 행사일순으로.
+ * 시작을 오늘 0시가 아니라 지금으로 잡아, 회차형 행사의 오늘 오전에 끝난 회차를 세지 않는다.
  */
-function nextOpenDay(event: EventListItem, now: Date) {
-  const upcoming = eventScheduleRanges(event)
-    .filter(({ end }) => end >= now)
-    .map(({ start }) => seoulDayStart(Math.max(start.getTime(), now.getTime())));
-  return upcoming.length > 0 ? Math.min(...upcoming) : Number.POSITIVE_INFINITY;
+function selectOpenEventsUntil<T extends EventListItem>(events: readonly T[], now: Date, end: Date) {
+  const open = events.filter((event) =>
+    event.reviewStatus === "published"
+    && !isEventClosedForDiscovery(event, now)
+    && overlapsEventSchedule(event, { start: now, end }));
+  return sortEvents(open, DEFAULT_EVENT_SORT, now);
 }
 
 /**
- * 홈의 "이번 주 속초 행사". 지금 참여할 수 있는 행사(종료·신청 마감 제외) 중
- * 이번 주에 열리는 행사를 가까운 날짜순으로 앞에 두고, 모자라면 다음 주 이후 행사로 날짜순으로 채운다.
- * 같은 날이면 먼저 끝나는 행사를 앞에 둔다(오래 하는 전시가 칸을 계속 차지하지 않게).
- *
- * 서버는 정적 생성 시각으로 후보를 넉넉히(HOME_EVENT_CANDIDATE_LIMIT) 고르고, 브라우저는 그 후보에서 지금 시각으로 다시 고른다.
+ * 홈의 행사 구역(명세 2-2). 오늘부터 7일 안에 열리거나 진행 중인 행사가 4개 이상이면 "이번 주"로 4개,
+ * 모자라면 "다가오는"으로 바꾸고 14일로 늘려 4개까지 고른다. 14일 안에도 없으면 events가 비어 화면이 빈 안내를 보인다.
+ * 정렬은 행사 목록 기본(DEFAULT_EVENT_SORT, 행사일순)과 같다.
+ */
+export function selectHomeEventSchedule<T extends EventListItem>(events: readonly T[], now: Date): HomeEventSchedule<T> {
+  const week = getHomeEventRange(now, HOME_EVENT_WEEK_DAYS);
+  const weekEvents = selectOpenEventsUntil(events, now, week.end);
+  if (weekEvents.length >= HOME_EVENT_VISIBLE_LIMIT) {
+    return { mode: "week", range: week, events: weekEvents.slice(0, HOME_EVENT_VISIBLE_LIMIT) };
+  }
+  const upcoming = getHomeEventRange(now, HOME_EVENT_UPCOMING_DAYS);
+  return { mode: "upcoming", range: upcoming, events: selectOpenEventsUntil(events, now, upcoming.end).slice(0, HOME_EVENT_VISIBLE_LIMIT) };
+}
+
+/**
+ * 정적 생성 때 HTML에 넣을 후보. 브라우저는 이 후보에서 지금 시각으로 selectHomeEventSchedule을 다시 부른다.
  * 보장하는 것: 끝났거나 신청이 마감된 행사는 언제 열어도 보이지 않는다.
- * 보장하지 않는 것: 순서는 후보 안에서만 최선이다. 진행 중인 행사가 "오늘"로 같아지거나 회차가 뒤로 넘어가면,
- * 정적 생성 때 후보에 못 든 행사가 지금 기준으로는 더 앞일 수 있다. 관리자가 저장하면 후보가 다시 만들어진다.
+ * 보장하지 않는 것: 저장 없이 4주가 넘게 지나거나 4주 안 행사가 후보 수보다 많으면, 후보에 못 든 행사가 지금 기준으로는 더 앞일 수 있다.
+ * 관리자가 행사를 저장하면 홈을 다시 만들어 후보도 새로 고른다.
  */
-export function selectHomeEvents<T extends EventListItem>(events: readonly T[], now: Date, limit: number): T[] {
-  // "이번 주"는 오늘 0시가 아니라 지금부터 센다. 오늘 이미 끝난 회차로 이번 주 행사가 되지 않게 한다.
-  const week = { start: now, end: getSeoulRestOfWeek(now).end };
-  return events
-    .filter((event) => event.reviewStatus === "published" && !isEventClosedForDiscovery(event, now))
-    .map((event) => ({
-      event,
-      isThisWeek: overlapsEventSchedule(event, week),
-      nextOpenAt: nextOpenDay(event, now),
-      endsAt: effectiveEnd(event.eventStartAt, event.eventEndAt).getTime(),
-    }))
-    .sort((a, b) =>
-      Number(b.isThisWeek) - Number(a.isThisWeek)
-      || a.nextOpenAt - b.nextOpenAt
-      || a.endsAt - b.endsAt
-      || a.event.title.localeCompare(b.event.title, "ko-KR"))
-    .slice(0, limit)
-    .map(({ event }) => event);
+export function selectHomeEventCandidates<T extends EventListItem>(events: readonly T[], now: Date): T[] {
+  const horizon = getHomeEventRange(now, HOME_EVENT_CANDIDATE_DAYS);
+  return selectOpenEventsUntil(events, now, horizon.end).slice(0, HOME_EVENT_CANDIDATE_LIMIT);
 }

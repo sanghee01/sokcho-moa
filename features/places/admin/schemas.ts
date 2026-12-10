@@ -71,3 +71,9 @@ export const placeDeleteSchema = z.object({
   id: z.string().uuid(),
   confirmation: z.literal("delete"),
 });
+
+/** 목록·수정 화면의 "홈 노출" 버튼 입력(2026-12-10). */
+export const placeHomeFeaturedSchema = z.object({
+  id: z.string().uuid(),
+  featured: z.boolean(),
+});

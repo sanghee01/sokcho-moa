@@ -47,6 +47,7 @@ function makePlace(overrides: Partial<Place> = {}): Place {
     statusNote: null,
     statusNoteUntil: null,
     verifiedOn: null,
+    homeFeatured: false,
     ...overrides,
   };
 }
@@ -139,6 +140,7 @@ describe("mapPlaceRow", () => {
     status_note: null,
     status_note_until: null,
     verified_on: "2026-11-21",
+    home_featured: false,
     created_at: "2026-11-21T00:00:00.000Z",
     updated_at: "2026-11-21T00:00:00.000Z",
   };

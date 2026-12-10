@@ -117,6 +117,7 @@ const cases: Array<[string, string, () => Promise<unknown>]> = [
     isPublished: "on",
   }))],
   ["places/admin/actions", "deletePlaceAction", () => placeActions.deletePlaceAction(adminState, form({ id: ID, confirmation: "delete" }))],
+  ["places/admin/actions", "setPlaceHomeFeaturedAction", () => placeActions.setPlaceHomeFeaturedAction({ id: ID, featured: true })],
   ["places/admin/image/actions", "uploadPlaceImageAction", () => placeImageActions.uploadPlaceImageAction(imageState, form({
     image: new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "place.jpg", { type: "image/jpeg" }),
     imageSelectionToken: "selection-1",

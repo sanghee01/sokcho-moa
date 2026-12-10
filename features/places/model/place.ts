@@ -41,6 +41,8 @@ export interface Place {
   statusNoteUntil: string | null;
   /** 정보를 마지막으로 확인한 날(YYYY-MM-DD) */
   verifiedOn: string | null;
+  /** 관리자 화면에서 "홈 노출"을 켠 장소. 홈 "요즘 속초 가볼만한 곳"에 먼저 싣는다(최대 4곳, 2026-12-10). */
+  homeFeatured: boolean;
 }
 
 /** 즐길거리 목록·상세에 나오는 장소. 분류가 정해져 있다. */
