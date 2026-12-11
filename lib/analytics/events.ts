@@ -50,7 +50,7 @@ export interface AnalyticsEventParams {
     home_section: "weekly_events" | "featured_places";
   };
   // 모바일 하단 탭(md 미만)을 눌렀을 때(2026-12-11). 홈 탭을 맨 앞에 더한 뒤 탭마다 실제로 누르는지 보고 탭 구성을 정한다.
-  // PC 헤더 메뉴는 세지 않는다(2026-12-11 사용자 결정).
+  // PC 헤더 메뉴는 세지 않는다(2026-12-11, 이번 범위는 하단 탭만).
   bottom_nav_clicked: {
     nav_tab: "home" | "events" | "places" | "map";
   };
