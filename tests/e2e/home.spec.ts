@@ -90,3 +90,19 @@ test("예전 홈 목록 주소는 같은 조건의 /events로 308 이동한다",
   await expect(page).toHaveURL(/\/events\?status=closed$/);
   await expect(page.getByRole("navigation", { name: "행사 상태" }).getByRole("link", { name: "마감", exact: true })).toHaveAttribute("aria-current", "page");
 });
+
+// 모바일 하단 탭 클릭은 어느 탭을 눌렀는지 GA로 센다(2026-12-11). 홈 탭을 맨 앞에 둔 뒤 실제로 누르는지 본다.
+test("모바일 하단 탭을 누르면 누른 탭을 GA로 보낸다", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "하단 탭은 md 미만에서만 보인다");
+  await page.goto("/");
+  const bottomNavigation = page.locator("[data-bottom-nav]");
+
+  await bottomNavigation.getByRole("link", { name: "행사", exact: true }).click();
+  await expect(page).toHaveURL(/\/events$/);
+  await bottomNavigation.getByRole("link", { name: "홈", exact: true }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect.poll(() => analyticsEventParams(page, "bottom_nav_clicked")).toEqual([
+    { nav_tab: "events" },
+    { nav_tab: "home" },
+  ]);
+});

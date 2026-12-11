@@ -4,19 +4,20 @@ import { CalendarDays, House, Map as MapIcon, MapPin } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { iconProps } from "@/components/ui/icon";
+import { analyticsData } from "@/lib/analytics/events";
 
 // 사이트의 최상위 목적지 세 곳(.ai/DESIGN.md 주요 메뉴). 모바일은 하단 탭, md 이상은 헤더 가로 메뉴로 같은 세 곳을 보인다.
 // 숨긴 메뉴(햄버거)보다 보이는 메뉴를 더 많이 쓰고(NN/g: 57% 대 86%), 하단 탭은 홈을 더한 4칸이어도 360px에서 라벨을 늘 보일 수 있다(2026-11-21, 2026-12-11 사용자 결정).
-// 이 파일은 도메인을 모르므로 주소와 이름만 둔다.
+// 이 파일은 도메인을 모르므로 주소와 이름만 둔다. tab은 하단 탭 클릭 GA 이벤트(bottom_nav_clicked)의 nav_tab 값이다(2026-12-11).
 const primaryDestinations = [
   // 행사 탭은 행사 목록(/events)으로 간다(2026-12-09 홈 개편). 행사 상세(/events/[slug])·분야·월별에서도 켜지고 홈(/)과는 겹치지 않는다.
-  { href: "/events", label: "행사", icon: CalendarDays, matches: (path: string) => /^\/(topics|months|events)(\/|$)/.test(path) },
-  { href: "/places", label: "가볼만한 곳", icon: MapPin, matches: (path: string) => /^\/places(\/|$)/.test(path) },
-  { href: "/map", label: "지도", icon: MapIcon, matches: (path: string) => path === "/map" },
+  { href: "/events", tab: "events", label: "행사", icon: CalendarDays, matches: (path: string) => /^\/(topics|months|events)(\/|$)/.test(path) },
+  { href: "/places", tab: "places", label: "가볼만한 곳", icon: MapPin, matches: (path: string) => /^\/places(\/|$)/.test(path) },
+  { href: "/map", tab: "map", label: "지도", icon: MapIcon, matches: (path: string) => path === "/map" },
 ] as const;
 
 // 홈(/)은 사이트 요약 화면이다. 모바일 하단 탭에만 맨 앞 칸으로 두고(2026-12-11 사용자 결정), 넓은 화면은 관례대로 로고가 홈으로 간다.
-const homeDestination = { href: "/", label: "홈", icon: House, matches: (path: string) => path === "/" } as const;
+const homeDestination = { href: "/", tab: "home", label: "홈", icon: House, matches: (path: string) => path === "/" } as const;
 const bottomDestinations = [homeDestination, ...primaryDestinations];
 
 /**
@@ -70,6 +71,7 @@ export function BottomNavigation() {
               <Link
                 href={item.href}
                 aria-current={isCurrent ? "page" : undefined}
+                {...analyticsData("bottom_nav_clicked", { nav_tab: item.tab })}
                 className={`group flex h-full flex-col items-center justify-center gap-1 whitespace-nowrap text-caption ${isCurrent ? "font-bold text-content-strong" : "text-content-muted"}`}
               >
                 <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isCurrent ? "bg-primary-subtle-hover text-primary-text" : "group-hover:bg-surface-muted"}`}>
