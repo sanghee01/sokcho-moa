@@ -3,8 +3,15 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { CurrentMonthLink } from "@/features/events/components/browse/current-month-link";
 import { EventBrowseContent } from "@/features/events/components/browse/event-browse-content";
 import { EventBrowseLive } from "@/features/events/components/browse/event-browse-live";
+import { buildEventListStructuredData } from "@/features/events/collection-seo";
 import type { EventTopic } from "@/features/events/model/topics";
-import { toEventListItem } from "@/features/events/model/event-list";
+import {
+  DEFAULT_EVENT_SORT,
+  filterEvents,
+  parseEventFilters,
+  sortEvents,
+  toEventListItem,
+} from "@/features/events/model/event-list";
 import { getAllPublicEvents } from "@/features/events/queries";
 import { buildTopicStructuredData } from "@/features/events/topic-seo";
 import { getPublicEnv } from "@/lib/env";
@@ -21,11 +28,14 @@ export async function EventBrowsePage({ topic }: { topic?: EventTopic }) {
   const renderedAt = now.toISOString();
   const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL;
   // 사이트 소개 구조화 데이터(WebSite·Organization)는 홈(/)에 둔다. 목록이 /events로 옮겨 가며 홈에 남겼다(2026-12-09).
-  const jsonLd = topic ? buildTopicStructuredData(topic, siteUrl) : null;
+  // 행사 목록은 첫 화면(필터 없는 진행중 목록)에 그려지는 행사를 같은 순서로 ItemList에 담는다(2026-12-11).
+  const jsonLd = topic
+    ? buildTopicStructuredData(topic, siteUrl)
+    : buildEventListStructuredData(sortEvents(filterEvents(scopedEvents, parseEventFilters({}), now), DEFAULT_EVENT_SORT, now), siteUrl);
 
   return (
     <main id="main-content">
-      {jsonLd !== null && <JsonLd data={jsonLd} />}
+      <JsonLd data={jsonLd} />
 
       <div className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6">
         {/* 주제 페이지 제목은 화면 읽기 프로그램·검색엔진용으로만 남긴다. 소개 문장은 쓰지 않는다(2026-11-06). */}

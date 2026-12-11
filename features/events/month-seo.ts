@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildEventCollectionStructuredData } from "@/features/events/collection-seo";
 import type { Event } from "@/features/events/model/event";
 import {
   eventMonthPath,
@@ -61,8 +62,7 @@ export function buildEventMonthMetadata({ month, category, events, description: 
 }
 
 /**
- * 월별 행사 페이지의 구조화 데이터. 페이지(CollectionPage)가 그 달(분야) 행사 상세 목록(ItemList)을 담고,
- * 경로(BreadcrumbList)는 홈 → 월 페이지(→ 분야)다. 행사 하나하나의 Event 데이터는 상세 페이지가 맡는다.
+ * 월별 행사 페이지의 구조화 데이터. 그 달(분야) 행사 상세 목록을 담고, 경로는 홈 → 월 페이지(→ 분야)다.
  */
 export function buildMonthStructuredData(
   month: EventMonth,
@@ -74,44 +74,17 @@ export function buildMonthStructuredData(
   const homeUrl = new URL("/", siteUrl).toString();
   const monthUrl = new URL(eventMonthPath(month), homeUrl).toString();
   const pageUrl = new URL(eventMonthPath(month, category), homeUrl).toString();
-  const listId = `${pageUrl}#events`;
-  const breadcrumbId = `${pageUrl}#breadcrumb`;
-  const breadcrumbs = [
-    { "@type": "ListItem", position: 1, name: SITE_NAME, item: homeUrl },
-    { "@type": "ListItem", position: 2, name: `${formatEventMonthLabel(month)} 속초 행사`, item: monthUrl },
-    ...(category ? [{ "@type": "ListItem", position: 3, name: categoryLabels[category], item: pageUrl }] : []),
-  ];
 
-  return {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "CollectionPage",
-        "@id": `${pageUrl}#collection`,
-        url: pageUrl,
-        name: eventMonthTitle(month, category),
-        description,
-        inLanguage: "ko-KR",
-        isPartOf: { "@id": `${homeUrl}#website` },
-        breadcrumb: { "@id": breadcrumbId },
-        mainEntity: { "@id": listId },
-      },
-      {
-        "@type": "ItemList",
-        "@id": listId,
-        numberOfItems: events.length,
-        itemListElement: events.map((event, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          url: new URL(`/events/${event.slug}`, homeUrl).toString(),
-          name: event.title,
-        })),
-      },
-      {
-        "@type": "BreadcrumbList",
-        "@id": breadcrumbId,
-        itemListElement: breadcrumbs,
-      },
+  return buildEventCollectionStructuredData({
+    pageUrl,
+    homeUrl,
+    name: eventMonthTitle(month, category),
+    description,
+    events,
+    breadcrumbs: [
+      { name: SITE_NAME, url: homeUrl },
+      { name: `${formatEventMonthLabel(month)} 속초 행사`, url: monthUrl },
+      ...(category ? [{ name: categoryLabels[category], url: pageUrl }] : []),
     ],
-  };
+  });
 }
