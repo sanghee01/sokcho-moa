@@ -3,6 +3,8 @@ import { placeFormSchema } from "@/features/places/admin/schemas";
 import { selectEventsNearPlace } from "@/features/events/model/location";
 import { mapPlaceRow } from "@/features/places/mappers";
 import {
+  activityCategories,
+  activityCategoryLabels,
   formatVerifiedOn,
   getPlaceMapUrl,
   listActivityCategories,
@@ -79,6 +81,12 @@ describe("selectActivityPlaces", () => {
   it("장소가 있는 분류만 화면 순서대로 알려 준다", () => {
     expect(listActivityCategories(places)).toEqual(["water", "exhibition"]);
     expect(listActivityCategories([closed, nearbyOnly])).toEqual([]);
+  });
+
+  it("소품·기념품은 체험 다음, 분류 맨 끝이다", () => {
+    expect(activityCategories.at(-2)).toBe("experience");
+    expect(activityCategories.at(-1)).toBe("souvenir");
+    expect(activityCategoryLabels.souvenir).toBe("소품·기념품");
   });
 
   it("같은 분류의 다른 곳에서 자기 자신을 뺀다", () => {

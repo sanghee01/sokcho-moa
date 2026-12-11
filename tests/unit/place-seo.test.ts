@@ -138,7 +138,7 @@ describe("가볼만한 곳 상세 SEO 타이틀·메타설명 (실제 명소 데
     expect(buildPlaceSeoDescription(naksansa)).toContain("하절기 06:00~18:00, 동절기 06:00~17:00");
   });
 
-  it("전체 명소 카탈로그(129곳)의 타이틀과 설명이 권장 길이 안에 들고 깨진 문장이나 숫자 잘림이 없다", () => {
+  it("전체 명소 카탈로그의 타이틀과 설명이 권장 길이 안에 들고 깨진 문장이나 숫자 잘림이 없다", () => {
     for (const place of places) {
       const fullTitle = `${buildPlaceSeoTitle(place)} | ${SITE_NAME}`;
       const description = buildPlaceSeoDescription(place);

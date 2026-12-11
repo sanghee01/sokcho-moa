@@ -20,7 +20,7 @@ export const ACTIVITY_LIST_TITLE = "속초 가볼만한 곳";
 export function buildActivityListDescription(places: readonly ActivityPlace[], category?: ActivityCategory) {
   const defaultRegionPlaces = filterPlacesByRegion(places, DEFAULT_LIST_REGION);
   const names = (defaultRegionPlaces.length > 0 ? defaultRegionPlaces : places).slice(0, 4).map((place) => place.name).join(", ");
-  const subject = category === undefined ? "속초 가볼만한 곳: 해변·호수 같은 명소와 워터파크, 전시, 전망대, 바다 레저" : `속초 ${activityCategoryLabels[category]}`;
+  const subject = category === undefined ? "속초 가볼만한 곳: 해변·호수 같은 명소와 워터파크, 전시, 전망대, 바다 레저, 소품·기념품" : `속초 ${activityCategoryLabels[category]}`;
   const examples = names ? ` ${names} 등의` : "";
   return `${subject} 정보를 모았습니다.${examples} 운영시간, 요금, 위치와 공식 홈페이지를 확인하세요.`;
 }
