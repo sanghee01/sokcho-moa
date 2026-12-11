@@ -19,13 +19,36 @@ import { PlaceRegionSelect } from "@/features/places/components/place-region-sel
 import { searchActivityPlaces } from "@/features/places/model/activity";
 import { filterPlacesByRegion, listPlaceRegions, resolveSearchRegion } from "@/features/places/model/region";
 import { getPublicPlaces } from "@/features/places/queries";
-import { NOINDEX_FOLLOW_ROBOTS } from "@/lib/seo/site-identity";
+import {
+  NOINDEX_FOLLOW_ROBOTS,
+  SITE_NAME,
+  SITE_OPEN_GRAPH_IMAGE_PATH,
+  SITE_OPEN_GRAPH_IMAGES,
+} from "@/lib/seo/site-identity";
 
 // 검색 결과는 검색어마다 달라 검색엔진에 올리지 않는다. 목록·상세 페이지가 검색 노출을 맡는다.
+const SEARCH_DESCRIPTION = "속초의 행사와 가볼만한 곳을 한 번에 찾아보세요.";
+
 export const metadata: Metadata = {
   title: "검색",
-  description: "속초의 행사와 가볼만한 곳을 한 번에 찾아보세요.",
+  description: SEARCH_DESCRIPTION,
   robots: NOINDEX_FOLLOW_ROBOTS,
+  // 루트 layout의 홈 공유 정보를 물려받지 않게 자기 주소·제목·설명으로 덮는다(2026-12-11 PR #15 리뷰).
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: "/search",
+    siteName: SITE_NAME,
+    title: `검색 | ${SITE_NAME}`,
+    description: SEARCH_DESCRIPTION,
+    images: SITE_OPEN_GRAPH_IMAGES,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `검색 | ${SITE_NAME}`,
+    description: SEARCH_DESCRIPTION,
+    images: [SITE_OPEN_GRAPH_IMAGE_PATH],
+  },
 };
 
 // 둘 다 보이면 같은 이름("사이트 검색")의 검색 영역이 둘로 읽혔다(2026-11-21 리뷰). 검색 화면이 보일 때만 켠다(VisiblePageStyle).

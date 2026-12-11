@@ -42,7 +42,9 @@ import {
   findEventTopicByCategory,
   findEventTopicBySlug,
 } from "@/features/events/model/topics";
+import { getAllPublicEvents } from "@/features/events/queries";
 import { buildTopicStructuredData } from "@/features/events/topic-seo";
+import { makeEvent } from "@/tests/unit/support/event-builder";
 
 describe("event topic SEO", () => {
   it("모든 공개 주제를 중복 없는 대표 경로로 제공한다", () => {
@@ -103,11 +105,49 @@ describe("event topic SEO", () => {
   });
 
   // 2026-12-09 홈 개편: 예전 홈의 제목("속초 행사·축제 일정")은 행사 목록(/events)이 넘겨받고, 홈은 브랜드 중심 제목을 쓴다.
-  it("행사 목록은 예전 홈 제목을 넘겨받고 /events를 canonical로 사용한다", () => {
+  // 2026-12-11 오너 요청: 다른 페이지처럼 "검색어 | 브랜드" 순서로 바꿨다.
+  it("행사 목록은 검색어가 앞선 제목과 /events canonical을 사용한다", () => {
     expect(eventListMetadata).toMatchObject({
-      title: { absolute: "속초모아 | 속초 행사·축제 일정" },
+      title: { absolute: "속초 행사·축제 일정 | 속초모아" },
+      // 목록에는 다음 달 이후 행사도 있고 "이번 주"는 홈 구역 이름이라 설명에서 뺐다(2026-12-11 PR #15 리뷰).
+      description: "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 진행 중이거나 곧 열리는 속초 행사를 확인하세요.",
       alternates: { canonical: "/events" },
+      openGraph: { title: "속초 행사·축제 일정 | 속초모아", description: "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 진행 중이거나 곧 열리는 속초 행사를 확인하세요." },
+      twitter: { title: "속초 행사·축제 일정 | 속초모아", description: "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 진행 중이거나 곧 열리는 속초 행사를 확인하세요." },
     });
+  });
+
+  it("행사 목록 HTML에 첫 화면 진행중 행사 순서대로 CollectionPage·ItemList·BreadcrumbList를 담는다", async () => {
+    const now = new Date();
+    const day = 24 * 60 * 60 * 1000;
+    vi.mocked(getAllPublicEvents).mockResolvedValueOnce([
+      makeEvent({ slug: "later", title: "나중 행사", eventStartAt: new Date(now.getTime() + 5 * day).toISOString(), eventEndAt: new Date(now.getTime() + 6 * day).toISOString() }),
+      makeEvent({ slug: "sooner", title: "곧 행사", eventStartAt: new Date(now.getTime() + 2 * day).toISOString(), eventEndAt: new Date(now.getTime() + 3 * day).toISOString() }),
+      makeEvent({ slug: "ended", title: "끝난 행사", eventStartAt: new Date(now.getTime() - 6 * day).toISOString(), eventEndAt: new Date(now.getTime() - 5 * day).toISOString() }),
+    ]);
+
+    const html = renderToStaticMarkup(await EventBrowsePage({}));
+    const json = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
+    expect(json).toBeDefined();
+    const pageUrl = "https://sokcho-moa.vercel.app/events";
+
+    expect(JSON.parse(json!)["@graph"]).toEqual([
+      expect.objectContaining({ "@type": "CollectionPage", url: pageUrl, mainEntity: { "@id": `${pageUrl}#events` } }),
+      expect.objectContaining({
+        "@type": "ItemList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, url: "https://sokcho-moa.vercel.app/events/sooner", name: "곧 행사" },
+          { "@type": "ListItem", position: 2, url: "https://sokcho-moa.vercel.app/events/later", name: "나중 행사" },
+        ],
+      }),
+      expect.objectContaining({
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "속초모아", item: "https://sokcho-moa.vercel.app/" },
+          { "@type": "ListItem", position: 2, name: "속초 행사·축제 일정", item: pageUrl },
+        ],
+      }),
+    ]);
   });
 
   it("홈은 행사 목록과 다른 제목으로 대표 경로(/)를 canonical로 사용한다", () => {

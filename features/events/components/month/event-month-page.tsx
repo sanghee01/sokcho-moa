@@ -16,7 +16,7 @@ export function EventMonthPage({ data }: { data: EventMonthPageData }) {
   const { month, category, events, previousMonth, nextMonth, now, description } = data;
   return (
     <main id="main-content">
-      <JsonLd data={buildMonthStructuredData(month, events, description, getPublicEnv().NEXT_PUBLIC_SITE_URL, category)} />
+      <JsonLd data={buildMonthStructuredData(month, events, description, getPublicEnv().NEXT_PUBLIC_SITE_URL, category, now)} />
       <div className="mx-auto max-w-6xl px-4 pb-8 pt-2 sm:px-6 lg:pt-3">
         <CategoryNavigation />
         {/* 행사 목록과 같은 자리의 상태 탭. 월별이 골라져 있고, 진행중·마감은 전체 분야의 행사 목록으로 간다. */}

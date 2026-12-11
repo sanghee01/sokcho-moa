@@ -86,6 +86,28 @@ describe("월별 행사 페이지", () => {
     await expect(categoryMetadataFor("2027-01", "performance")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 
+  // 2026-12-11 PR #15 리뷰: ItemList 순서는 화면 구역 순서(진행 중·예정 → 신청 마감 → 끝난 행사)와 같아야 한다.
+  it("구조화 데이터의 행사 순서는 화면 구역 순서를 따른다", () => {
+    const ended = makeEvent({ slug: "ended-early", title: "끝난 행사", eventStartAt: "2026-11-02T01:00:00.000Z", eventEndAt: "2026-11-03T09:00:00.000Z" });
+    const applicationClosed = makeEvent({ slug: "app-closed", title: "신청 마감", eventStartAt: "2026-11-18T01:00:00.000Z", eventEndAt: null, applicationEndAt: "2026-11-10T09:00:00.000Z" });
+    const upcoming = makeEvent({ slug: "upcoming-late", title: "곧 열림", eventStartAt: "2026-11-25T01:00:00.000Z", eventEndAt: null });
+    const data = buildMonthStructuredData(
+      { year: 2026, month: 11 },
+      [ended, applicationClosed, upcoming],
+      "요약",
+      "https://sokcho-moa.vercel.app",
+      undefined,
+      new Date("2026-11-15T03:00:00.000Z"),
+    );
+    const itemList = data["@graph"].find((node) => node["@type"] === "ItemList") as { itemListElement: { position: number; name: string }[] };
+
+    expect(itemList.itemListElement.map((item) => [item.position, item.name])).toEqual([
+      [1, "곧 열림"],
+      [2, "신청 마감"],
+      [3, "끝난 행사"],
+    ]);
+  });
+
   it("구조화 데이터는 월 페이지, 경로, 행사 상세 목록을 같은 주소로 잇는다", () => {
     const novemberEvents = events.slice(1);
     const data = buildMonthStructuredData({ year: 2026, month: 11 }, novemberEvents, "요약", "https://sokcho-moa.vercel.app");
