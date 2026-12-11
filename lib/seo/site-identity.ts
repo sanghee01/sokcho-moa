@@ -10,7 +10,8 @@ export const SITE_DESCRIPTION = "속초모아(속초 모아)는 이번 주 속�
 export const EVENT_LIST_HEADING = "속초 행사·축제 일정";
 export const EVENT_LIST_TITLE = `${EVENT_LIST_HEADING} | ${SITE_NAME}`;
 // 행사 목록(/events) 검색 설명·OG 설명·RSS 채널 설명. 사이트 소개(SITE_DESCRIPTION)는 홈에 두고, 목록은 행사 일정만 말한다(2026-12-11 SEO 점검).
-export const EVENT_LIST_DESCRIPTION = "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 이번 주 속초에서 열리는 행사를 확인하세요.";
+// 목록에는 다음 달 이후 행사도 있고 "이번 주"는 홈 구역 이름과 겹쳐 끝 문장에서 뺐다(2026-12-11 PR #15 리뷰).
+export const EVENT_LIST_DESCRIPTION = "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 진행 중이거나 곧 열리는 속초 행사를 확인하세요.";
 // 검색엔진 로고·사이트맵·manifest가 함께 쓰는 512px 로고(public/icon.jpeg). 탭 파비콘은 app/icon.png로 따로 둔다(2026-11-07).
 // 이 URL은 구조화 데이터·사이트맵으로 검색엔진에 이미 알려져 있어, 다른 브랜드 이미지와 달리 public/brand/로 옮기지 않았다(2026-11-07).
 export const SITE_LOGO_PATH = "/icon.jpeg";

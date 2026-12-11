@@ -4,6 +4,7 @@ import type { Event } from "@/features/events/model/event";
 import {
   eventMonthPath,
   formatEventMonthLabel,
+  partitionMonthEvents,
   type EventMonth,
 } from "@/features/events/model/event-month";
 import { categoryLabels, type EventCategory } from "@/features/events/model/taxonomy";
@@ -63,6 +64,7 @@ export function buildEventMonthMetadata({ month, category, events, description: 
 
 /**
  * 월별 행사 페이지의 구조화 데이터. 그 달(분야) 행사 상세 목록을 담고, 경로는 홈 → 월 페이지(→ 분야)다.
+ * 목록 순서는 화면 구역 순서(진행 중·예정 → 신청 마감 → 끝난 행사)와 같게 둔다. 정적 생성 시각 기준이다(2026-12-11 PR #15 리뷰).
  */
 export function buildMonthStructuredData(
   month: EventMonth,
@@ -70,7 +72,9 @@ export function buildMonthStructuredData(
   description: string,
   siteUrl: string,
   category?: EventCategory,
+  now = new Date(),
 ) {
+  const { current, applicationClosed, ended } = partitionMonthEvents(events, now);
   const homeUrl = new URL("/", siteUrl).toString();
   const monthUrl = new URL(eventMonthPath(month), homeUrl).toString();
   const pageUrl = new URL(eventMonthPath(month, category), homeUrl).toString();
@@ -80,7 +84,7 @@ export function buildMonthStructuredData(
     homeUrl,
     name: eventMonthTitle(month, category),
     description,
-    events,
+    events: [...current, ...applicationClosed, ...ended],
     breadcrumbs: [
       { name: SITE_NAME, url: homeUrl },
       { name: `${formatEventMonthLabel(month)} 속초 행사`, url: monthUrl },

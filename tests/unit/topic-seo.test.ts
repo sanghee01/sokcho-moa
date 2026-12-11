@@ -109,9 +109,11 @@ describe("event topic SEO", () => {
   it("행사 목록은 검색어가 앞선 제목과 /events canonical을 사용한다", () => {
     expect(eventListMetadata).toMatchObject({
       title: { absolute: "속초 행사·축제 일정 | 속초모아" },
+      // 목록에는 다음 달 이후 행사도 있고 "이번 주"는 홈 구역 이름이라 설명에서 뺐다(2026-12-11 PR #15 리뷰).
+      description: "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 진행 중이거나 곧 열리는 속초 행사를 확인하세요.",
       alternates: { canonical: "/events" },
-      openGraph: { title: "속초 행사·축제 일정 | 속초모아" },
-      twitter: { title: "속초 행사·축제 일정 | 속초모아" },
+      openGraph: { title: "속초 행사·축제 일정 | 속초모아", description: "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 진행 중이거나 곧 열리는 속초 행사를 확인하세요." },
+      twitter: { title: "속초 행사·축제 일정 | 속초모아", description: "속초 행사·축제·공연·체험·교육·전시 일정을 날짜·장소·신청 정보와 함께 모아 보여 줍니다. 진행 중이거나 곧 열리는 속초 행사를 확인하세요." },
     });
   });
 
