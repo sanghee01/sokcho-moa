@@ -44,7 +44,7 @@ export interface AnalyticsEventParams {
     promotion_name: string;
     creative_slot: string;
   };
-  // 홈 구역 아래 "전체 보기" 버튼(2026-12-09 홈 개편). 카드 클릭은 select_content의 content_source(home_*)로 센다.
+  // 홈 구역 아래 "전체 보기" 링크(2026-12-09 홈 개편, 2026-12-11 버튼에서 글자 링크로). 카드 클릭은 select_content의 content_source(home_*)로 센다.
   // 홈이 목록으로 가는 입구 노릇을 하는지, 구역마다 카드와 전체 보기 중 무엇을 누르는지 본다.
   home_view_all_clicked: {
     home_section: "weekly_events" | "featured_places";
