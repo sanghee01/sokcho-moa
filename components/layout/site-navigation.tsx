@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { iconProps } from "@/components/ui/icon";
 import { analyticsData } from "@/lib/analytics/events";
 
-// 사이트의 최상위 목적지 세 곳(.ai/DESIGN.md 주요 메뉴). 모바일은 하단 탭, md 이상은 헤더 가로 메뉴로 같은 세 곳을 보인다.
+// 사이트의 최상위 목적지(.ai/DESIGN.md 주요 메뉴). 모바일 하단 탭은 홈을 더한 4칸, md 이상 헤더 가로 메뉴는 세 곳이다(홈은 로고).
 // 숨긴 메뉴(햄버거)보다 보이는 메뉴를 더 많이 쓰고(NN/g: 57% 대 86%), 하단 탭은 홈을 더한 4칸이어도 360px에서 라벨을 늘 보일 수 있다(2026-11-21, 2026-12-11 사용자 결정).
 // 이 파일은 도메인을 모르므로 주소와 이름만 둔다. tab은 하단 탭 클릭 GA 이벤트(bottom_nav_clicked)의 nav_tab 값이다(2026-12-11).
 const primaryDestinations = [

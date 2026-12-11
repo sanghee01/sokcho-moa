@@ -338,7 +338,7 @@ test("GA page_view는 주소에 담긴 검색어를 가려서 보낸다", async 
 
 test("목록과 상세는 데스크톱·모바일에서 가로로 넘치지 않는다", async ({ page }) => {
   await page.goto("/events");
-  const listHeading = page.getByRole("heading", { level: 1, name: "요즘 속초에서 뭐하지?", exact: true });
+  const listHeading = page.getByRole("heading", { level: 1, name: "속초 행사·축제 일정", exact: true });
   await expect(listHeading).toBeVisible();
 
   await expectNoHorizontalOverflow(page, [
@@ -374,7 +374,7 @@ test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인�
   await context.route("https://www.sokcho.go.kr/**", (route) => route.abort());
 
   await page.goto("/events");
-  await expect(page.getByRole("heading", { level: 1, name: "요즘 속초에서 뭐하지?", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "속초 행사·축제 일정", exact: true })).toBeVisible();
   // 2026-11-06 사용자 결정으로 화면의 행사 개수 표시를 뺐다. 샘플 카드 수로 목록이 왔는지 확인한다.
   const results = page.getByRole("region", { name: "행사 목록" });
   await expect(sampleEventCards(results)).toHaveCount(7);

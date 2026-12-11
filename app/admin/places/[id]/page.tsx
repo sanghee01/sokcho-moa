@@ -27,7 +27,7 @@ export default async function EditPlacePage({ params, searchParams }: PageProps<
       <HomeFeaturedToggle id={row.id} placeName={row.name} initialFeatured={row.home_featured} canTurnOn={canTurnOnHomeFeatured(homeFeaturedCount)} describedBy="home-featured-help" />
       <div className="pt-2.5">
         <p className={formFieldLabelClassName}>홈 노출</p>
-        <p id="home-featured-help" className={formFieldHelpTextClassName}>켜면 홈의 &ldquo;{HOME_FEATURED_PLACES_TITLE}&rdquo;에 보여요. 최대 {HOME_FEATURED_PLACE_LIMIT}곳</p>
+        <p id="home-featured-help" className={formFieldHelpTextClassName}>켜면 홈의 &ldquo;{HOME_FEATURED_PLACES_TITLE}&rdquo;에 보여요. 공개·정상 운영 중인 곳만, 최대 {HOME_FEATURED_PLACE_LIMIT}곳</p>
       </div>
     </div>
   );

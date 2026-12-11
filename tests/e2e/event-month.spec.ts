@@ -17,6 +17,16 @@ test("행사 목록의 월별 탭으로 이번 달 행사 페이지에 가면 �
   await expect(page.getByRole("region", { name: "진행 중·예정 행사" }).getByRole("link", { name: /바다빛 가족 문화축제/ })).toBeVisible();
 });
 
+// 행사 목록 아래 이번 달 링크(2026-12-11 SEO 점검). 상태 탭의 "월별"(/months)과 달리 달 이름이 든 글자로 월 페이지 주소를 바로 가리킨다.
+test("행사 목록 아래 이번 달 링크는 지금 KST 달의 월별 페이지로 간다", async ({ page }) => {
+  await page.goto("/events");
+  const monthLink = page.getByRole("link", { name: `${Number(currentMonth.path.slice(-2))}월 속초 행사 모아보기` });
+  await expect(monthLink).toHaveAttribute("href", currentMonth.path);
+  await monthLink.click();
+  await expect(page).toHaveURL(new RegExp(`${currentMonth.path}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(currentMonth.label);
+});
+
 test("월별 페이지에서는 상태 탭의 월별이 선택되고, 진행중 목록으로 돌아갈 수 있다", async ({ page }) => {
   await page.goto(currentMonth.path);
   const views = page.getByRole("navigation", { name: "행사 상태" });
