@@ -8,6 +8,7 @@ const RETURNS_TO_LIST_STATE_KEY = "sokchoMoaReturnsToList";
 /** 돌아갈 만한 목록 화면. 상세(/events/…, /places/이름, /notices/…)와 안내 페이지는 넣지 않는다. */
 const LIST_PATHNAME_PATTERNS = [
   /^\/$/,
+  /^\/events$/,
   /^\/topics\/[^/]+$/,
   /^\/months(\/[^/]+){0,2}$/,
   /^\/map$/,

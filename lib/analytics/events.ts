@@ -26,13 +26,15 @@ export interface AnalyticsEventParams {
       content_id: string;
       // place_detail: 즐길거리 상세의 "근처에서 열리는 행사", site_search: 통합 검색 결과(2026-11-21)
       // popular_events(홈 "지금 많이 보는 행사")는 2026-12-09에 관리자 배너로 바꾸며 뺐다. 배너 클릭은 select_promotion으로 센다.
-      content_source: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search";
+      // home_weekly_events: 홈의 "이번 주 속초 행사" 카드(2026-12-09)
+      content_source: "event_list" | "related_events" | "event_map" | "place_detail" | "site_search" | "home_weekly_events";
       event_category: string;
     }
     | {
       content_type: "place";
       content_id: string;
-      content_source: "place_list" | "site_search" | "similar_places" | "event_map";
+      // home_featured_places: 홈의 "요즘 속초 가볼만한 곳" 카드(2026-12-09)
+      content_source: "place_list" | "site_search" | "similar_places" | "event_map" | "home_featured_places";
       place_category: string;
     };
   // 홈 위쪽 관리자 배너를 눌렀을 때(2026-12-09, GA4 권장 이벤트 이름). 홈 page_view 대비 클릭률로 배너 자리를 유지할지 정한다.
@@ -41,6 +43,16 @@ export interface AnalyticsEventParams {
     promotion_id: string;
     promotion_name: string;
     creative_slot: string;
+  };
+  // 홈 구역의 "전체 보기"(2026-12-09 홈 개편). lg 이상 제목 줄 오른쪽 링크, lg 미만 카드 아래 버튼으로 하나만 보인다. 카드 클릭은 select_content의 content_source(home_*)로 센다.
+  // 홈이 목록으로 가는 입구 노릇을 하는지, 구역마다 카드와 전체 보기 중 무엇을 누르는지 본다.
+  home_view_all_clicked: {
+    home_section: "weekly_events" | "featured_places";
+  };
+  // 모바일 하단 탭(md 미만)을 눌렀을 때(2026-12-11). 홈 탭을 맨 앞에 더한 뒤 탭마다 실제로 누르는지 보고 탭 구성을 정한다.
+  // PC 헤더 메뉴는 세지 않는다(2026-12-11, 이번 범위는 하단 탭만).
+  bottom_nav_clicked: {
+    nav_tab: "home" | "events" | "places" | "map";
   };
   sort_changed: {
     sort_method: string;
@@ -147,6 +159,8 @@ const analyticsEventNames = {
   event_detail_viewed: true,
   select_content: true,
   select_promotion: true,
+  home_view_all_clicked: true,
+  bottom_nav_clicked: true,
   sort_changed: true,
   status_tab_changed: true,
   application_link_clicked: true,

@@ -1,6 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { calendarRedirectHref, legacyEventCategoryHref, legacyEventSearchHref } from "@/features/events/model/browse-url";
+import {
+  calendarRedirectHref,
+  legacyEventCategoryHref,
+  legacyEventSearchHref,
+  legacyHomeEventListHref,
+} from "@/features/events/model/browse-url";
 import { eventMonthPath, getCurrentEventMonth } from "@/features/events/model/event-month";
 import { findEventTopicBySlug } from "@/features/events/model/topics";
 import { searchParamsToRecord } from "@/lib/search-params";
@@ -30,6 +35,9 @@ function findRedirect(request: NextRequest) {
     if (pathname === "/") {
       const categoryHref = legacyEventCategoryHref(params);
       if (categoryHref !== null) return redirectResponse(request, categoryHref, 308);
+      // 홈이 사이트 요약 화면이 되어(2026-12-09) 예전 목록 조건(?status=closed 등)은 같은 쿼리의 /events로 영구 이동한다.
+      const listHref = legacyHomeEventListHref(params);
+      if (listHref !== null) return redirectResponse(request, listHref, 308);
     }
   }
   return null;
@@ -45,7 +53,8 @@ function findRedirect(request: NextRequest) {
  *
  * 1. 없는 토픽은 진짜 HTTP 404로 응답한다. 처음에는 토픽 페이지가 loading.tsx로 스트리밍되어 넣었고, loading.tsx를 지운 뒤(2026-11-15)에는
  *    필요 없어졌다가 위 이유로 다시 필요해졌다.
- * 2. /months(요청한 때의 이번 달), /calendar(삭제한 캘린더 북마크), 예전 검색 주소 /?q=·/topics/…?q=(통합 검색)를 307·308로 보낸다.
+ * 2. /months(요청한 때의 이번 달), /calendar(삭제한 캘린더 북마크), 예전 검색 주소 /?q=·/topics/…?q=(통합 검색),
+ *    예전 홈 목록 주소 /?status=·/?sort= 등(/events, 2026-12-09)을 307·308로 보낸다.
  * 3. 관리자 화면(/admin) 요청에서만 Supabase 로그인 세션을 갱신한다. 공개 페이지는 세션이 필요 없다.
  */
 export async function proxy(request: NextRequest) {
@@ -82,9 +91,16 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // 홈은 예전 검색 주소(?q=)나 예전 분야 주소(?category=)일 때만 거친다. 일반 방문·데이터 요청까지 proxy를 돌리지 않는다(2026-12-08).
+    // 홈은 예전 검색 주소(?q=)·분야 주소(?category=)·목록 조건(browse-url.ts의 HOME_EVENT_LIST_PARAMS)일 때만 거친다.
+    // 일반 방문·데이터 요청까지 proxy를 돌리지 않는다(2026-12-08). matcher는 빌드 때 정적으로 읽혀 상수를 펼쳐 쓸 수 없어 이름을 직접 적는다.
     { source: "/", has: [{ type: "query", key: "q" }] },
     { source: "/", has: [{ type: "query", key: "category" }] },
+    { source: "/", has: [{ type: "query", key: "status" }] },
+    { source: "/", has: [{ type: "query", key: "sort" }] },
+    { source: "/", has: [{ type: "query", key: "when" }] },
+    { source: "/", has: [{ type: "query", key: "application" }] },
+    { source: "/", has: [{ type: "query", key: "audience" }] },
+    { source: "/", has: [{ type: "query", key: "free" }] },
     "/months",
     "/calendar",
     "/admin/:path*",

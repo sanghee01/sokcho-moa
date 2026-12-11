@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { EVENT_LIST_PATH } from "@/features/events/model/browse-url";
 import { EventMapClusterMarker, EventMapMarker, PlaceMapMarker } from "@/features/map/components/event-map-marker";
 import {
   fitPins,
@@ -266,7 +267,7 @@ export function MapView({
 
   const selectedCategoryLabel = getCategoryLabel(filter);
   // 빈 지도 안내의 문장과 돌아갈 목록을 레이어에 맞춘다. 예전에는 "행사이 없어요"로 조사가 깨지고, 가볼만한 곳에서도 행사 목록으로 보냈다(2026-11-22 리뷰).
-  const layerListLink = filter.layer === "places" ? { href: "/places", label: "가볼만한 곳 목록 보기" } : { href: "/", label: "행사 목록 보기" };
+  const layerListLink = filter.layer === "places" ? { href: "/places", label: "가볼만한 곳 목록 보기" } : { href: EVENT_LIST_PATH, label: "행사 목록 보기" };
   const emptyLayerMessage = filter.layer === "places" ? "지도에 표시할 가볼만한 곳이 없어요." : "지도에 표시할 행사가 없어요.";
   const visiblePinById = new Map(visiblePins.map((pin) => [pin.id, pin]));
 

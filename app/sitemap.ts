@@ -14,6 +14,7 @@ import { selectPlacePhoto } from "@/features/places/model/place-photo";
 import { getPublicPlaces } from "@/features/places/queries";
 import type { Event } from "@/features/events/model/event";
 import { eventTopics } from "@/features/events/model/topics";
+import { EVENT_LIST_PATH } from "@/features/events/model/browse-url";
 import { eventCategories } from "@/features/events/model/taxonomy";
 import {
   eventMonthPath,
@@ -36,6 +37,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 1,
       images: [`${baseUrl}${SITE_LOGO_PATH}`],
+    },
+    // 행사 목록. 예전 홈의 목록·검색어("속초 행사·축제 일정")를 넘겨받았다(2026-12-09 홈 개편).
+    {
+      url: `${baseUrl}${EVENT_LIST_PATH}`,
+      ...(homeLastModified ? { lastModified: homeLastModified } : {}),
+      changeFrequency: "daily",
+      priority: 0.9,
     },
     ...eventTopics.map((topic) => {
       const lastModified = latestModifiedAt(events.filter((event) => event.category === topic.category));

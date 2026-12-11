@@ -33,6 +33,7 @@ function makePlace(overrides: Partial<Place> = {}): Place {
     statusNote: null,
     statusNoteUntil: null,
     verifiedOn: null,
+    homeFeatured: false,
     ...overrides,
   };
 }

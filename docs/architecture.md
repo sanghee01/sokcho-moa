@@ -14,7 +14,7 @@ DB의 RLS·RPC가 다시 권한을 검사합니다.
 | 화면 | 코드·DB | 뜻 |
 | --- | --- | --- |
 | 가볼만한 곳 | `ActivityPlace`, `activity_category`, 라우트 `/places` | 분류(`activity_category`)가 있어 사이트에 보이는 장소. 예전 주석의 "즐길거리"와 같다 |
-| 명소(관리자 화면) | 테이블 `places`, `Place` | 분류가 없는 장소까지 포함한 장소 전체. 분류가 없으면 사이트 어디에도 보이지 않는다 |
+| 명소(관리자 화면) | 테이블 `places`, `Place` | 분류가 없는 장소까지 포함한 장소 전체. 분류가 없으면 사이트 어디에도 보이지 않는다. "홈 노출"(`home_featured`, 최대 4곳)을 켠 곳은 홈에 먼저 실린다(2026-12-10) |
 | 지도 핀 | `MapPin` = `VenueMapPin`(행사 장소) \| `PlaceMapPin`(가볼만한 곳) | `features/map/model/map-pins.ts` |
 
 `places`의 `category`는 수집할 때의 자유 글(예: "공원")이고, 사이트에서 거르는 분류는 `activity_category`다.
@@ -31,7 +31,7 @@ features/
     model/           event.ts(타입), event-state.ts(진행·신청 상태), event-list.ts(필터·정렬),
                      review-status.ts, taxonomy.ts, location.ts(지도 링크, 가볼만한 곳 근처 행사), venue.ts(장소 사전으로 빈 주소 채우기), badges.ts, format.ts
     components/      카드·이미지·상태 배지처럼 목록과 상세가 함께 쓰는 부품
-      browse/        목록 화면(검색·정렬·분야 탭·홈 배너 노출 여부)
+      browse/        목록 화면(검색·정렬·분야 탭)
       detail/        상세 화면(정보 목록·하단 버튼·공유·조회수 기록)
     admin/           관리자 queries·actions·components·schemas(행사 폼 검증)
       image/         포스터 업로드·외부 이미지 가져오기·최적화·Storage 저장
@@ -86,9 +86,10 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 
 | 경로 | 렌더링 | 조립하는 것 |
 | --- | --- | --- |
-| `/` | 정적(SSG + 온디맨드) | `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR). 예전 `/?q=`·`/?category=`는 `proxy.ts`가 308 리다이렉트 |
+| `/` | 정적(SSG + 온디맨드) | 사이트 요약 화면(2026-12-09): 관리자 홈 배너 → "이번 주 속초 행사"(7일, 모자라면 "다가오는 속초 행사" 14일. `features/events/components/home/home-events-section`, 4주 안 후보를 브라우저 현재 시각(KST)으로 다시 고름) → "요즘 속초 가볼만한 곳"(관리자 "홈 노출" `places.home_featured` 최대 4곳 + 빈 자리는 분류마다 1곳, `features/places/model/home-featured-places.ts`). 예전 `/?q=`·`/?category=`·목록 조건(`?status=`·`?sort=` 등)은 `proxy.ts`가 308 리다이렉트 |
+| `/events` | 정적(SSG + 온디맨드) | 행사 목록(예전 홈). `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR). 아래에 이번 달 월 페이지 링크(`current-month-link`, 달은 브라우저 KST로 보정) |
 | `/topics/[topic]` | 정적(SSG + 온디맨드, 6개 미리 생성) | 위와 같음. 카테고리 SEO 페이지 6개. `dynamicParams = false` 및 `proxy.ts`가 없는 토픽 404 |
-| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/`와 `/topics/[topic]`이 함께 쓰는 분야 탭·홈 배너(`features/banners`, 공개한 관리자 배너를 최근 공개순으로, 홈에서만 보임). 탭을 바꿔도 다시 그리지 않음. 배너 저장 시 `public-home-banners` tag와 `/`를 온디맨드 갱신(2026-12-09) |
+| (공통 틀) `app/(event-browse)/layout.tsx` | - | `/events`와 `/topics/[topic]`이 함께 쓰는 분야 탭. 탭을 바꿔도 다시 그리지 않음. 관리자 홈 배너(`features/banners`)는 홈(`app/page.tsx`)에만 두고(2026-12-11), 배너 저장 시 `public-home-banners` tag와 `/`를 온디맨드 갱신 |
 | `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
 | `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(`proxy.ts`) |
 | `/months/[month]` | 정적(SSG + 온디맨드), 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 달 넘김은 매월 1일 크론이 갱신하고, 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
@@ -101,7 +102,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | (공통 틀) 공지 띠 | - | `app/layout.tsx`의 `NoticeBanner`가 공개한 지 14일이 지나지 않은 가장 최근 공지 하나를 헤더 아래에 보인다. 공지 저장 시 온디맨드 갱신하고, 닫은 글과 14일 기한 만료는 inline script가 첫 그리기 전에 숨겨 다른 정적 페이지를 오염시키지 않는다(2026-12-08) |
 | `/map` | 정적(SSG + 온디맨드) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사·장소 핀과 카드를 정적으로 만들고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그리며 현재 시각으로 종료된 행사 핀을 제외한다(2026-12-08) |
 | `/search` | 동적(`searchParams`) | 통합 검색. 행사(`filterEvents`의 검색어)와 가볼만한 곳(`searchActivityPlaces`)을 함께 찾고 `?type=events|places`로 좁힌다. 가볼만한 곳 범위는 `?region=`으로 지역까지 좁힌다. 검색어가 없으면 최근 검색어(브라우저 localStorage, `components/layout/recent-search-list.tsx`). `noindex` |
-| (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
+| (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭(홈 · 행사 · 가볼만한 곳 · 지도, 홈은 2026-12-11)과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도, 홈은 로고). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
 | `/calendar` | 동적 | 목록으로 redirect만(캘린더는 삭제, 옛 북마크 보호) |
 | `/contact` | 정적 | 문의. 헤더 "문의"의 목적지로, 행사 제보(`/report`)·의견 보내기(`/feedback`)·카카오톡 오픈채팅을 고른다. `noindex` |
 | `/report`, `/feedback` | 정적 | 방문자 제보·의견 폼 |
@@ -110,7 +111,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `POST /api/events/[slug]/view` | 동적 | 요청 제한(IP·행사별 10분 10회) 뒤 service_role로 조회수 +1 RPC |
 | `GET /api/cron/month-boundary` | 동적 | 매월 1일 00:00 UTC(09:00 KST). `CRON_SECRET`이 맞을 때만 사이트맵과 월 페이지를 온디맨드 갱신(`features/events/cache.ts`) |
 | `/sitemap.xml` | 정적(SSG + 온디맨드) | 검색엔진용. 행사 저장 시 갱신하고, 달 넘김은 매월 1일 크론이 갱신 |
-| `/rss.xml` | 정적(`force-static`) + 온디맨드 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈 `<link rel="alternate">`로도 알림 |
+| `/rss.xml` | 정적(`force-static`) + 온디맨드 | 최근 공개 행사 50개 RSS 2.0(`features/events/rss.ts`). 네이버 서치어드바이저 제출용, 홈·`/events`의 `<link rel="alternate">`로도 알림 |
 | `/robots.txt`, `/indexnow-key.txt`, `/manifest.webmanifest` | 정적 | 검색엔진·PWA용 |
 
 ---

@@ -45,6 +45,7 @@ function makePlace(overrides: Partial<Place> = {}): Place {
     statusNote: null,
     statusNoteUntil: null,
     verifiedOn: "2026-11-22",
+    homeFeatured: false,
     ...overrides,
   };
 }

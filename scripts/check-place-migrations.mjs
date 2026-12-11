@@ -162,6 +162,18 @@ function matchesWhere(row, tokens, start) {
       const read = readValue(tokens, cursor + 1);
       if (!isSameValue(row[column] ?? null, read.value)) return false;
       cursor = read.next;
+    } else if (isToken(tokens[cursor], "word", "in") && isToken(tokens[cursor + 1], "symbol", "(")) {
+      // column in ('a', 'b', ...): 목록의 값 중 하나와 같으면 맞는다(홈 노출 migration, 2026-12-11).
+      const values = [];
+      cursor += 2;
+      while (!isToken(tokens[cursor], "symbol", ")")) {
+        const read = readValue(tokens, cursor);
+        values.push(read.value);
+        cursor = read.next;
+        if (isToken(tokens[cursor], "symbol", ",")) cursor += 1;
+      }
+      cursor += 1;
+      if (!values.some((value) => isSameValue(row[column] ?? null, value))) return false;
     } else {
       throw new Error(`읽을 수 없는 where 조건: ${JSON.stringify(tokens.slice(cursor - 1, cursor + 4))}`);
     }

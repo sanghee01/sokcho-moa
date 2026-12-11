@@ -3,7 +3,8 @@ import { categoryLabels } from "@/features/events/model/taxonomy";
 import { resolveEventAddress } from "@/features/events/model/venue";
 import { buildEventSummary } from "@/features/events/seo";
 import { buildRssXml, type RssItem } from "@/lib/seo/rss";
-import { HOME_TITLE, SITE_DESCRIPTION } from "@/lib/seo/site-identity";
+import { EVENT_LIST_DESCRIPTION, EVENT_LIST_TITLE } from "@/lib/seo/site-identity";
+import { EVENT_LIST_PATH } from "@/features/events/model/browse-url";
 
 export const EVENT_RSS_PATH = "/rss.xml";
 // 검색엔진이 새 행사를 찾는 용도라 최근 것만 담는다. 전체 목록은 sitemap이 맡는다(2026-11-15).
@@ -25,9 +26,10 @@ export function buildEventsRssXml(events: readonly Event[], siteUrl: string) {
     }));
 
   return buildRssXml({
-    title: HOME_TITLE,
-    link: homeUrl,
-    description: SITE_DESCRIPTION,
+    // 행사 피드라 행사 목록(/events)의 제목·설명·주소를 쓴다(2026-12-09 홈 개편).
+    title: EVENT_LIST_TITLE,
+    link: new URL(EVENT_LIST_PATH, homeUrl).toString(),
+    description: EVENT_LIST_DESCRIPTION,
     selfUrl: new URL(EVENT_RSS_PATH, homeUrl).toString(),
     language: "ko",
     lastBuildDate: items[0]?.publishedAt,

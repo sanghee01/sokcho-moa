@@ -101,9 +101,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:h-18 lg:gap-6">
             {/* placeholder="blur"를 쓰지 않는다. 로고는 바탕이 투명해 흐린 미리보기가 회색 덩어리로 보이고,
                 hydration이 끝날 때까지 글자 뒤에 비쳤다(2026-11-15). */}
-            {/* 홈은 동적 페이지라 미리 받지 않으므로, 응답을 기다리는 동안 로고를 흐리게 해 눌렸음을 알린다.
-                로고 위 스피너는 글자를 가려서 쓰지 않는다(2026-11-15). */}
-            <TransitionLink href="/" pendingLabel="행사 목록 불러오는 중" showPendingIndicator={false} className="mr-auto block shrink-0 rounded-control md:mr-0">
+            {/* 응답을 기다리는 동안 로고를 흐리게 해 눌렸음을 알린다. 로고 위 스피너는 글자를 가려서 쓰지 않는다(2026-11-15).
+                로고는 사이트 요약 화면인 홈(/)으로 간다. 행사 목록은 /events다(2026-12-09 홈 개편). */}
+            <TransitionLink href="/" aria-label="속초모아 홈" pendingLabel="홈 불러오는 중" showPendingIndicator={false} className="mr-auto block shrink-0 rounded-control md:mr-0">
               <Image
                 src={headerLogo}
                 alt="속초모아"

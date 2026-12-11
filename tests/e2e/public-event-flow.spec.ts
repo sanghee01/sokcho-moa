@@ -46,7 +46,7 @@ async function expectNoHorizontalOverflow(page: Page, locators: Locator[]) {
 test("없는 페이지와 없는 행사를 각각 이해하기 쉬운 화면으로 안내한다", async ({ page }) => {
   await page.goto("/존재하지-않는-페이지");
   await expect(page.getByRole("heading", { level: 1, name: "페이지를 찾을 수 없어요." })).toBeVisible();
-  await expect(page.getByRole("link", { name: "행사 목록으로" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("link", { name: "행사 목록으로" })).toHaveAttribute("href", "/events");
 
   await page.goto("/events/존재하지-않는-행사");
   await expect(page.getByRole("heading", { level: 1, name: "공개된 행사를 찾을 수 없어요." })).toBeVisible();
@@ -73,9 +73,10 @@ test("행사 상세 HTML은 JS를 실행하지 않아도 본문이 푸터보다 
   expect(headingIndex).toBeLessThan(html.indexOf("<footer"));
 });
 
-// 홈과 분야 목록도 같은 이유로 지킨다. 목록에 로딩 화면이 있으면 제목과 카드 목록이 푸터 뒤 숨김 영역으로 갔다(2026-11-15).
-test("홈과 분야 목록 HTML은 JS를 실행하지 않아도 제목과 행사 목록이 푸터보다 먼저 온다", async ({ request }) => {
-  for (const path of ["/", "/topics/festival"]) {
+// 행사 목록과 분야 목록도 같은 이유로 지킨다. 목록에 로딩 화면이 있으면 제목과 카드 목록이 푸터 뒤 숨김 영역으로 갔다(2026-11-15).
+// 목록은 2026-12-09 홈 개편 때 홈(/)에서 /events로 옮겼다.
+test("행사 목록과 분야 목록 HTML은 JS를 실행하지 않아도 제목과 행사 목록이 푸터보다 먼저 온다", async ({ request }) => {
+  for (const path of ["/events", "/topics/festival"]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     const html = await response.text();
@@ -251,7 +252,7 @@ test("GA 이벤트는 탐색부터 상세 도달까지 구조화된 파라미터
 });
 
 test("GA 이벤트는 목록의 진행중·마감 탭 전환을 기록한다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events");
   const statusTabs = page.getByRole("navigation", { name: "행사 상태" });
   const activeTab = statusTabs.getByRole("link", { name: "진행중", exact: true });
   const closedTab = statusTabs.getByRole("link", { name: "마감", exact: true });
@@ -298,13 +299,13 @@ test("GA 이벤트는 관련 행사 목록이 화면에 들어왔을 때 상세 
 // cacheComponents는 떠난 상세를 숨겨 두었다가 뒤로·앞으로 가기에서 그대로 다시 보여 준다. 상세 조회는 page_view처럼 화면이 보일 때마다 센다
 // (docs/analytics-events.md: 상세 진입 한 번에 event_detail_viewed와 page_view가 한 번씩, 2026-11-24 사용자 결정).
 test("GA 이벤트는 뒤로·앞으로 가기로 상세가 다시 보일 때도 상세 조회로 센다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events");
   await page.getByRole("region", { name: "행사 목록" }).getByRole("article").first().getByRole("link").first().click();
   await expect(page).toHaveURL(/\/events\//);
   await expect.poll(() => analyticsEventParams(page, "event_detail_viewed")).toHaveLength(1);
 
   await page.goBack();
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page).toHaveURL(/\/events$/);
   await page.goForward();
   await expect(page).toHaveURL(/\/events\//);
   await expect.poll(() => analyticsEventParams(page, "event_detail_viewed")).toHaveLength(2);
@@ -336,8 +337,8 @@ test("GA page_view는 주소에 담긴 검색어를 가려서 보낸다", async 
 });
 
 test("목록과 상세는 데스크톱·모바일에서 가로로 넘치지 않는다", async ({ page }) => {
-  await page.goto("/");
-  const listHeading = page.getByRole("heading", { level: 1, name: "요즘 속초에서 뭐하지?", exact: true });
+  await page.goto("/events");
+  const listHeading = page.getByRole("heading", { level: 1, name: "속초 행사·축제 일정", exact: true });
   await expect(listHeading).toBeVisible();
 
   await expectNoHorizontalOverflow(page, [
@@ -360,7 +361,7 @@ test("목록과 상세는 데스크톱·모바일에서 가로로 넘치지 않�
 // 2026-11-06 사용자 결정: 참여 대상(가족·성인·누구나)은 필터에도 없고 판단에 도움이 적어 카드에서 빼고 상세에만 둔다.
 // 분야는 "전체" 탭에서만 포스터 위에 라벨 없이 보여 준다.
 test("행사 카드는 전체 목록에서 포스터 위에 분야를 라벨 없이 보여 준다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events");
   const familyCard = page.getByRole("region", { name: "행사 목록" }).getByRole("article").filter({ hasText: "[샘플] 바다빛 가족 문화축제" });
   await expect(familyCard.getByLabel("행사 분야")).toHaveText("축제");
 
@@ -372,8 +373,8 @@ test("행사 카드는 전체 목록에서 포스터 위에 분야를 라벨 없
 test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인한다", async ({ context, page }) => {
   await context.route("https://www.sokcho.go.kr/**", (route) => route.abort());
 
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "요즘 속초에서 뭐하지?", exact: true })).toBeVisible();
+  await page.goto("/events");
+  await expect(page.getByRole("heading", { level: 1, name: "속초 행사·축제 일정", exact: true })).toBeVisible();
   // 2026-11-06 사용자 결정으로 화면의 행사 개수 표시를 뺐다. 샘플 카드 수로 목록이 왔는지 확인한다.
   const results = page.getByRole("region", { name: "행사 목록" });
   await expect(sampleEventCards(results)).toHaveCount(7);
@@ -386,7 +387,7 @@ test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인�
   // 맨 위 "‹ 목록으로 돌아가기"와 맨 아래 버튼 둘 다 행사 목록으로 간다(2026-11-21 사용자 결정으로 맨 위에도 둠).
   const backToListLinks = page.getByRole("link", { name: "목록으로 돌아가기" });
   await expect(backToListLinks).toHaveCount(2);
-  for (const link of await backToListLinks.all()) await expect(link).toHaveAttribute("href", "/");
+  for (const link of await backToListLinks.all()) await expect(link).toHaveAttribute("href", "/events");
 
   const sourceLink = page.getByRole("link", { name: /행사 안내/ });
   await expect(sourceLink).toHaveAttribute("href", "https://www.sokcho.go.kr/");
@@ -415,7 +416,7 @@ test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인�
 });
 
 test("진행중과 마감 탭으로 참여 가능한 행사와 지난 기록을 분리한다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events");
   const statusTabs = page.getByRole("navigation", { name: "행사 상태" });
   const activeTab = statusTabs.getByRole("link", { name: "진행중", exact: true });
   const closedTab = statusTabs.getByRole("link", { name: "마감", exact: true });
@@ -433,7 +434,7 @@ test("진행중과 마감 탭으로 참여 가능한 행사와 지난 기록을 
   await expect(endedEvent).toBeVisible();
   await expect(endedEvent.getByText("종료된 행사예요", { exact: true })).toBeVisible();
   await expect(endedEvent.getByText("신청이 마감된 행사예요", { exact: true })).toHaveCount(0);
-  // 마감 탭에서도 위쪽 배너는 보이므로, 진행 중 행사가 빠졌는지는 마감 행사 목록 안에서 확인한다(2026-11-06).
+  // 진행 중 행사가 빠졌는지는 마감 행사 목록 안에서 확인한다(2026-11-06).
   await expect(page.getByRole("region", { name: "마감 행사" }).getByRole("link", { name: /바다빛 가족 문화축제/ })).toHaveCount(0);
 });
 
@@ -441,7 +442,7 @@ test("진행중과 마감 탭으로 참여 가능한 행사와 지난 기록을 
 // 새로 올라온 행사는 카드의 NEW 표시로 알리므로 "새로 올라온 순"·"마감일순" 정렬과 바로가기 칩은 모두 뺐다.
 // 마감일순 정렬 자체는 unit test(filters.test.ts)가 지키고, 예전 주소(sort=deadline)도 계속 동작한다.
 test("행사 목록은 행사일순이 기본이고 조회순으로 바꿀 수 있다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events");
   const results = page.getByRole("region", { name: "행사 목록" });
   const sort = page.getByRole("navigation", { name: "행사 정렬" });
   await expect(sort.getByRole("link")).toHaveText(["행사일순", "조회순"]);

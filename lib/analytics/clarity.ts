@@ -49,7 +49,7 @@ export type ClarityLandingType =
  */
 export function getClarityLandingType(pathname: string): ClarityLandingType {
   if (pathname === "/") return "home";
-  if (matchesPathPrefix(pathname, ["/topics", "/months", "/calendar"])) return "event_list";
+  if (pathname === "/events" || matchesPathPrefix(pathname, ["/topics", "/months", "/calendar"])) return "event_list";
   if (pathname.startsWith("/events/")) return "event_detail";
   if (pathname === "/places" || pathname.startsWith("/places/category/")) return "place_list";
   if (pathname.startsWith("/places/")) return "place_detail";

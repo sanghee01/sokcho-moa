@@ -20,7 +20,9 @@ export function placeIndexNowPaths(slug: string, category: ActivityCategory) {
 export function expirePublicPlaces() {
   updateTag(PUBLIC_PLACES_CACHE_TAG);
   // 즐길거리 목록·분류·상세(/places 아래 전부), 지도, sitemap을 다시 만든다(2026-12-08).
+  // 홈(/)의 "요즘 속초 가볼만한 곳"도 장소 사진·운영 상태를 따르므로 함께 다시 만든다(2026-12-09 홈 개편).
   revalidatePath("/places", "layout");
+  revalidatePath("/");
   revalidatePath("/map");
   revalidatePath("/sitemap.xml");
   revalidatePath("/admin");

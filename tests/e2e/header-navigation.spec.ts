@@ -2,12 +2,13 @@ import { expect, test } from "@playwright/test";
 import { SAMPLE_EVENT_PATH } from "@/tests/e2e/fixtures";
 
 // 2026-11-21 사용자 결정: 주요 메뉴는 행사 · 가볼만한 곳 · 지도 세 곳이다. 모바일은 하단 탭, md 이상은 헤더 가로 메뉴다.
+// 2026-12-11 사용자 결정: 모바일 하단 탭에만 맨 앞에 "홈"을 더했다. 행사 목록에서는 홈 탭이 아니라 행사 탭이 켜진다.
 // 행사 분야 탭은 헤더에서 행사 목록 안으로 옮겼다("행사 분야").
-test("주요 메뉴는 행사·가볼만한 곳·지도이고, 행사 목록에는 분야 탭이 있다", async ({ page }) => {
-  await page.goto("/");
+test("주요 메뉴는 행사·가볼만한 곳·지도(모바일 하단 탭은 맨 앞에 홈)이고, 행사 목록에는 분야 탭이 있다", async ({ page, isMobile }) => {
+  await page.goto("/events");
 
   const mainNavigation = page.getByRole("navigation", { name: "주요 메뉴" });
-  await expect(mainNavigation.getByRole("link")).toHaveText(["행사", "가볼만한 곳", "지도"]);
+  await expect(mainNavigation.getByRole("link")).toHaveText(isMobile ? ["홈", "행사", "가볼만한 곳", "지도"] : ["행사", "가볼만한 곳", "지도"]);
   await expect(mainNavigation.locator('a[aria-current="page"]')).toHaveText("행사");
 
   const categories = page.getByRole("navigation", { name: "행사 분야" });
@@ -65,7 +66,7 @@ test("상세의 목록으로 돌아가기는 응답이 늦어도 불러오는 �
     releaseRequest = resolve;
   });
 
-  await page.route((url) => url.pathname === "/", async (route) => {
+  await page.route((url) => url.pathname === "/events", async (route) => {
     if (route.request().headers().rsc) await delayedResponse;
     await route.continue();
   });
@@ -81,7 +82,7 @@ test("상세의 목록으로 돌아가기는 응답이 늦어도 불러오는 �
   expect(new URL(page.url()).pathname).toBe(SAMPLE_EVENT_PATH);
 
   releaseRequest();
-  await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/events");
   await expect(page.getByRole("region", { name: "행사 목록" })).toBeVisible();
 });
 
@@ -91,12 +92,12 @@ test("정렬을 바꾸면 응답이 늦어도 누른 정렬이 불러오는 중�
     releaseRequest = resolve;
   });
 
-  await page.route((url) => url.pathname === "/" && url.searchParams.get("sort") === "views", async (route) => {
+  await page.route((url) => url.pathname === "/events" && url.searchParams.get("sort") === "views", async (route) => {
     if (route.request().headers().rsc) await delayedResponse;
     await route.continue();
   });
 
-  await page.goto("/");
+  await page.goto("/events");
   // hydration 전에 누르면 일반 링크 이동이라 불러오는 중 표시가 없다. 브라우저 목록으로 바뀐 뒤에 누른다.
   await expect(page.getByRole("region", { name: "행사 목록" })).toHaveAttribute("data-live", "true");
   const viewsSort = page.getByRole("navigation", { name: "행사 정렬" }).locator('a[href*="sort=views"]');

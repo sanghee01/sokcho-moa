@@ -1,6 +1,9 @@
 import { findEventTopicByCategory } from "@/features/events/model/topics";
 import { firstSearchParam } from "@/lib/search-params";
 
+/** 행사 목록 주소. 홈(/)을 사이트 요약 화면으로 바꾸며 목록을 여기로 옮겼다(2026-12-09). */
+export const EVENT_LIST_PATH = "/events";
+
 export type EventSearchParams = Record<string, string | string[] | undefined>;
 
 type EventBrowseUpdates = Record<string, string | undefined>;
@@ -11,6 +14,12 @@ type EventBrowseUpdates = Record<string, string | undefined>;
  * 조건 지우기, 검색 분석의 조건 수가 이 목록 하나를 쓴다(예전에는 세 곳에 따로 있었다, 2026-11-07).
  */
 const EVENT_FILTER_PARAMS = ["when", "application", "audience", "category"] as const;
+
+/**
+ * 예전 홈(/) 목록 주소에 붙던 목록 조건. 이 중 하나라도 있으면 /events로 옮긴다(legacyHomeEventListHref).
+ * proxy.ts matcher의 홈 쿼리 목록과 같아야 한다. free는 지운 필터지만 예전 링크가 목록을 보려던 것이라 함께 옮긴다.
+ */
+export const HOME_EVENT_LIST_PARAMS = ["status", "sort", "when", "application", "audience", "free"] as const;
 
 /**
  * 지운 필터의 예전 값. 새로 만드는 링크와 검색 숨김 입력에 따라붙지 않게 뺀다.
@@ -41,7 +50,7 @@ function isSameSitePath(value: string | undefined): value is string {
 
 export function eventBrowsePath(params: EventSearchParams) {
   const pathname = firstSearchParam(params[BROWSE_PATH_PARAM]);
-  return isSameSitePath(pathname) ? pathname : "/";
+  return isSameSitePath(pathname) ? pathname : EVENT_LIST_PATH;
 }
 
 /** 다음 목록 주소로 이어 갈 조건과 값(첫 값). 내부 값과 지운 필터 값, 빈 값은 뺀다. 목록 링크가 쓴다. */
@@ -95,18 +104,19 @@ export function legacyEventCategoryHref(params: EventSearchParams) {
 }
 
 /**
- * 삭제한 캘린더(/calendar) 북마크가 옮겨 갈 목록 주소: 같은 필터의 진행 중 목록. 이동 경로는 사용자 입력(__browsePath)에서 받지 않고 홈으로 고정한다.
- * app/calendar/page.tsx와 proxy.ts가 함께 쓴다.
+ * 예전 홈 목록 주소(/?status=closed, /?sort=views 등)가 옮겨 갈 행사 목록 주소. 목록 조건이 하나도 없으면 null이다(2026-12-09).
+ * 홈(/)이 사이트 요약 화면이 되어도 공유·북마크된 목록 링크가 같은 조건의 /events로 이어지게 한다. 나머지 쿼리(utm 등)도 그대로 이어 간다.
+ * 검색어(?q=)와 분야(?category=)는 이 함수보다 먼저 통합 검색·대표 주제 경로로 보낸다(proxy.ts).
  */
-export function calendarRedirectHref(params: EventSearchParams) {
-  return buildEventBrowseHref(params, { view: undefined, month: undefined, status: undefined }, "/");
+export function legacyHomeEventListHref(params: EventSearchParams) {
+  const hasListParam = HOME_EVENT_LIST_PARAMS.some((name) => firstSearchParam(params[name]) !== undefined);
+  return hasListParam ? buildEventBrowseHref(params, {}, EVENT_LIST_PATH) : null;
 }
 
 /**
- * 홈 위쪽 배너 노출 여부(2026-12-08). 토픽 페이지(/topics/*)에서는 배너가 해당 토픽 목록을 밀어내므로 홈(/)에서만 노출한다.
- * 배너 내용은 2026-12-09에 "지금 많이 보는 행사"에서 관리자 배너로 바뀌었고, 보여 주는 자리 규칙은 그대로다.
+ * 삭제한 캘린더(/calendar) 북마크가 옮겨 갈 목록 주소: 같은 필터의 진행 중 목록. 이동 경로는 사용자 입력(__browsePath)에서 받지 않고 행사 목록(/events)으로 고정한다.
+ * app/calendar/page.tsx와 proxy.ts가 함께 쓴다.
  */
-export function shouldShowHomeBanner(pathname: string, query?: string | null) {
-  if (pathname !== "/") return false;
-  return !Boolean(query?.trim());
+export function calendarRedirectHref(params: EventSearchParams) {
+  return buildEventBrowseHref(params, { view: undefined, month: undefined, status: undefined }, EVENT_LIST_PATH);
 }

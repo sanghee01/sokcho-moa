@@ -82,6 +82,7 @@ function loadCatalogActivityPlaces(): ActivityPlace[] {
       statusNote: item.statusNote ?? null,
       statusNoteUntil: item.statusNoteUntil ?? null,
       verifiedOn: item.verifiedOn ?? null,
+      homeFeatured: false,
     };
   });
 }
