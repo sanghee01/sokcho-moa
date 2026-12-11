@@ -6,7 +6,7 @@ import type { ActivityPlace } from "@/features/places/model/place";
 import { selectPlacePhoto } from "@/features/places/model/place-photo";
 import { analyticsData } from "@/lib/analytics/events";
 
-/** 이 넓이부터 4:3 원본 사진을 쓴다. 그보다 좁으면 140px 정사각 썸네일이다(명세 2-3). */
+/** 이 넓이부터 4:3 원본 사진을 쓴다. 그보다 좁으면 정사각 썸네일이다(명세 2-3, 2026-12-11부터 모바일 2열 격자). */
 const PLACE_CARD_WIDE_MEDIA = "(min-width: 768px)";
 
 /**

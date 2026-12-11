@@ -70,10 +70,11 @@ function HomeBannerSlide({ banner, position }: { banner: HomeBanner; position: n
  */
 export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
   if (banners.length === 0) return null;
-  // 배너 위아래 여백은 배너가 가진다. 배너가 없을 때 칩과 목록 사이에 빈 여백이 남지 않게 하려는 것이다(2026-11-22).
-  // 아래 여백은 예전 배너~상태 탭 간격(24px, lg 48px)을 지킨다: 여기 8px(lg 32px) + 목록의 위 여백 16px.
+  // 위 여백은 배너가 가져, 배너가 없을 때 빈 여백이 남지 않게 한다(2026-11-22).
+  // 아래 여백은 두지 않는다. 배너 → 첫 구역 간격은 HomeSection의 mt(32px, lg 48px)가 맡아 구역 사이 간격과 같다.
+  // 예전 아래 여백(8px, lg 32px)은 배너가 목록 위에 있을 때 상태 탭과의 간격이었고, 홈에 더해져 lg에서 80px로 벌어졌다(2026-12-11 오너 요청).
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-2 pt-4 sm:px-6 lg:pb-8">
+    <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
       <div className="overflow-hidden rounded-card">
         <BannerCarousel
           label="홈 배너"
