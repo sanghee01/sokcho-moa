@@ -2,11 +2,12 @@ import type { ActivityPlace, Place } from "@/features/places/model/place";
 import { choiceOfRegion, getPlaceRegion, placeRegionHref, placeRegionLabels, placeRegions } from "@/features/places/model/region";
 import { createNaverMapUrl } from "@/lib/map";
 
-// 즐길거리 분류. 값의 원본은 DB check 제약(migration 20261121050439, souvenir는 20261211 추가)이고 순서는 화면의 칩 순서다.
+// 즐길거리 분류. 값의 원본은 DB check 제약(migration 20261121050439, souvenir는 20261211, bookstore는 20261213 추가)이고 순서는 화면의 칩 순서다.
 // 이름은 설명 없이 뜻이 통하는 구체적인 말로 지었다("레저", "즐길거리 & 랜드마크"처럼 뭉뚱그린 이름은 쓰지 않음, 2026-11-21).
 // 자연·명소를 맨 앞에 둔다. "가볼만한 곳"에 명소를 합친 뒤(2026-11-21) 가장 많이 찾는 곳이 해변·호수·산이다.
-// 소품·기념품은 체험 다음, 배열 맨 끝에 둔다. 기존 칩 순서는 그대로다(2026-12-11).
-export const activityCategories = ["nature", "water", "exhibition", "view", "themepark", "marine", "experience", "souvenir"] as const;
+// 소품·기념품은 체험 다음에 둔다(2026-12-11). 책방·북카페는 그 다음, 배열 맨 끝이다.
+// 책방·북카페는 책을 보러 가는 서점과 북카페만 담는다. 일반 카페, 음식점, 소품샵은 이 분류가 아니다(2026-12-13).
+export const activityCategories = ["nature", "water", "exhibition", "view", "themepark", "marine", "experience", "souvenir", "bookstore"] as const;
 
 export type ActivityCategory = (typeof activityCategories)[number];
 
@@ -18,6 +19,7 @@ export const activityCategoryLabels: Record<ActivityCategory, string> = {
   marine: "바다 레저",
   experience: "체험",
   souvenir: "소품·기념품",
+  bookstore: "책방·북카페",
   nature: "자연·명소",
 };
 

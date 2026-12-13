@@ -2,7 +2,7 @@
 -- 방문자는 공개한 공지만 읽고 쓰지 못한다. 관리자는 읽기·추가·수정·삭제를 모두 한다.
 -- 허용 목록에 없는 로그인 사용자는 숨긴 공지를 보거나 바꾸지 못한다(RLS 거부는 0행이라 행 수로 확인한다).
 begin;
-select plan(22);
+select plan(23);
 
 create function pg_temp.affected_rows(statement text)
 returns integer
@@ -63,6 +63,10 @@ select lives_ok(
 select lives_ok(
   $$insert into public.places (slug, name, category, latitude, longitude, activity_category, tags) values ('pgtap-activity-souvenir', '소품샵', '소품샵', 38.2, 128.6, 'souvenir', array['indoor'])$$,
   '소품·기념품 분류는 저장할 수 있다'
+);
+select lives_ok(
+  $$insert into public.places (slug, name, category, latitude, longitude, activity_category, tags) values ('pgtap-activity-bookstore', '책방', '서점', 38.2, 128.6, 'bookstore', array['indoor'])$$,
+  '책방·북카페 분류는 저장할 수 있다'
 );
 
 -- 사진을 싣는 장소는 출처를 함께 적어야 한다(20261121064211).
