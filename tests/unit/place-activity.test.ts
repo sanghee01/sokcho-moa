@@ -83,10 +83,12 @@ describe("selectActivityPlaces", () => {
     expect(listActivityCategories([closed, nearbyOnly])).toEqual([]);
   });
 
-  it("소품·기념품은 체험 다음, 분류 맨 끝이다", () => {
-    expect(activityCategories.at(-2)).toBe("experience");
-    expect(activityCategories.at(-1)).toBe("souvenir");
+  it("책방·북카페는 소품·기념품 다음, 분류 맨 끝이다", () => {
+    expect(activityCategories.at(-3)).toBe("experience");
+    expect(activityCategories.at(-2)).toBe("souvenir");
+    expect(activityCategories.at(-1)).toBe("bookstore");
     expect(activityCategoryLabels.souvenir).toBe("소품·기념품");
+    expect(activityCategoryLabels.bookstore).toBe("책방·북카페");
   });
 
   it("같은 분류의 다른 곳에서 자기 자신을 뺀다", () => {
@@ -207,6 +209,7 @@ describe("placeFormSchema의 즐길거리 값", () => {
   it("정해진 분류·태그·날짜를 받는다", () => {
     const parsed = placeFormSchema.parse({ ...input, activityCategory: "water", tags: ["indoor", "kids"], verifiedOn: "2026-11-21", bookingUrl: "https://example.com/book" });
     expect(parsed).toMatchObject({ activityCategory: "water", tags: ["indoor", "kids"], verifiedOn: "2026-11-21", bookingUrl: "https://example.com/book" });
+    expect(placeFormSchema.parse({ ...input, activityCategory: "bookstore" }).activityCategory).toBe("bookstore");
   });
 
   it("모르는 분류·태그·운영 상태, 틀린 날짜, http가 아닌 예매 주소는 거부한다", () => {
