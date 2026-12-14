@@ -104,6 +104,10 @@
       "width": 1080,
       "height": 720
     },
+    "dadamong": {
+      "width": 1200,
+      "height": 800
+    },
     "daecheongbong": {
       "width": 1080,
       "height": 720
@@ -367,6 +371,10 @@
     "seorak-cable-car": {
       "width": 1080,
       "height": 720
+    },
+    "seorak-sancheck": {
+      "width": 844,
+      "height": 563
     },
     "seorak-sunrise-park": {
       "width": 1000,
