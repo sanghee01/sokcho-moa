@@ -1,4 +1,5 @@
 import { PLACE_IMAGE_MAX_BYTES, PLACE_IMAGE_MAX_MB } from "@/features/places/admin/image/rules";
+import { isSupportedRasterImageBytes } from "@/lib/image-signature";
 
 const MAX_INPUT_PIXELS = 40_000_000;
 const PRIMARY_MAX_WIDTH_PX = 1_200;
@@ -45,6 +46,10 @@ async function encodeWebp(input: ArrayBuffer | Uint8Array, quality: number, maxW
 
 /** 장소 상세·지도 카드용 대표 사진을 3:2 비율 WebP(최대 1200×800)로 바꾼다. 처음 품질로 크기를 넘으면 한 번 더 줄여 본다. */
 export async function optimizePlaceImage(input: ArrayBuffer | Uint8Array) {
+  // Content-Type만 믿지 않고 sharp에 넘기기 전에 JPEG·PNG·WebP 매직바이트를 먼저 확인한다(2026-12-14).
+  if (!isSupportedRasterImageBytes(input)) {
+    throw new PlaceImageOptimizationError("이미지를 읽거나 최적화하지 못했습니다. JPG, PNG 또는 WebP 파일인지 확인해 주세요.");
+  }
   try {
     const primary = await encodeWebp(input, 82, PRIMARY_MAX_WIDTH_PX);
     if (primary.byteLength <= PLACE_IMAGE_MAX_BYTES) return primary;

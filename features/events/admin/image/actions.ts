@@ -3,7 +3,7 @@
 import { requireAdmin } from "@/lib/auth/admin";
 import {
   readEventImageFile,
-  removeEventImage,
+  removeUnsavedEventImage,
   uploadEventImage,
 } from "@/features/events/admin/image/storage";
 import { formString } from "@/lib/form-data";
@@ -46,7 +46,7 @@ export async function uploadEventImageAction(
   }
 
   const previousPath = formString(formData, "previousUploadedImagePath");
-  if (previousPath !== upload.image.path) await removeEventImage(client, previousPath);
+  if (previousPath !== upload.image.path) await removeUnsavedEventImage(client, previousPath);
 
   return {
     error: null,

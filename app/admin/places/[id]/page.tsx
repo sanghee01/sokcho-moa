@@ -12,10 +12,9 @@ import { getAdminHomeFeaturedPlaceCount, getAdminPlace } from "@/features/places
 import { firstSearchParam } from "@/lib/search-params";
 
 export default async function EditPlacePage({ params, searchParams }: PageProps<"/admin/places/[id]">) {
-  const idPromise = params.then(({ id }) => id);
-  const [admin, row, homeFeaturedCount, query] = await Promise.all([
-    requireAdmin(),
-    idPromise.then(getAdminPlace),
+  const admin = await requireAdmin();
+  const [row, homeFeaturedCount, query] = await Promise.all([
+    params.then(({ id }) => getAdminPlace(id)),
     getAdminHomeFeaturedPlaceCount(),
     searchParams,
   ]);

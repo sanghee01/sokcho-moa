@@ -7,12 +7,13 @@
 export const EVENT_IMAGE_THUMBNAIL_WIDTH_PX = 240;
 const EVENT_IMAGE_THUMBNAIL_HEIGHT_PX = 300;
 const EVENT_IMAGE_THUMBNAIL_QUALITY = 75;
+const MAX_INPUT_PIXELS = 40_000_000;
 
 export async function createEventImageThumbnail(input: ArrayBuffer | Uint8Array) {
   // optimize.ts와 같은 이유로 sharp는 썸네일을 만들 때만 불러온다.
   const { default: sharp } = await import("sharp");
 
-  return sharp(input, { animated: false, failOn: "error" })
+  return sharp(input, { animated: false, failOn: "error", limitInputPixels: MAX_INPUT_PIXELS })
     .rotate()
     .resize({
       width: EVENT_IMAGE_THUMBNAIL_WIDTH_PX,

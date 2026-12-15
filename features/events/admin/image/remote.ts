@@ -22,7 +22,9 @@ for (const [network, prefix] of [
   ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 3],
 ] as const) blockedRanges.addSubnet(network, prefix, "ipv4");
 for (const [network, prefix] of [
-  ["::", 127], ["64:ff9b::", 96], ["100::", 64], ["2001:db8::", 32], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
+  // ::/96(IPv4-compatible, ::/127 포함), ::ffff:0:0:0/96(IPv4-translated), 로컬 NAT64, 6to4, Teredo, 구 site-local까지 차단한다(2026-12-14).
+  ["::", 96], ["::ffff:0:0:0", 96], ["64:ff9b::", 96], ["64:ff9b:1::", 48], ["100::", 64],
+  ["2001::", 32], ["2001:db8::", 32], ["2002::", 16], ["fc00::", 7], ["fe80::", 10], ["fec0::", 10], ["ff00::", 8],
 ] as const) blockedRanges.addSubnet(network, prefix, "ipv6");
 
 /** IPv4-mapped IPv6(::ffff:a.b.c.d 또는 ::ffff:7f00:1)는 IPv4 주소로 바꿔 검사한다. */
@@ -112,6 +114,7 @@ function requestPublicUrl(url: URL) {
 async function readLimitedBody(response: Response) {
   const contentLength = Number(response.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_REMOTE_IMAGE_BYTES) {
+    await response.body?.cancel();
     throw new Error("원본 포스터가 12MB를 넘습니다. 더 작은 공식 이미지를 사용해 주세요.");
   }
   if (!response.body) throw new Error("포스터 이미지 응답 본문이 없습니다.");
@@ -153,10 +156,14 @@ async function downloadOfficialImage(imageUrl: string) {
       url = assertPublicImageUrl(new URL(location, url).toString());
       continue;
     }
-    if (!response.ok) throw new Error(`포스터 이미지를 가져오지 못했습니다. (HTTP ${response.status})`);
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`포스터 이미지를 가져오지 못했습니다. (HTTP ${response.status})`);
+    }
 
     const contentType = response.headers.get("content-type")?.split(";", 1)[0]?.toLowerCase();
     if (!contentType || !isAllowedEventImageType(contentType)) {
+      await response.body?.cancel();
       throw new Error("JPG, PNG 또는 WebP 포스터 이미지만 가져올 수 있습니다.");
     }
     return readLimitedBody(response);

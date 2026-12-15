@@ -5,6 +5,11 @@ import { HomeBannerImageOptimizationError, optimizeHomeBannerImage } from "@/fea
 import { isAllowedHomeBannerImageType, validateHomeBannerImage } from "@/features/banners/admin/image/rules";
 import type { HomeBannerImageSlot } from "@/features/banners/model/home-banner";
 import { EVENT_IMAGE_BUCKET, EVENT_IMAGE_PUBLIC_URL_MARKER } from "@/features/events/model/event-image-thumbnail";
+import {
+  extractPublicStoragePath,
+  getStorageClientOrigin,
+  isSafeStorageObjectPath,
+} from "@/lib/supabase/storage-url";
 
 // 새 bucket을 만들지 않고 기존 공개 bucket(event-images)의 banners/ 경로를 쓴다. 장소 사진(places/)과 같은 방식이다.
 const HOME_BANNER_IMAGE_PREFIX = "banners/";
@@ -50,7 +55,7 @@ export async function uploadHomeBannerImage(client: SupabaseClient, slot: HomeBa
 }
 
 function isHomeBannerImagePath(path: string | null): path is string {
-  return Boolean(path?.startsWith(HOME_BANNER_IMAGE_PREFIX)) && !path?.includes("..");
+  return isSafeStorageObjectPath(path, HOME_BANNER_IMAGE_PREFIX);
 }
 
 export async function removeHomeBannerImage(client: SupabaseClient, path: string | null) {
@@ -61,12 +66,8 @@ export async function removeHomeBannerImage(client: SupabaseClient, path: string
 }
 
 /** 우리 Storage의 배너 이미지 공개 URL이면 bucket 안 경로(banners/...)를, 정적 파일·바깥 이미지면 null을 돌려준다. */
-export function homeBannerImagePathFromPublicUrl(url: string | null) {
-  if (!url) return null;
-  const index = url.indexOf(EVENT_IMAGE_PUBLIC_URL_MARKER);
-  if (index < 0) return null;
-  const path = decodeURIComponent(url.slice(index + EVENT_IMAGE_PUBLIC_URL_MARKER.length).split(/[?#]/)[0]);
-  return isHomeBannerImagePath(path) ? path : null;
+export function homeBannerImagePathFromPublicUrl(url: string | null, expectedOrigin?: string | null) {
+  return extractPublicStoragePath(url, { marker: EVENT_IMAGE_PUBLIC_URL_MARKER, prefix: HOME_BANNER_IMAGE_PREFIX, expectedOrigin });
 }
 
 /**
@@ -75,9 +76,10 @@ export function homeBannerImagePathFromPublicUrl(url: string | null) {
  * 다른 배너가 아직 같은 URL을 쓰면 지우지 않는다.
  */
 export async function cleanupUnusedHomeBannerImages(client: SupabaseClient, previousUrls: readonly (string | null)[], nextUrls: readonly (string | null)[]) {
+  const clientOrigin = getStorageClientOrigin(client, EVENT_IMAGE_BUCKET);
   for (const previousUrl of new Set(previousUrls)) {
     if (!previousUrl || nextUrls.includes(previousUrl)) continue;
-    const path = homeBannerImagePathFromPublicUrl(previousUrl);
+    const path = homeBannerImagePathFromPublicUrl(previousUrl, clientOrigin);
     if (!path) continue;
 
     // URL에 ":"·"."이 있어 PostgREST의 or() 문자열에 넣으면 따옴표 처리가 까다롭다. 칸마다 eq()로 따로 센다.
