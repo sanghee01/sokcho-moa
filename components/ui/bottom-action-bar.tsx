@@ -52,7 +52,7 @@ export function BottomActionBar({
       {/* style 요소는 화면에 그려지지 않아 flex 칸을 차지하지 않는다. */}
       <VisiblePageStyle css={BOTTOM_ACTION_BAR_PAGE_CSS} />
       {accentLink !== null && safeAccentHref !== null && (
-        <a href={safeAccentHref} target="_blank" rel="noreferrer" {...accentLink.analytics} className={`${getButtonClassName({ variant: accentLink.variant ?? "accent" })} min-w-0 flex-1`}>
+        <a href={safeAccentHref} target="_blank" rel="noopener noreferrer" {...accentLink.analytics} className={`${getButtonClassName({ variant: accentLink.variant ?? "accent" })} min-w-0 flex-1`}>
           {accentLink.icon}{accentLink.label}<span className="sr-only"> (새 창)</span>
         </a>
       )}
@@ -60,7 +60,7 @@ export function BottomActionBar({
         <a
           href={safePrimaryHref}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           {...primaryLink.analytics}
           className={`${getButtonClassName({ variant: primaryLink.variant ?? "primary" })} ${hasAccentLink ? "shrink-0" : "min-w-0 flex-1"}`}
         >

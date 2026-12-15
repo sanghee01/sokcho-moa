@@ -8,12 +8,29 @@ const EVENT_ID_QUERY_KEYS = [
   "idx",
   "ntt_id",
   "destid",
+  "wr_id",
 ];
 const OFFICIAL_IMAGE_PATTERN = /\.(?:avif|gif|jpe?g|png|webp)$/i;
+const RAW_AUTHORITY_USERINFO_PATTERN = /^https?:\/\/[^/?#]*@/i;
 const SOKCHO_HOSTS = new Set(["sokcho.go.kr", "www.sokcho.go.kr"]);
 const SOKCHO_FACILITIES_HOSTS = new Set(["sokchosiseol.or.kr", "www.sokchosiseol.or.kr"]);
 const SOKCHO_LIBRARY_HOST = "library.sokcho.go.kr";
+const SOKCHO_CULTURAL_FOUNDATION_HOSTS = new Set(["sokchocf.or.kr", "www.sokchocf.or.kr"]);
 const MCST_HOSTS = new Set(["mcst.go.kr", "www.mcst.go.kr"]);
+
+// HTTPS 연결을 지원하지 않는 속초 공식·준공식 기관 도메인만 http:// 행사 상세 URL을 예외 허용한다(2026-12-15).
+// 속초문화관광재단(sokchocf.or.kr)은 2026-12-15 SSL 인증서 발급으로 HTTPS가 동작하므로 제외했다.
+// 기관이 HTTPS를 지원하게 되면 이 목록과 DB CHECK 제약에서 함께 제거한다.
+const ALLOWED_HTTP_SOURCE_HOSTS = new Set([
+  "sc1365.or.kr",
+  "www.sc1365.or.kr", // 속초시자원봉사센터
+  "sokchosports.com",
+  "www.sokchosports.com", // 속초시체육회
+  "happysokcho.org",
+  "www.happysokcho.org", // 속초시사회복지협의회
+  "sokcho21.kr",
+  "www.sokcho21.kr", // 속초시지속가능발전협의회
+]);
 
 const SOKCHO_ARTICLE_PATHS = new Set([
   "/ct/museum/archives/notice/news",
@@ -109,29 +126,78 @@ function isGenericPath(path: string) {
   return segments.length === 0 || GENERIC_LAST_PATH_SEGMENT.test(segments.at(-1) ?? "");
 }
 
-export function isLikelyEventDetailUrl(value: string) {
+function hasEventIdQueryParam(url: URL) {
+  for (const [key, id] of url.searchParams.entries()) {
+    if (EVENT_ID_QUERY_KEYS.includes(key.toLowerCase()) && id.trim()) return true;
+  }
+  return false;
+}
+
+function isQueryIdDetailUrl(url: URL, path: string) {
+  if (isGenericPath(path) || OFFICIAL_IMAGE_PATTERN.test(path)) return false;
+  return hasEventIdQueryParam(url);
+}
+
+function isSokchoCulturalFoundationDetailUrl(url: URL, path: string) {
+  // 속초문화관광재단 공지·행사 게시판은 목록(/sokchocf/community/notice)과 상세가 경로가 같고
+  // articleSeq 등 쿼리 식별자 유무로만 갈린다(2026-12-15).
+  return isQueryIdDetailUrl(url, path);
+}
+
+function isAllowedHttpSourceUrl(url: URL) {
+  // HTTP는 검증된 공식·준공식 기관의 정확한 호스트, 기본 포트(80 -> URL.port === ""), 이중 슬래시 없는 경로만 허용한다.
+  return url.protocol === "http:"
+    && url.port === ""
+    && !url.pathname.includes("//")
+    && ALLOWED_HTTP_SOURCE_HOSTS.has(url.hostname.toLowerCase());
+}
+
+function parseSafeEventSourceUrl(value: string) {
+  if (/[\s\\]/.test(value) || RAW_AUTHORITY_USERINFO_PATTERN.test(value)) return null;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:") return false;
-
-    const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
-    if (hasAuthenticationPath(path)) return false;
-
-    const hostname = url.hostname.toLowerCase();
-    if (SOKCHO_HOSTS.has(hostname)) return isSokchoDetailUrl(url, path);
-    if (SOKCHO_FACILITIES_HOSTS.has(hostname)) return isSokchoFacilitiesDetailUrl(url, path);
-    if (hostname === SOKCHO_LIBRARY_HOST) return isSokchoLibraryDetailUrl(path);
-    if (MCST_HOSTS.has(hostname)) return isMcstDetailUrl(url, path);
-
-    if (isGenericPath(path)) return false;
-
-    if (extractSourceExternalId(value)) return true;
-
-    if (path === "/") return false;
-    if (KNOWN_GENERIC_PATHS.has(path.toLowerCase())) return false;
-
-    return true;
+    if (url.username !== "" || url.password !== "") return null;
+    if (url.protocol === "https:") return url;
+    if (isAllowedHttpSourceUrl(url)) return url;
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function isLikelyEventDetailUrl(value: string) {
+  const url = parseSafeEventSourceUrl(value);
+  if (url === null) return false;
+
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
+  if (hasAuthenticationPath(path)) return false;
+
+  const hostname = url.hostname.toLowerCase();
+  if (SOKCHO_HOSTS.has(hostname)) return isSokchoDetailUrl(url, path);
+  if (SOKCHO_FACILITIES_HOSTS.has(hostname)) return isSokchoFacilitiesDetailUrl(url, path);
+  if (hostname === SOKCHO_LIBRARY_HOST) return isSokchoLibraryDetailUrl(path);
+  if (SOKCHO_CULTURAL_FOUNDATION_HOSTS.has(hostname)) return isSokchoCulturalFoundationDetailUrl(url, path);
+  if (ALLOWED_HTTP_SOURCE_HOSTS.has(hostname)) return isQueryIdDetailUrl(url, path);
+  if (MCST_HOSTS.has(hostname)) return isMcstDetailUrl(url, path);
+
+  if (isGenericPath(path)) return false;
+
+  if (extractSourceExternalId(value)) return true;
+
+  if (path === "/") return false;
+  if (KNOWN_GENERIC_PATHS.has(path.toLowerCase())) return false;
+
+  return true;
+}
+
+/**
+ * 관리자 행사 폼에서 허용하는 행사 안내 URL인지 검사한다.
+ * - HTTPS는 경로 형태와 관계없이(userinfo·공백·역슬래시 제외) 허용한다.
+ * - HTTP는 HTTPS 미지원 공식 기관의 행사 상세 URL만 예외 허용한다(2026-12-15).
+ */
+export function isAllowedEventSourceUrl(value: string) {
+  const url = parseSafeEventSourceUrl(value);
+  if (url === null) return false;
+  if (url.protocol === "https:") return true;
+  return isLikelyEventDetailUrl(value);
 }

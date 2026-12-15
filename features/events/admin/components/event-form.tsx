@@ -157,7 +157,7 @@ export function EventForm({ row }: { row: EventRow }) {
             <label className={labelClassName}>
               행사 안내 URL<RequiredMark />
               <input required type="url" name="sourceUrl" defaultValue={text(row, "source_url")} placeholder="예: https://www.sokcho.go.kr/portal/event/..." aria-describedby="source-url-help" className={inputClassName} />
-              <FieldHelp id="source-url-help">이 행사를 직접 설명하는 공식 상세 페이지를 권장합니다. 입력한 주소는 공개 화면의 ‘행사 안내’ 버튼으로 연결됩니다.</FieldHelp>
+              <FieldHelp id="source-url-help">이 행사를 직접 설명하는 공식 상세 페이지를 권장합니다. 기본은 HTTPS 주소를 쓰며, 속초시자원봉사센터·속초시체육회 등 HTTPS 미지원 공식 기관의 행사 상세 주소만 HTTP를 허용합니다. 입력한 주소는 공개 화면의 ‘행사 안내’ 버튼으로 연결됩니다.</FieldHelp>
             </label>
             <label className={labelClassName}>
               신청·예매 URL

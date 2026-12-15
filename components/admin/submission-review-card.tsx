@@ -112,7 +112,7 @@ export function SubmissionReviewCard({
       </div>
       <p className="mt-3 whitespace-pre-line leading-7 text-content">{submission.body}</p>
       {imageUrl !== null && (
-        <a href={imageUrl} target="_blank" rel="noreferrer" className="mt-4 block w-fit overflow-hidden rounded-card ring-1 ring-line hover:ring-primary">
+        <a href={imageUrl} target="_blank" rel="noopener noreferrer" className="mt-4 block w-fit overflow-hidden rounded-card ring-1 ring-line hover:ring-primary">
           <Image
             src={imageUrl}
             alt={`${submission.title} 첨부 이미지`}
@@ -125,7 +125,7 @@ export function SubmissionReviewCard({
         </a>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-label">
-        {linkUrl !== null && <a href={linkUrl} target="_blank" rel="noreferrer" className="font-bold text-primary-text underline underline-offset-4">{labels.linkLabel} <span className="sr-only">(새 창)</span></a>}
+        {linkUrl !== null && <a href={linkUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-primary-text underline underline-offset-4">{labels.linkLabel} <span className="sr-only">(새 창)</span></a>}
         <time className="text-content-subtle" dateTime={submission.createdAt}>{formatSeoulDateTime(new Date(submission.createdAt))}</time>
       </div>
       <div role="group" className="mt-5 flex flex-wrap gap-2" aria-label={`${labels.noun} 검토 상태 변경`}>

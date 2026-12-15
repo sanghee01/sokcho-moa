@@ -134,6 +134,48 @@ describe("운영자가 입력하는 URL", () => {
     expect(eventFormSchema.safeParse(form({ sourceUrl: "http://official.example.com/events/2026" })).success).toBe(false);
   });
 
+  it("HTTPS 미지원 공식·준공식 기관 4곳의 HTTP 행사 상세 URL만 예외 허용한다", () => {
+    const allowed = [
+      "http://sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sc1365.or.kr:80/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://sokchosports.com/bbs/board.php?bo_table=notice&wr_id=452",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=452",
+      "http://happysokcho.org/bbs/board.php?bo_table=notice&wr_id=10",
+      "http://www.happysokcho.org/bbs/board.php?bo_table=notice&wr_id=10",
+      "http://sokcho21.kr/bbs/board.php?bo_table=notice&wr_id=10",
+      "http://www.sokcho21.kr/bbs/board.php?bo_table=notice&wr_id=10",
+    ];
+    for (const sourceUrl of allowed) {
+      expect(eventFormSchema.safeParse(form({ sourceUrl })).success, sourceUrl).toBe(true);
+    }
+
+    const rejected = [
+      "http://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431",
+      "http://www.sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431",
+      "http://www.sc1365.or.kr",
+      "http://www.sc1365.or.kr/",
+      "http://www.sc1365.or.kr/Programs/User/community/notice/index.asp",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice",
+      "http://www.happysokcho.org/bbs/board.php?bo_table=notice",
+      "http://www.sokcho21.kr/bbs/board.php?bo_table=notice",
+      "http://www.sc1365.or.kr//programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sokchosports.com/bbs//board.php?bo_table=notice&wr_id=452",
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=%20",
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=+",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=+%20+",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=%09",
+      "http://www.sc1365.or.kr:8080/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://evilsc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://sc1365.or.kr@evil.com/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://user:pass@www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "https://user:pass@official.example.com/events/2026",
+    ];
+    for (const sourceUrl of rejected) {
+      expect(eventFormSchema.safeParse(form({ sourceUrl })).success, sourceUrl).toBe(false);
+    }
+  });
+
   it("URL이 아닌 값은 예외 없이 검증 오류로 돌려준다", () => {
     expect(eventFormSchema.safeParse(form({ sourceUrl: "not-a-url" })).success).toBe(false);
   });
