@@ -1,23 +1,24 @@
 import { z } from "zod";
 import { seoulDateOrDatetimeToIso } from "@/features/events/admin/datetime";
 import { eventScheduleModes } from "@/features/events/model/event";
+import { isAllowedEventSourceUrl } from "@/features/events/model/source-url";
 import { eventAudiences, eventCategories } from "@/features/events/model/taxonomy";
 import { optionalTextField, optionalUrlField } from "@/lib/form-data";
-import { createHttpUrlSchema, isHttpUrl } from "@/lib/url";
+import { createHttpUrlSchema } from "@/lib/url";
 import { slugSchema } from "@/lib/slug";
+
+const EVENT_SOURCE_URL_PROTOCOL_MESSAGE =
+  "HTTPS 행사 안내 URL 또는 허용된 공식 기관의 HTTP 행사 상세 URL을 입력하세요.";
 
 const eventSourceUrlSchema = createHttpUrlSchema({
   invalidUrl: "올바른 행사 안내 URL을 입력하세요.",
-  unsupportedProtocol: "HTTPS 행사 안내 URL을 입력하세요.",
+  unsupportedProtocol: EVENT_SOURCE_URL_PROTOCOL_MESSAGE,
 });
-const requiredHttpsUrl = z.string()
+const requiredEventSourceUrl = z.string()
   .trim()
   .min(1, "행사 안내 URL을 입력하세요.")
   .pipe(eventSourceUrlSchema)
-  .refine(
-    (value) => isHttpUrl(value) && new URL(value).protocol === "https:",
-    "HTTPS 행사 안내 URL을 입력하세요.",
-  );
+  .refine(isAllowedEventSourceUrl, EVENT_SOURCE_URL_PROTOCOL_MESSAGE);
 function optionalDate(dateOnlyBoundary: "start" | "end" = "start") {
   return z.string().trim().transform((value, context) => {
     if (!value) return null;
@@ -64,7 +65,7 @@ export const eventFormSchema = z.object({
   applicationUrl: optionalUrlField,
   imageUrl: optionalUrlField,
   sourceName: z.string().trim().min(1, "출처 기관을 입력하세요.").max(200),
-  sourceUrl: requiredHttpsUrl,
+  sourceUrl: requiredEventSourceUrl,
   isFeatured: z.boolean(),
 }).superRefine((event, context) => {
   // 아래 검사는 DB 제약(events_time_order, events_application_order, event_occurrences_unique_start)과 같다.

@@ -170,4 +170,26 @@ describe("상세 핵심 정보·행동 바 신청 표기 일관성", () => {
     expect(actionHtml).toContain("진행 중인 교육 일정 보기");
     expect(actionHtml).toContain("행사 안내");
   });
+
+  it("허용된 공식 기관의 HTTP 행사 안내 URL도 새 창 보안 속성(noopener noreferrer)과 GA4 속성을 유지한다", () => {
+    const renderedAt = MONDAY_NOON.toISOString();
+    const httpEvent = makeEvent({
+      slug: "sc1365-http-event",
+      category: "experience",
+      sourceName: "속초시자원봉사센터",
+      sourceUrl: "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+    });
+
+    const actionHtml = renderToStaticMarkup(createElement(EventActionBar, {
+      slug: httpEvent.slug,
+      category: httpEvent.category,
+      sourceUrl: httpEvent.sourceUrl,
+      status: pickEventStatusFields(httpEvent),
+      renderedAt,
+    }));
+    expect(actionHtml).toContain('href="http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307"');
+    expect(actionHtml).toContain('target="_blank"');
+    expect(actionHtml).toContain('rel="noopener noreferrer"');
+    expect(actionHtml).toContain('data-analytics-event="source_link_clicked"');
+  });
 });

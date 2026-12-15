@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalizeSourceUrl,
   extractSourceExternalId,
+  isAllowedEventSourceUrl,
   isLikelyEventDetailUrl,
 } from "@/features/events/model/source-url";
 
@@ -18,6 +19,8 @@ describe("공식 원문 URL", () => {
     expect(extractSourceExternalId("https://www.sokcho.go.kr/ct/tour/attraction?contentSeq=168")).toBe("168");
     expect(extractSourceExternalId("https://library.sokcho.go.kr/sokcho/menu/259/board/51/post/1079")).toBe("1079");
     expect(extractSourceExternalId("https://www.sokcho.go.kr/upload/popupzone/event-poster.jpg")).toBe("event-poster.jpg");
+    expect(extractSourceExternalId("http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307")).toBe("1307");
+    expect(extractSourceExternalId("http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=452")).toBe("452");
   });
 
   it.each([
@@ -25,6 +28,7 @@ describe("공식 원문 URL", () => {
     ["Idx", "festival-202"],
     ["NTT_ID", "notice-303"],
     ["destID", "destination-404"],
+    ["wr_id", "board-505"],
   ])("현재 수집 주소의 %s 식별자를 대소문자와 무관하게 추출한다", (key, id) => {
     expect(extractSourceExternalId(`https://events.example.com/detail?${key}=${id}`)).toBe(id);
   });
@@ -87,5 +91,121 @@ describe("공식 원문 URL", () => {
     expect(isLikelyEventDetailUrl("https://events.example.com/board/list.do")).toBe(false);
     expect(isLikelyEventDetailUrl("https://events.example.com/festival/festivalList.jsp?id=1")).toBe(false);
     expect(isLikelyEventDetailUrl("https://events.example.com/events/summer-night-2026")).toBe(true);
+  });
+
+  it("속초문화관광재단은 HTTPS 행사 상세 식별자가 있는 주소만 허용하고 HTTP·목록은 거부한다", () => {
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431")).toBe(true);
+    expect(isLikelyEventDetailUrl("https://www.sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431")).toBe(true);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/sokchocf/community/notice?page=1&articleSeq=4431")).toBe(true);
+
+    // HTTPS가 지원되므로 HTTP는 거부하고, HTTPS 목록·홈·빈 식별자·이미지 경로도 차단
+    expect(isLikelyEventDetailUrl("http://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431")).toBe(false);
+    expect(isLikelyEventDetailUrl("http://www.sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431")).toBe(false);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/")).toBe(false);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/?articleSeq=4431")).toBe(false);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/sokchocf/community/notice")).toBe(false);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/sokchocf/community/notice?page=2")).toBe(false);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/sokchocf/community/notice?articleSeq=")).toBe(false);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/sokchocf/community/notice?articleSeq=%20")).toBe(false);
+    expect(isLikelyEventDetailUrl("https://sokchocf.or.kr/images/poster.jpg?articleSeq=4431")).toBe(false);
+  });
+
+  it("HTTP 전용 속초 공식·준공식 기관 4곳은 상세 식별자가 있는 주소만 허용하고 대표 홈·목록·공백 식별자·이중 슬래시는 거부한다", () => {
+    const allowed = [
+      "http://sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "HTTP://WWW.SC1365.OR.KR:80/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://sokchosports.com/bbs/board.php?bo_table=notice&wr_id=452",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=452",
+      "http://happysokcho.org/bbs/board.php?bo_table=notice&wr_id=10",
+      "http://www.happysokcho.org/bbs/board.php?bo_table=notice&wr_id=10",
+      "http://sokcho21.kr/bbs/board.php?bo_table=notice&wr_id=10",
+      "http://www.sokcho21.kr/bbs/board.php?bo_table=notice&wr_id=10",
+      "https://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+    ];
+    for (const url of allowed) {
+      expect(isLikelyEventDetailUrl(url), url).toBe(true);
+    }
+
+    const rejected = [
+      // 대표 홈·목록·무의미 쿼리
+      "http://www.sc1365.or.kr",
+      "http://www.sc1365.or.kr/",
+      "http://www.sc1365.or.kr/?idx=1307",
+      "http://www.sc1365.or.kr/Programs/User/community/notice/index.asp",
+      "http://www.sc1365.or.kr/Programs/User/community/notice/index.asp?idx=1307",
+      "http://www.sokchosports.com/",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice",
+      "http://www.happysokcho.org/",
+      "http://www.happysokcho.org/bbs/board.php?bo_table=notice",
+      "http://www.sokcho21.kr/",
+      "http://www.sokcho21.kr/bbs/board.php?bo_table=notice",
+      // 빈 값 및 디코드 시 공백뿐인 식별자
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=",
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=%20",
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=+",
+      "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=+%20+",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=%20",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=+",
+      "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=%09",
+      // 이중 슬래시 경로·인증 경로·정적 이미지
+      "http://www.sc1365.or.kr//programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sokchosports.com/bbs//board.php?bo_table=notice&wr_id=452",
+      "http://www.sc1365.or.kr/login?idx=1307",
+      "http://www.sc1365.or.kr/images/poster.jpg?idx=1307",
+    ];
+    for (const url of rejected) {
+      expect(isLikelyEventDetailUrl(url), url).toBe(false);
+    }
+  });
+
+  it("HTTP 화이트리스트 우회(접미사·서브도메인·후행 점·userinfo·비표준 포트·이중 슬래시·위험 프로토콜)를 차단한다", () => {
+    const bypassUrls = [
+      // 미검증 일반 HTTP 및 HTTPS 지원 기관의 HTTP 다운그레이드
+      "http://example.com/events/summer-2026?articleSeq=1",
+      "http://www.sokcho.go.kr/sc/event/program?eventSeq=669",
+      "http://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431",
+      // 호스트 접미사·서브도메인·FQDN 후행 점 우회
+      "http://evilsc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://sub.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://sc1365.or.kr.evil.com/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://sc1365.or.kr./programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sokchosports.com./bbs/board.php?bo_table=notice&wr_id=452",
+      // userinfo 우회
+      "http://sc1365.or.kr@evil.com/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://user:pass@www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://@www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+      "https://user:pass@example.com/events/summer-2026",
+      // 비표준 포트 우회
+      "http://www.sc1365.or.kr:8080/programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sokchosports.com:443/bbs/board.php?bo_table=notice&wr_id=452",
+      "http://www.happysokcho.org:0/bbs/board.php?bo_table=notice&wr_id=10",
+      // 이중 슬래시·역슬래시 우회
+      "http://www.sc1365.or.kr//programs/user/community/notice/readnum.asp?idx=1307",
+      "http://www.sokchosports.com/bbs//board.php?bo_table=notice&wr_id=452",
+      "http://www.sc1365.or.kr\\@evil.com/programs/user/community/notice/readnum.asp?idx=1307",
+      // 위험 프로토콜
+      "javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "vbscript:msgbox(1)",
+      "file:///etc/passwd",
+      "ftp://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+    ];
+    for (const url of bypassUrls) {
+      expect(isLikelyEventDetailUrl(url), url).toBe(false);
+      expect(isAllowedEventSourceUrl(url), url).toBe(false);
+    }
+  });
+
+  it("관리자 수동 폼 출처 URL 검증은 HTTPS 일반 주소와 허용된 공식·준공식 기관의 HTTP 상세 주소만 허용한다", () => {
+    expect(isAllowedEventSourceUrl("https://official.example.com/custom-view")).toBe(true);
+    expect(isAllowedEventSourceUrl("https://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431")).toBe(true);
+    expect(isAllowedEventSourceUrl("http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307")).toBe(true);
+    expect(isAllowedEventSourceUrl("http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=452")).toBe(true);
+    expect(isAllowedEventSourceUrl("http://www.happysokcho.org/bbs/board.php?bo_table=notice&wr_id=10")).toBe(true);
+    expect(isAllowedEventSourceUrl("http://www.sokcho21.kr/bbs/board.php?bo_table=notice&wr_id=10")).toBe(true);
+    expect(isAllowedEventSourceUrl("http://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431")).toBe(false);
+    expect(isAllowedEventSourceUrl("http://www.sc1365.or.kr/")).toBe(false);
+    expect(isAllowedEventSourceUrl("http://www.sokchosports.com/bbs/board.php?bo_table=notice")).toBe(false);
   });
 });

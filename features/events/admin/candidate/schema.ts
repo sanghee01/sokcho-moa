@@ -57,7 +57,10 @@ export const eventCandidateSchema: z.ZodType<EventCandidate> = z.object({
   applicationUrl: nullableUrl,
   imageUrl: nullableUrl,
   sourceName: z.string().trim().min(1).max(200),
-  sourceUrl: httpUrlSchema.refine(isLikelyEventDetailUrl, "기관 대표 홈이나 목록이 아닌 행사별 공식 원문 URL을 입력하세요."),
+  sourceUrl: httpUrlSchema.refine(
+    isLikelyEventDetailUrl,
+    "기관 대표 홈이나 목록이 아닌 HTTPS(또는 허용된 공식 기관의 HTTP) 행사 원문 URL을 입력하세요.",
+  ),
 }).superRefine((candidate, context) => {
   // DB 제약(events_time_order, events_application_order, events_coordinates_pair)과 같은 검사.
   if (candidate.eventEndAt && !candidate.eventStartAt) {

@@ -47,6 +47,45 @@ describe("eventCandidateSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("검증된 HTTP 전용 공식·준공식 기관의 행사 상세 URL만 예외 허용하고 대표 홈·목록·미검증 HTTP·이중 슬래시·공백 식별자는 거부한다", () => {
+    expect(eventCandidateSchema.safeParse({
+      ...candidate,
+      sourceName: "속초시자원봉사센터",
+      sourceUrl: "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=1307",
+    }).success).toBe(true);
+    expect(eventCandidateSchema.safeParse({
+      ...candidate,
+      sourceName: "속초시체육회",
+      sourceUrl: "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=452",
+    }).success).toBe(true);
+    expect(eventCandidateSchema.safeParse({
+      ...candidate,
+      sourceName: "속초시사회복지협의회",
+      sourceUrl: "http://www.happysokcho.org/bbs/board.php?bo_table=notice&wr_id=10",
+    }).success).toBe(true);
+    expect(eventCandidateSchema.safeParse({
+      ...candidate,
+      sourceName: "속초시지속가능발전협의회",
+      sourceUrl: "http://www.sokcho21.kr/bbs/board.php?bo_table=notice&wr_id=10",
+    }).success).toBe(true);
+    expect(eventCandidateSchema.safeParse({
+      ...candidate,
+      sourceName: "속초문화관광재단",
+      sourceUrl: "https://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431",
+    }).success).toBe(true);
+
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://sokchocf.or.kr/sokchocf/community/notice?articleSeq=4431" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://www.sc1365.or.kr/" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://www.sc1365.or.kr/Programs/User/community/notice/index.asp" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://www.sokchosports.com/bbs/board.php?bo_table=notice" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://www.sc1365.or.kr//programs/user/community/notice/readnum.asp?idx=1307" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://www.sokchosports.com/bbs//board.php?bo_table=notice&wr_id=452" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://www.sc1365.or.kr/programs/user/community/notice/readnum.asp?idx=%20" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://www.sokchosports.com/bbs/board.php?bo_table=notice&wr_id=+" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://example.com/events/2026?articleSeq=1" }).success).toBe(false);
+    expect(eventCandidateSchema.safeParse({ ...candidate, sourceUrl: "http://sc1365.or.kr@evil.com/programs/user/community/notice/readnum.asp?idx=1307" }).success).toBe(false);
+  });
+
   it("DB 저장 규칙에 걸리는 후보(종료만 있음, 신청 순서 역전, 좌표 한쪽만)를 거부한다", () => {
     expect(eventCandidateSchema.safeParse({ ...candidate, eventStartAt: null, eventEndAt: "2026-08-01T12:00:00+09:00" }).success).toBe(false);
     expect(eventCandidateSchema.safeParse({
