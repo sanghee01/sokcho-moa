@@ -1,5 +1,6 @@
 import { HOME_BANNER_IMAGE_MAX_BYTES, HOME_BANNER_IMAGE_MAX_MB } from "@/features/banners/admin/image/rules";
 import { homeBannerImageSpecs, isHomeBannerAspectMatch, type HomeBannerImageSlot } from "@/features/banners/model/home-banner";
+import { isSupportedRasterImageBytes } from "@/lib/image-signature";
 
 const MAX_INPUT_PIXELS = 40_000_000;
 /** 처음 품질로 용량을 넘으면 이 비율만큼 줄여 한 번 더 만든다. */
@@ -60,6 +61,10 @@ async function encodeWebp(input: ArrayBuffer | Uint8Array, quality: number, size
  * 처음 품질로 용량을 넘으면 한 번 더 줄여 본다.
  */
 export async function optimizeHomeBannerImage(slot: HomeBannerImageSlot, input: ArrayBuffer | Uint8Array) {
+  // Content-Type만 믿지 않고 sharp에 넘기기 전에 JPEG·PNG·WebP 매직바이트를 먼저 확인한다(2026-12-14).
+  if (!isSupportedRasterImageBytes(input)) {
+    throw new HomeBannerImageOptimizationError("이미지를 읽지 못했습니다. JPG, PNG 또는 WebP 파일인지 확인해 주세요.");
+  }
   let source: { width: number; height: number };
   try {
     source = await readOrientedSize(input);

@@ -14,6 +14,12 @@ export function isHttpUrl(value: string) {
   }
 }
 
+/** 외부 링크를 화면에 그릴 때 http·https만 허용해 javascript:·data: 스킴 유입을 막는다(2026-12-14). */
+export function toSafeHttpUrl(value: string | null | undefined) {
+  if (!value) return null;
+  return isHttpUrl(value) ? value : null;
+}
+
 /** http·https 절대 URL만 받는 schema. 폼마다 기존 오류 문구를 쓰도록 문구를 인자로 받는다. */
 export function createHttpUrlSchema(messages: HttpUrlSchemaMessages = {}) {
   return z.string()

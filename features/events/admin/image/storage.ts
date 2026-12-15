@@ -9,6 +9,11 @@ import {
   EVENT_IMAGE_PUBLIC_URL_MARKER,
   getEventImageThumbnailPath,
 } from "@/features/events/model/event-image-thumbnail";
+import {
+  extractPublicStoragePath,
+  getStorageClientOrigin,
+  isSafeStorageObjectPath,
+} from "@/lib/supabase/storage-url";
 
 export function readEventImageFile(formData: FormData) {
   const file = formData.get("image");
@@ -73,7 +78,7 @@ async function uploadEventImageThumbnail(client: SupabaseClient, path: string, i
 }
 
 export async function removeEventImage(client: SupabaseClient, path: string | null) {
-  if (path?.startsWith("events/")) {
+  if (isSafeStorageObjectPath(path, "events/")) {
     // 공개 bucket이라 썸네일을 남기면 지운 포스터가 작은 크기로 계속 공개된다. 없는 파일을 지우라고 해도 오류가 아니다.
     const thumbnailPath = getEventImageThumbnailPath(path);
     const paths = thumbnailPath ? [path, thumbnailPath] : [path];
@@ -83,12 +88,8 @@ export async function removeEventImage(client: SupabaseClient, path: string | nu
 }
 
 /** 우리 Storage의 행사 이미지 공개 URL이면 bucket 안 경로(events/...)를, 외부 이미지면 null을 돌려준다. */
-export function eventImagePathFromPublicUrl(url: string | null) {
-  if (!url) return null;
-  const index = url.indexOf(EVENT_IMAGE_PUBLIC_URL_MARKER);
-  if (index < 0) return null;
-  const path = decodeURIComponent(url.slice(index + EVENT_IMAGE_PUBLIC_URL_MARKER.length).split(/[?#]/)[0]);
-  return path.startsWith("events/") && !path.includes("..") ? path : null;
+export function eventImagePathFromPublicUrl(url: string | null, expectedOrigin?: string | null) {
+  return extractPublicStoragePath(url, { marker: EVENT_IMAGE_PUBLIC_URL_MARKER, prefix: "events/", expectedOrigin });
 }
 
 /**
@@ -98,7 +99,7 @@ export function eventImagePathFromPublicUrl(url: string | null) {
  */
 export async function cleanupUnusedEventImage(client: SupabaseClient, previousUrl: string | null, nextUrl: string | null) {
   if (!previousUrl || previousUrl === nextUrl) return;
-  const path = eventImagePathFromPublicUrl(previousUrl);
+  const path = eventImagePathFromPublicUrl(previousUrl, getStorageClientOrigin(client, EVENT_IMAGE_BUCKET));
   if (!path) return;
 
   const { count, error } = await client
@@ -110,4 +111,14 @@ export async function cleanupUnusedEventImage(client: SupabaseClient, previousUr
     return;
   }
   if (count === 0) await removeEventImage(client, path);
+}
+
+/**
+ * 저장 전에 올렸다가 다른 파일로 바꾼 포스터를 지운다. 브라우저가 보낸 경로라 그대로 믿지 않고, 행사가 쓰고 있으면 남긴다(2026-12-14).
+ * 배너(removeUnsavedHomeBannerImage)·장소(removeUnsavedPlaceImage)와 같은 방식이다.
+ */
+export async function removeUnsavedEventImage(client: SupabaseClient, path: string | null) {
+  if (!isSafeStorageObjectPath(path, "events/")) return;
+  const { data } = client.storage.from(EVENT_IMAGE_BUCKET).getPublicUrl(path);
+  await cleanupUnusedEventImage(client, data.publicUrl, null);
 }

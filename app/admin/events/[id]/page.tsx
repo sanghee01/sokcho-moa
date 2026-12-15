@@ -10,10 +10,9 @@ import { getAdminEvent } from "@/features/events/admin/queries";
 import { firstSearchParam } from "@/lib/search-params";
 
 export default async function EditEventPage({ params, searchParams }: PageProps<"/admin/events/[id]">) {
-  const idPromise = params.then(({ id }) => id);
-  const [admin, row, query] = await Promise.all([
-    requireAdmin(),
-    idPromise.then(getAdminEvent),
+  const admin = await requireAdmin();
+  const [row, query] = await Promise.all([
+    params.then(({ id }) => getAdminEvent(id)),
     searchParams,
   ]);
   if (!row) notFound();

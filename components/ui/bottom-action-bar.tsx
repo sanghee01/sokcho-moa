@@ -3,6 +3,7 @@ import { VisiblePageStyle } from "@/components/layout/visible-page-style";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { ShareButton, type ShareContentType } from "@/components/ui/share-button";
 import type { AnalyticsDataAttributes } from "@/lib/analytics/events";
+import { toSafeHttpUrl } from "@/lib/url";
 
 /** 하단 바의 밖으로 나가는 버튼 하나(새 창). analytics는 analyticsData로 만든 클릭 이벤트 속성이다. icon은 글자 앞 16px 아이콘(없어도 됨). */
 export interface ActionBarLink {
@@ -39,7 +40,9 @@ export function BottomActionBar({
   /** isCompactOnMobile: sm 미만에서 공유하기를 아이콘만 보인다. 버튼 글자가 길어 자리가 모자란 화면만 켠다. */
   share: { path: string; contentType: ShareContentType; itemId: string; isCompactOnMobile?: boolean };
 }) {
-  const hasAccentLink = accentLink !== null;
+  const safeAccentHref = accentLink !== null ? toSafeHttpUrl(accentLink.href) : null;
+  const safePrimaryHref = toSafeHttpUrl(primaryLink.href);
+  const hasAccentLink = accentLink !== null && safeAccentHref !== null;
 
   return (
     <div
@@ -48,20 +51,22 @@ export function BottomActionBar({
     >
       {/* style 요소는 화면에 그려지지 않아 flex 칸을 차지하지 않는다. */}
       <VisiblePageStyle css={BOTTOM_ACTION_BAR_PAGE_CSS} />
-      {accentLink !== null && (
-        <a href={accentLink.href} target="_blank" rel="noreferrer" {...accentLink.analytics} className={`${getButtonClassName({ variant: accentLink.variant ?? "accent" })} min-w-0 flex-1`}>
+      {accentLink !== null && safeAccentHref !== null && (
+        <a href={safeAccentHref} target="_blank" rel="noreferrer" {...accentLink.analytics} className={`${getButtonClassName({ variant: accentLink.variant ?? "accent" })} min-w-0 flex-1`}>
           {accentLink.icon}{accentLink.label}<span className="sr-only"> (새 창)</span>
         </a>
       )}
-      <a
-        href={primaryLink.href}
-        target="_blank"
-        rel="noreferrer"
-        {...primaryLink.analytics}
-        className={`${getButtonClassName({ variant: primaryLink.variant ?? "primary" })} ${hasAccentLink ? "shrink-0" : "min-w-0 flex-1"}`}
-      >
-        {primaryLink.icon}{primaryLink.label}<span className="sr-only"> (새 창)</span>
-      </a>
+      {safePrimaryHref !== null && (
+        <a
+          href={safePrimaryHref}
+          target="_blank"
+          rel="noreferrer"
+          {...primaryLink.analytics}
+          className={`${getButtonClassName({ variant: primaryLink.variant ?? "primary" })} ${hasAccentLink ? "shrink-0" : "min-w-0 flex-1"}`}
+        >
+          {primaryLink.icon}{primaryLink.label}<span className="sr-only"> (새 창)</span>
+        </a>
+      )}
       <ShareButton path={share.path} contentType={share.contentType} itemId={share.itemId} isCompactOnMobile={share.isCompactOnMobile} />
     </div>
   );

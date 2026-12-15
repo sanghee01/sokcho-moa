@@ -11,11 +11,11 @@ export interface AdminIdentity { id: string; email: string }
  */
 export const getAdminIdentity = cache(async (): Promise<AdminIdentity | null> => {
   const client = await createSessionSupabaseClient();
-  const [{ data: userData, error: userError }, { data: isAdmin, error: adminError }] = await Promise.all([
-    client.auth.getUser(),
-    client.rpc("is_admin"),
-  ]);
+  // 비로그인 요청이 불필요하게 is_admin() RPC를 부르지 않도록 Auth 세션부터 확인한다(2026-12-14).
+  const { data: userData, error: userError } = await client.auth.getUser();
   if (userError || !userData.user?.email) return null;
+
+  const { data: isAdmin, error: adminError } = await client.rpc("is_admin");
   if (adminError || isAdmin !== true) return null;
   return { id: userData.user.id, email: userData.user.email };
 });

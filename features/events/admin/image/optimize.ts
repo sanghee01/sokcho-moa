@@ -1,4 +1,5 @@
 import { EVENT_IMAGE_MAX_BYTES, EVENT_IMAGE_MAX_MB } from "@/features/events/admin/image/rules";
+import { isSupportedRasterImageBytes } from "@/lib/image-signature";
 
 const MAX_INPUT_PIXELS = 40_000_000;
 const MAX_WIDTH = 1_600;
@@ -19,6 +20,10 @@ async function encodeWebp(input: ArrayBuffer | Uint8Array, quality: number, widt
 
 /** 허용한 포스터 이미지를 공개 bucket에 맞는 크기의 WebP로 바꾼다. 처음 품질로 크기를 넘으면 한 번 더 줄여 본다. */
 export async function optimizeEventImage(input: ArrayBuffer | Uint8Array) {
+  // Content-Type만 믿지 않고 sharp에 넘기기 전에 JPEG·PNG·WebP 매직바이트를 먼저 확인해 SVG·TIFF 파싱을 막는다(2026-12-14).
+  if (!isSupportedRasterImageBytes(input)) {
+    throw new EventImageOptimizationError("이미지를 읽거나 최적화하지 못했습니다. JPG, PNG 또는 WebP 파일인지 확인해 주세요.");
+  }
   try {
     const primary = await encodeWebp(input, 82, MAX_WIDTH);
     if (primary.byteLength <= EVENT_IMAGE_MAX_BYTES) return primary;

@@ -9,6 +9,11 @@ import {
   PLACE_IMAGE_BUCKET,
   PLACE_IMAGE_PUBLIC_URL_MARKER,
 } from "@/features/places/model/place-photo";
+import {
+  extractPublicStoragePath,
+  getStorageClientOrigin,
+  isSafeStorageObjectPath,
+} from "@/lib/supabase/storage-url";
 
 const UPLOAD_FAILED_MESSAGE = "이미지를 업로드하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
@@ -87,7 +92,7 @@ export async function uploadPlaceImageBuffer(
 }
 
 export async function removePlaceImage(client: SupabaseClient, path: string | null) {
-  if (path?.startsWith("places/") && !path.includes("..")) {
+  if (isSafeStorageObjectPath(path, "places/")) {
     // 공개 bucket이라 썸네일을 남기면 지운 사진이 작은 크기로 계속 공개된다. 없는 파일을 지우라고 해도 오류가 아니다.
     const thumbnailPath = getPlaceImageThumbnailPath(path);
     const paths = thumbnailPath ? [path, thumbnailPath] : [path];
@@ -97,12 +102,8 @@ export async function removePlaceImage(client: SupabaseClient, path: string | nu
 }
 
 /** 우리 Storage의 장소 사진 공개 URL이면 bucket 안 경로(places/...)를, 정적 파일·행사 이미지·외부 이미지면 null을 돌려준다. */
-export function placeImagePathFromPublicUrl(url: string | null) {
-  if (!url) return null;
-  const index = url.indexOf(PLACE_IMAGE_PUBLIC_URL_MARKER);
-  if (index < 0) return null;
-  const path = decodeURIComponent(url.slice(index + PLACE_IMAGE_PUBLIC_URL_MARKER.length).split(/[?#]/)[0]);
-  return path.startsWith("places/") && !path.includes("..") ? path : null;
+export function placeImagePathFromPublicUrl(url: string | null, expectedOrigin?: string | null) {
+  return extractPublicStoragePath(url, { marker: PLACE_IMAGE_PUBLIC_URL_MARKER, prefix: "places/", expectedOrigin });
 }
 
 /**
@@ -112,7 +113,7 @@ export function placeImagePathFromPublicUrl(url: string | null) {
  */
 export async function cleanupUnusedPlaceImage(client: SupabaseClient, previousUrl: string | null, nextUrl: string | null) {
   if (!previousUrl || previousUrl === nextUrl) return;
-  const path = placeImagePathFromPublicUrl(previousUrl);
+  const path = placeImagePathFromPublicUrl(previousUrl, getStorageClientOrigin(client, PLACE_IMAGE_BUCKET));
   if (!path) return;
 
   const { count, error } = await client
@@ -132,7 +133,7 @@ export async function cleanupUnusedPlaceImage(client: SupabaseClient, previousUr
  * (2026-12-10, 배너에서 같은 문제를 고친 removeUnsavedHomeBannerImage와 같은 방식).
  */
 export async function removeUnsavedPlaceImage(client: SupabaseClient, path: string | null) {
-  if (!path?.startsWith("places/") || path.includes("..")) return;
+  if (!isSafeStorageObjectPath(path, "places/")) return;
   const { data } = client.storage.from(PLACE_IMAGE_BUCKET).getPublicUrl(path);
   await cleanupUnusedPlaceImage(client, data.publicUrl, null);
 }

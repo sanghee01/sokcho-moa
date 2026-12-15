@@ -24,6 +24,21 @@ const nextConfig: NextConfig = {
     // Vercel의 4.5MB 요청 상한 안에서 3MB 이미지와 multipart 메타데이터를 받는다.
     serverActions: { bodySizeLimit: "4mb" },
   },
+  // 클릭재킹·MIME 스니핑·플러그인 객체·외부 폼 탈취를 막는 기본 보안 응답 헤더(2026-12-14 보안 점검).
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

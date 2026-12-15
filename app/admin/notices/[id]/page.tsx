@@ -9,10 +9,9 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { firstSearchParam } from "@/lib/search-params";
 
 export default async function EditNoticePage({ params, searchParams }: PageProps<"/admin/notices/[id]">) {
-  const idPromise = params.then(({ id }) => id);
-  const [admin, row, query] = await Promise.all([
-    requireAdmin(),
-    idPromise.then(getAdminNotice),
+  const admin = await requireAdmin();
+  const [row, query] = await Promise.all([
+    params.then(({ id }) => getAdminNotice(id)),
     searchParams,
   ]);
   if (!row) notFound();

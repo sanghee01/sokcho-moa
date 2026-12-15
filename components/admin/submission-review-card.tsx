@@ -13,6 +13,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { ConfirmDialog, ConfirmDialogActions, ConfirmDialogButton } from "@/components/ui/confirm-dialog";
 import type { ButtonActionResult } from "@/lib/action-state";
+import { toSafeHttpUrl } from "@/lib/url";
 
 export interface SubmissionReviewCardData {
   id: string;
@@ -64,9 +65,9 @@ export function SubmissionReviewCard({
   const [isDeleted, setIsDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const labels = kindMeta[kind];
-  // 빈 문자열도 첨부·링크가 없는 것으로 본다.
-  const imageUrl = submission.imageUrl || null;
-  const linkUrl = submission.linkUrl || null;
+  // 빈 문자열과 http·https 외 스킴은 첨부·링크가 없는 것으로 본다(2026-12-14).
+  const imageUrl = toSafeHttpUrl(submission.imageUrl);
+  const linkUrl = toSafeHttpUrl(submission.linkUrl);
 
   function updateStatus(status: SubmissionReviewDecision) {
     setError(null);
