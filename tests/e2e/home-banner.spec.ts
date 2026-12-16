@@ -44,29 +44,32 @@ test("홈 배너는 1024px 미만에서 모바일 이미지, 이상에서 PC 이
   await expect(bannerRegion(page).getByRole("img", { name: HIDDEN_BANNER })).toHaveCount(0);
 });
 
-test("바깥 주소 배너는 새 탭으로, 사이트 안 경로 배너는 같은 탭으로 열고 누르면 GA로 센다", async ({ page, context }) => {
+test("바깥 주소 배너와 사이트 안 경로 배너 모두 같은 탭으로 열고 누르면 GA로 센다", async ({ page, context }) => {
   // 바깥 사이트는 우리가 통제하지 않으므로 가짜 응답을 준다.
   await context.route("https://example.org/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>바깥 사이트</title>" }));
   await page.goto("/");
 
   const festivalLink = bannerRegion(page).getByRole("link", { name: FESTIVAL_BANNER });
   await expect(festivalLink).toHaveAttribute("href", EXTERNAL_BANNER_URL);
-  await expect(festivalLink).toHaveAttribute("target", "_blank");
-  await expect(festivalLink).toHaveAttribute("rel", /noopener/);
+  await expect(festivalLink).not.toHaveAttribute("target", "_blank");
 
   const placesLink = bannerRegion(page).getByRole("link", { name: PLACES_BANNER });
   await expect(placesLink).toHaveAttribute("href", "/places");
   await expect(placesLink).not.toHaveAttribute("target", "_blank");
 
-  const popupPromise = page.waitForEvent("popup");
-  await festivalLink.click();
-  const popup = await popupPromise;
-  await expect(popup).toHaveURL(EXTERNAL_BANNER_URL);
+  await placesLink.scrollIntoViewIfNeeded();
+  await placesLink.click();
+  await expect(page).toHaveURL("/places");
   // 배너 클릭률로 배너 자리를 유지할지 정한다(2026-12-09).
   await expect.poll(() => analyticsEventParams(page, "select_promotion")).toContainEqual(
     // 다른 E2E가 잠시 배너를 더할 수 있어 몇 번째 장인지는 형식만 본다.
-    expect.objectContaining({ promotion_name: expect.stringMatching(FESTIVAL_BANNER), creative_slot: expect.stringMatching(/^home_top_\d+$/) }),
+    expect.objectContaining({ promotion_name: PLACES_BANNER, creative_slot: expect.stringMatching(/^home_top_\d+$/) }),
   );
+
+  await page.goto("/");
+  await bannerRegion(page).getByRole("link", { name: FESTIVAL_BANNER }).click();
+  await expect(page).toHaveURL(EXTERNAL_BANNER_URL);
+  expect(context.pages()).toHaveLength(1);
 });
 
 test("관리자가 배너를 올려 공개하면 방문자 홈에 바로 보이고, 지우면 사라진다", async ({ page, request }, testInfo) => {

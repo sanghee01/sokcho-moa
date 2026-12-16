@@ -30,7 +30,7 @@ export function HomeBannerForm({ row }: { row: Row }) {
         <label className={label}>
           누르면 갈 주소
           <input required name="linkUrl" maxLength={HOME_BANNER_LINK_MAX_LENGTH} defaultValue={row?.link_url ?? ""} placeholder="https://… 또는 /notices/…" className={input} />
-          <span className={`block ${formFieldHelpTextClassName}`}>https://로 시작하는 다른 사이트 주소는 새 탭으로, /로 시작하는 속초모아 경로는 같은 탭으로 열립니다.</span>
+          <span className={`block ${formFieldHelpTextClassName}`}>https://로 시작하는 다른 사이트 주소나 /로 시작하는 속초모아 경로를 입력할 수 있고, 모두 같은 탭으로 열립니다.</span>
         </label>
         <div>
           <label className="flex min-h-11 items-center gap-2 text-label font-semibold text-content-strong"><input type="checkbox" name="isPublished" defaultChecked={row?.is_published === true} /> 홈에 공개</label>
