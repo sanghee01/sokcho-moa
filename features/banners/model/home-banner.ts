@@ -61,7 +61,7 @@ export function getHomeBannerAspectNotice(slot: HomeBannerImageSlot) {
   return `${spec.aspectLabel} 비율이 아니라 가운데에 두고 남는 곳은 흐린 배경으로 채웁니다. 꽉 채우려면 ${spec.recommendedWidthPx}×${spec.recommendedHeightPx}로 만들어 주세요.`;
 }
 
-/** 다른 사이트로 가는 링크인지. 바깥 주소는 새 탭으로 열고, 사이트 안 경로는 같은 탭으로 연다(2026-12-09 사용자 결정). */
+/** 다른 사이트로 가는 http(s) 주소인지. 바깥 주소와 사이트 안 경로 모두 같은 탭으로 열되, 바깥 주소는 일반 <a>로 이동한다(2026-12-16 사용자 결정). */
 export function isExternalHomeBannerLink(linkUrl: string) {
   return /^https?:\/\//i.test(linkUrl);
 }
