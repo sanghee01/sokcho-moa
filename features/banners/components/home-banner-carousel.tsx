@@ -48,12 +48,12 @@ function HomeBannerSlide({ banner, position }: { banner: HomeBanner; position: n
   });
   const picture = <HomeBannerPicture banner={banner} isFirst={position === 1} />;
 
-  // 다른 사이트는 새 탭으로, 속초모아 안의 경로는 같은 탭으로 연다(2026-12-09 사용자 결정).
+  // 바깥 주소와 사이트 안 경로 모두 같은 탭으로 연다(2026-12-16 사용자 결정).
+  // 바깥 주소는 Next.js Link prefetch·클라이언트 라우팅을 거치지 않도록 일반 <a>로 이동한다.
   if (isExternalHomeBannerLink(banner.linkUrl)) {
     return (
-      <a href={banner.linkUrl} target="_blank" rel="noopener noreferrer" {...tracking} className={slideClassName}>
+      <a href={banner.linkUrl} {...tracking} className={slideClassName}>
         {picture}
-        <span className="sr-only">(새 탭에서 열림)</span>
       </a>
     );
   }

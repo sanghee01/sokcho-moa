@@ -5,7 +5,7 @@ import { homeBannerImagePathFromPublicUrl } from "@/features/banners/admin/image
 import { homeBannerFormSchema } from "@/features/banners/admin/schemas";
 import { isExternalHomeBannerLink, isHomeBannerAspectMatch } from "@/features/banners/model/home-banner";
 
-// 홈 배너(2026-12-09): 모바일 2:1·PC 4:1 이미지를 올리고, 누르면 http(s) 주소는 새 탭, 사이트 안 경로는 같은 탭으로 간다.
+// 홈 배너(2026-12-09): 모바일 2:1·PC 4:1 이미지를 올리고, 누르면 http(s) 주소와 사이트 안 경로 모두 같은 탭으로 간다(2026-12-16 사용자 결정).
 // 비율이 다른 이미지도 받아서 자르지 않고 가운데에 두고, 남는 곳은 흐린 배경으로 채운다(2026-12-09 사용자 결정).
 
 function solidImage(width: number, height: number) {
@@ -86,7 +86,7 @@ describe("optimizeHomeBannerImage", () => {
 });
 
 describe("배너 링크", () => {
-  it("http(s) 주소만 바깥 링크(새 탭)로 본다", () => {
+  it("http(s) 주소만 바깥 링크로 본다", () => {
     expect(isExternalHomeBannerLink("https://example.org/festival")).toBe(true);
     expect(isExternalHomeBannerLink("/notices/abc")).toBe(false);
   });
