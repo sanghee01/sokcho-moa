@@ -1,18 +1,20 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useOptimistic, useState, useTransition } from "react";
-import { formatSeoulDateTime } from "@/lib/seoul-time";
-import { getStatusToggleClassName } from "@/components/admin/status-toggle-styles";
+import { adminDeleteIconButtonClassName } from "@/components/admin/delete-icon-button-styles";
+import { AdminStatusSelect } from "@/components/admin/status-select";
 import {
-  submissionReviewStatusLabels,
+  isSubmissionReviewDecision,
+  submissionStatusSelectOptions,
   type SubmissionReviewDecision,
   type SubmissionReviewStatus,
 } from "@/components/admin/submission-review-status";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { getButtonClassName } from "@/components/ui/button-styles";
 import { ConfirmDialog, ConfirmDialogActions, ConfirmDialogButton } from "@/components/ui/confirm-dialog";
+import { iconProps } from "@/components/ui/icon";
 import type { ButtonActionResult } from "@/lib/action-state";
+import { formatSeoulDateTime } from "@/lib/seoul-time";
 import { toSafeHttpUrl } from "@/lib/url";
 
 export interface SubmissionReviewCardData {
@@ -26,13 +28,6 @@ export interface SubmissionReviewCardData {
 }
 
 type SubmissionKind = "event_report" | "site_feedback";
-
-/** 검토 상태 배지의 색(.ai/DESIGN.md Badge). 검토가 필요한 대기는 테두리, 완료는 초록, 철회는 흐리게. */
-const statusBadgeTones: Record<SubmissionReviewStatus, BadgeTone> = {
-  pending: "neutral",
-  reviewed: "success",
-  rejected: "muted",
-};
 
 // 목적어 조사는 받침에 따라 달라서("제보를", "의견을") 계산하지 않고 완성된 말로 둔다.
 // 예전에는 noun 뒤에 "을"을 붙여 "제보을"로 보였다(2026-11-07).
@@ -69,12 +64,13 @@ export function SubmissionReviewCard({
   const imageUrl = toSafeHttpUrl(submission.imageUrl);
   const linkUrl = toSafeHttpUrl(submission.linkUrl);
 
-  function updateStatus(status: SubmissionReviewDecision) {
+  function handleStatusChange(nextStatus: SubmissionReviewStatus) {
+    if (!isSubmissionReviewDecision(nextStatus)) return;
     setError(null);
     startTransition(async () => {
-      setOptimisticStatus(status);
+      setOptimisticStatus(nextStatus);
       try {
-        const result = await setReviewStatus({ id: submission.id, status });
+        const result = await setReviewStatus({ id: submission.id, status: nextStatus });
         if (result.error !== null) {
           setError(result.error);
           return;
@@ -106,10 +102,7 @@ export function SubmissionReviewCard({
 
   return (
     <article className="rounded-card bg-surface p-5 ring-1 ring-line" aria-busy={isPending}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="text-title-3 text-content-strong">{submission.title}</h3>
-        <Badge tone={statusBadgeTones[optimisticStatus]}>{submissionReviewStatusLabels[optimisticStatus]}</Badge>
-      </div>
+      <h3 className="min-w-0 break-keep text-title-3 text-content-strong">{submission.title}</h3>
       <p className="mt-3 whitespace-pre-line leading-7 text-content">{submission.body}</p>
       {imageUrl !== null && (
         <a href={imageUrl} target="_blank" rel="noopener noreferrer" className="mt-4 block w-fit overflow-hidden rounded-card ring-1 ring-line hover:ring-primary">
@@ -128,30 +121,21 @@ export function SubmissionReviewCard({
         {linkUrl !== null && <a href={linkUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-primary-text underline underline-offset-4">{labels.linkLabel} <span className="sr-only">(새 창)</span></a>}
         <time className="text-content-subtle" dateTime={submission.createdAt}>{formatSeoulDateTime(new Date(submission.createdAt))}</time>
       </div>
-      <div role="group" className="mt-5 flex flex-wrap gap-2" aria-label={`${labels.noun} 검토 상태 변경`}>
-        <button
-          type="button"
-          disabled={isPending || optimisticStatus === "reviewed"}
-          aria-pressed={optimisticStatus === "reviewed"}
-          onClick={() => updateStatus("reviewed")}
-          className={getStatusToggleClassName("success")}
-        >
-          검토 완료
-        </button>
-        <button
-          type="button"
-          disabled={isPending || optimisticStatus === "rejected"}
-          aria-pressed={optimisticStatus === "rejected"}
-          onClick={() => updateStatus("rejected")}
-          className={getStatusToggleClassName("neutral")}
-        >
-          철회
-        </button>
-        {/* 삭제 버튼은 확인 창을 열기만 해서 secondary, 확인 창 안의 확정 버튼이 danger다(.ai/DESIGN.md Button). */}
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
+        <AdminStatusSelect
+          value={optimisticStatus}
+          options={submissionStatusSelectOptions}
+          onChange={handleStatusChange}
+          itemTitle={submission.title}
+          isPending={isPending}
+          align="left"
+        />
         <ConfirmDialog
-          triggerLabel="삭제"
+          triggerLabel={`${submission.title} 삭제`}
+          triggerContent={<Trash2 {...iconProps} size={18} />}
+          triggerTitle="삭제"
           triggerDisabled={isPending}
-          triggerClassName={getButtonClassName({ variant: "secondary" })}
+          triggerClassName={adminDeleteIconButtonClassName}
           title={`${submission.title} 삭제`}
           description={`이 ${labels.objectNoun} 삭제하면 복구할 수 없습니다.`}
         >
@@ -160,9 +144,11 @@ export function SubmissionReviewCard({
           </ConfirmDialogActions>
         </ConfirmDialog>
       </div>
-      <p className={error ? "mt-3 text-label font-bold text-danger" : "sr-only"} role="status" aria-live="polite">
-        {error ?? (isPending ? "변경 사항을 저장하고 있습니다." : "")}
-      </p>
+      {error !== null && (
+        <p role="alert" className="mt-2 rounded-control bg-danger-subtle px-3 py-2 text-caption text-danger">
+          {error}
+        </p>
+      )}
     </article>
   );
 }

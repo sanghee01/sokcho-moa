@@ -1,9 +1,16 @@
-// 행사 검수 상태 버튼 묶음의 배치·저장 중 표시. 버튼 모양은 components/admin/status-toggle-styles.ts, 배지는 Badge가 맡는다(2026-11-07).
+import type { StatusSelectOption } from "@/components/admin/status-select";
+import { eventReviewStatusLabels, type EventReviewStatus } from "@/features/events/model/review-status";
+
+// 행사 검수 상태 드롭다운 옵션과 인라인 오류 박스 스타일(.ai/DESIGN.md Components > AdminStatusSelect, 2026-12-31).
+export const eventStatusSelectOptions: readonly StatusSelectOption<EventReviewStatus>[] = [
+  { value: "published", label: eventReviewStatusLabels.published, tone: "success" },
+  { value: "pending", label: eventReviewStatusLabels.pending, hint: "(비공개)", tone: "primary" },
+  { value: "rejected", label: eventReviewStatusLabels.rejected, tone: "danger" },
+];
+
 export const statusControlStyles = {
-  controls: "relative isolate flex flex-nowrap gap-2",
-  // 저장 중 표시는 버튼 왼쪽 안에 겹쳐 둔다. 흐름 안에 두면 숨겨져 있어도 자리를 차지해 글자가 오른쪽으로 밀렸다(2026-11-21 사용자 피드백).
-  spinner: "absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 rounded-full border-2 border-current border-r-transparent",
-  liveHidden: "sr-only",
-  liveError: "absolute right-0 top-full z-10 mt-2 w-max max-w-72 rounded-control bg-danger-subtle px-3 py-2 text-caption font-bold text-danger shadow-floating ring-1 ring-danger-subtle",
-  actionCell: "min-w-[23rem] px-4 py-4",
+  actionCell: "whitespace-nowrap px-4 py-3 align-top",
+  errorBox: "mt-2 rounded-control bg-danger-subtle px-3 py-2 text-caption text-danger",
+  errorBoxTable: "ml-auto mt-2 max-w-52 whitespace-normal rounded-control bg-danger-subtle px-3 py-2 text-left text-caption text-danger",
+  errorBoxHeader: "mt-2 max-w-72 rounded-control bg-danger-subtle px-3 py-2 text-caption text-danger",
 } as const;

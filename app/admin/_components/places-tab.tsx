@@ -1,4 +1,5 @@
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
+import { Badge } from "@/components/ui/badge";
 import { getButtonClassName } from "@/components/ui/button-styles";
 import { getFilterChipClassName } from "@/components/ui/filter-chip-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
@@ -54,9 +55,21 @@ export async function AdminPlacesTab({ isHomeFeaturedOnly }: { isHomeFeaturedOnl
               <p className="text-caption font-bold text-primary-text">{row.category}</p>
               <p className="mt-1 font-bold">{row.name}</p>
               {/* 공개여도 분류가 없으면 방문자 화면 어디에도 나오지 않아, 관리자가 공개된 줄 착각하지 않게 함께 적는다. */}
-              <p className="mt-2 text-caption text-content-subtle">
-                {!row.is_published ? "비공개" : isActivityCategory(row.activity_category) ? `공개 · ${activityCategoryLabels[row.activity_category]}` : "공개 · 분류 없음(사이트에 보이지 않음)"}
-              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {!row.is_published ? (
+                  <Badge tone="muted" dot>비공개</Badge>
+                ) : isActivityCategory(row.activity_category) ? (
+                  <>
+                    <Badge tone="success" dot>공개</Badge>
+                    <span className="text-caption text-content-subtle">· {activityCategoryLabels[row.activity_category]}</span>
+                  </>
+                ) : (
+                  <>
+                    <Badge tone="primary" dot>분류 없음</Badge>
+                    <span className="text-caption text-content-subtle">사이트 미노출</span>
+                  </>
+                )}
+              </div>
             </TransitionLink>
             <HomeFeaturedToggle id={row.id} placeName={row.name} initialFeatured={row.home_featured} canTurnOn={canTurnOn} />
           </div>

@@ -42,6 +42,8 @@ export function ConfirmDialogButton({ variant, onConfirm, children }: { variant:
  */
 export function ConfirmDialog({
   triggerLabel,
+  triggerContent,
+  triggerTitle,
   triggerClassName,
   triggerDisabled = false,
   title,
@@ -49,6 +51,8 @@ export function ConfirmDialog({
   children,
 }: {
   triggerLabel: string;
+  triggerContent?: ReactNode;
+  triggerTitle?: string;
   triggerClassName: string;
   triggerDisabled?: boolean;
   title: string;
@@ -70,7 +74,16 @@ export function ConfirmDialog({
 
   return (
     <>
-      <button type="button" onClick={open} disabled={triggerDisabled} className={triggerClassName}>{triggerLabel}</button>
+      <button
+        type="button"
+        onClick={open}
+        disabled={triggerDisabled}
+        aria-label={triggerContent !== undefined ? triggerLabel : undefined}
+        title={triggerTitle}
+        className={triggerClassName}
+      >
+        {triggerContent ?? triggerLabel}
+      </button>
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
