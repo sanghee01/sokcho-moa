@@ -25,14 +25,14 @@ AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유�
   symlink 위치에서 상대 링크가 깨지고 Claude의 편집이 symlink를 거쳐 쓰지 않으며, 링크를 검사하는 장치가 따로 필요합니다.
 - **실행 전 차단(2026-11-06, 도구 공용으로 2026-12-03)**: 예외 없는 운영 안전 규칙은 문장 대신 hook으로 실행 전에 막습니다.
   막는 것은 운영 Supabase 명령(`--remote`, `--linked`, `link`, `db push`, `migration repair`, Supabase 호스트로의 `psql`), 비밀값 파일(.env, .env*.local) 읽기·쓰기,
-  커밋된 migration과 `database.types.ts` 수정입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
+  커밋된 migration·rollback과 `database.types.ts` 수정·삭제입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
   스크립트가 도구마다 다른 hook 입력을 같은 모양으로 바꿔 검사하고, 도구가 "막음"으로 받는 방식(Claude Code·Codex·Cursor는 exit 2, Antigravity는 JSON)으로 답합니다.
   도구별 입력과 응답은 `tests/unit/agent-guard.test.ts`가 확인합니다.
   - Claude Code: `.claude/settings.json`의 PreToolUse. 같은 파일을 deny 규칙에도 둡니다. Bash deny 규칙은 명령 앞부분만 비교해 `pnpm exec supabase … --remote`를
     놓치므로 hook으로 검사합니다([permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks)).
   - Codex: `.codex/hooks.json`의 PreToolUse(`Bash`, 파일 수정 `apply_patch`). 프로젝트를 신뢰하고 `/hooks`에서 검토·승인해야 실행되며,
     linked worktree는 원래 체크아웃의 `.codex/`를 읽습니다([Codex hooks](https://learn.chatgpt.com/docs/hooks)).
-  - Cursor: `.cursor/hooks.json`의 `beforeShellExecution`·`beforeReadFile`·`preToolUse`(Write). Cursor는 `.claude/settings.json` hook도 기본으로 가져오지만,
+  - Cursor: `.cursor/hooks.json`의 `beforeShellExecution`·`beforeReadFile`·`preToolUse`(`Write|StrReplace|Edit|Delete`). Cursor는 `.claude/settings.json` hook도 기본으로 가져오지만,
     가져온 hook은 오류가 나면 통과시키므로 `failClosed`를 단 hook을 따로 둡니다. permission hook이 JSON 응답 없이 끝나면 작업을 막아서 허용도 JSON으로 답합니다
     ([Agents Window hooks](https://docs.grok.com/build/agents-window/hooks), [third-party hooks](https://docs.grok.com/build/agents-window/reference/third-party-hooks)).
   - Antigravity: `.agents/hooks.json`의 PreToolUse(`run_command`·`read_file`·`write_file`·`edit_file`). 입력은 `toolCall.name`·`toolCall.args`(`CommandLine`, `Path`)이고,

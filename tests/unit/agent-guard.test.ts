@@ -101,6 +101,9 @@ describe("agent-guard: Cursor hooks", () => {
     ["생성 타입 덮어쓰기", cursorHook("preToolUse", { tool_input: { file_path: GENERATED_TYPES_PATH }, tool_name: "Write" })],
     ["StrReplace로 커밋된 rollback 수정", cursorHook("preToolUse", { toolArgs: { path: path.join(REPO_ROOT, COMMITTED_ROLLBACK) }, toolName: "StrReplace" })],
     ["Edit로 커밋된 migration 수정", cursorHook("preToolUse", { tool_input: { file_path: path.join(REPO_ROOT, COMMITTED_MIGRATION) }, tool_name: "Edit" })],
+    ["Delete로 커밋된 rollback 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, COMMITTED_ROLLBACK) }, tool_name: "Delete" })],
+    ["Delete로 커밋된 migration 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, COMMITTED_MIGRATION) }, tool_name: "Delete" })],
+    ["Delete로 생성 타입 삭제", cursorHook("preToolUse", { toolArgs: { path: GENERATED_TYPES_PATH }, toolName: "Delete" })],
     ["PR 머지", cursorHook("beforeShellExecution", { command: "gh pr merge 6 --squash" })],
   ])("%s는 막고 deny로 답한다", (_name, input) => {
     const result = runGuard(input);
@@ -108,8 +111,12 @@ describe("agent-guard: Cursor hooks", () => {
     expect(JSON.parse(result.stdout)).toMatchObject({ permission: "deny" });
   });
 
-  it("허용하는 명령에는 allow로 답한다", () => {
-    const result = runGuard(cursorHook("beforeShellExecution", { command: "pnpm test" }));
+  it.each([
+    ["허용하는 명령", cursorHook("beforeShellExecution", { command: "pnpm test" })],
+    ["미커밋 신규 rollback 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, NEW_ROLLBACK) }, tool_name: "Delete" })],
+    ["미커밋 신규 migration 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, NEW_MIGRATION) }, tool_name: "Delete" })],
+  ])("%s에는 allow로 답한다", (_name, input) => {
+    const result = runGuard(input);
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ permission: "allow" });
   });

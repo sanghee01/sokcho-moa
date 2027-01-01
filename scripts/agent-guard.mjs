@@ -23,7 +23,7 @@ const PR_MERGE_PATTERN = /\bgh\s+pr\s+merge\b|\bgh\s+api\b[^\n;&|]*\/pulls\/[^/\
 // Claude Code(Bash·Read·Edit·Write·MultiEdit), Codex(Bash·apply_patch), Cursor(Shell·Read·Write), Antigravity(run_command·read_file·write_file·edit_file)
 const SHELL_TOOL_NAMES = new Set(["Bash", "Shell", "run_command"]);
 const READ_TOOL_NAMES = new Set(["Read", "read_file"]);
-const EDIT_TOOL_NAMES = new Set(["Edit", "Write", "MultiEdit", "StrReplace", "write_file", "edit_file"]);
+const EDIT_TOOL_NAMES = new Set(["Edit", "Write", "MultiEdit", "StrReplace", "Delete", "write_file", "edit_file"]);
 const CODEX_PATCH_TOOL_NAME = "apply_patch";
 // Codex apply_patch 본문에서 바꾸는 파일 경로를 담은 줄
 const PATCH_FILE_HEADER_PATTERN = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
