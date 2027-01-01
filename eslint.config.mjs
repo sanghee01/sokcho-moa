@@ -5,7 +5,7 @@ import nextTypescript from "eslint-config-next/typescript";
 
 // AGENTS.md "코드 규칙" 중 예외 없는 것을 lint로 강제한다. 추가 패키지 없이 ESLint·typescript-eslint 규칙만 쓴다(2026-11-06).
 // 근거와 결정 과정: docs/decisions/conventions.md
-const sourceFiles = ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "features/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "tests/**/*.ts"];
+const sourceFiles = ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "features/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "tests/**/*.ts", "proxy.ts"];
 
 const relativeImport = {
   group: ["./*", "../*", "!./*.css"],
@@ -53,6 +53,29 @@ const noEnum = {
   message: "enum 대신 문자열 union과 as const 배열을 씁니다(AGENTS.md 코드 규칙).",
 };
 
+const noGetSession = {
+  selector: "MemberExpression[property.name='getSession']",
+  message: "권한 판단에 getSession()을 쓰지 않습니다. 관리자 확인은 lib/auth/admin.ts의 requireAdmin()·getAdminIdentity()를 씁니다(lib/AGENTS.md).",
+};
+
+const noLocalDateMethods = {
+  selector: "CallExpression > MemberExpression[property.name=/^(toLocaleDateString|getDate)$/]",
+  message: "날짜 비교·표시는 서버와 브라우저 시간대가 달라 hydration이 어긋납니다. lib/seoul-time.ts·features/events/model/format.ts의 Asia/Seoul helper를 씁니다(features/AGENTS.md).",
+};
+
+const noWindowConfirm = [
+  {
+    object: "window",
+    property: "confirm",
+    message: "브라우저 기본 confirm() 대신 components/ui/confirm-dialog.tsx의 ConfirmDialog를 씁니다(.ai/design/components.md).",
+  },
+  {
+    object: "globalThis",
+    property: "confirm",
+    message: "브라우저 기본 confirm() 대신 components/ui/confirm-dialog.tsx의 ConfirmDialog를 씁니다(.ai/design/components.md).",
+  },
+];
+
 // "use client" 파일의 export는 서버 컴포넌트에서 값으로 쓸 수 없다(client reference가 되어 부르면 오류를 던진다).
 // 그래서 컴포넌트(대문자)·hook(useX)·타입만 export한다. 운영 명소 수정 화면이 이 이유로 열리지 않았다(2026-11-07 사용자 결정).
 // 함수는 소문자로 시작하면(useX 제외) 막고, 상수·재export는 UPPER_SNAKE_CASE 이름도 막는다. PascalCase(컴포넌트·Context)만 남는다.
@@ -75,6 +98,8 @@ const clientModuleValueExports = [
   },
 ];
 
+const commonRestrictedSyntax = [noEnum, noGetSession, noLocalDateMethods, ...clientModuleValueExports];
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
@@ -93,24 +118,40 @@ export default defineConfig([
       "@typescript-eslint/ban-ts-comment": ["error", { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true }],
       // 타입 표기가 붙은 함수 변수(`const lookup: LookupFunction = …`)는 선언으로 바꾸면 타입을 잃어 허용한다.
       "func-style": ["error", "declaration", { allowTypeAnnotation: true }],
-      "no-restricted-syntax": ["error", noEnum, ...clientModuleValueExports],
+      "no-restricted-globals": ["error", {
+        name: "confirm",
+        message: "브라우저 기본 confirm() 대신 components/ui/confirm-dialog.tsx의 ConfirmDialog를 씁니다(.ai/design/components.md).",
+      }],
+      "no-restricted-properties": ["error", {
+        object: "process",
+        property: "env",
+        message: "process.env는 lib/env.ts·lib/env.server.ts에서만 읽습니다(lib/AGENTS.md).",
+      }, ...noWindowConfirm],
+      "no-restricted-syntax": ["error", ...commonRestrictedSyntax],
       "no-restricted-imports": ["error", { patterns: [relativeImport] }],
       // JSX `cond && <X />`의 왼쪽이 숫자 0이면 화면에 0이 찍힌다. 이 규칙은 타입을 모르므로 boolean 변수도
       // 비교식(`x !== null`)이나 `Boolean(x)`로 쓴다(AGENTS.md 코드 규칙, 2026-11-07 사용자 결정).
       "react/jsx-no-leaked-render": ["error", { validStrategies: ["coerce", "ternary"] }],
     },
   },
+  {
+    // 환경 변수 모듈·Edge/proxy 예외(값이 없으면 통과)·테스트만 process.env 접근을 허용한다(docs/decisions/conventions.md).
+    files: ["lib/env.ts", "lib/env.server.ts", "proxy.ts", "tests/**/*.ts"],
+    rules: {
+      "no-restricted-properties": ["error", ...noWindowConfirm],
+    },
+  },
   ...dependencyDirection,
   {
     // export default는 Next.js가 요구하는 app/ 파일에만 쓴다.
-    // flat config는 같은 규칙을 덮어쓰므로 위의 enum·client export 규칙도 함께 넣는다.
-    files: ["components/**/*.{ts,tsx}", "features/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "tests/**/*.ts"],
+    // flat config는 같은 규칙을 덮어쓰므로 공통 no-restricted-syntax 규칙도 함께 넣는다.
+    files: ["components/**/*.{ts,tsx}", "features/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "tests/**/*.ts", "proxy.ts"],
     rules: {
-      "no-restricted-syntax": ["error", noEnum, {
+      "no-restricted-syntax": ["error", ...commonRestrictedSyntax, {
         selector: "ExportDefaultDeclaration",
         message: "named export만 씁니다. export default는 app/의 Next.js 파일에만 씁니다(AGENTS.md 코드 규칙).",
-      }, ...clientModuleValueExports],
+      }],
     },
   },
-  globalIgnores([".claude/worktrees/**", ".next/**", ".next-*/**", "apps/mobile/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([".claude/worktrees/**", ".next/**", ".next-*/**", "coverage/**", "next-env.d.ts"]),
 ]);

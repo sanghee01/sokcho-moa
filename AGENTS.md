@@ -52,22 +52,24 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 운영 DB를 읽어야 하면 SQL을 먼저 보여 주고 허락받은 뒤 읽기 전용으로만 실행합니다.
 - 로컬 DB(`pnpm db:start`, `db:reset`, `db:test`, `db:types`)는 Docker 전용이므로 자유롭게 씁니다.
 - `.env.local` 등 실제 비밀값 파일을 읽거나 출력하지 않습니다(변수 이름은 `.env.example` 확인). `supabase/review/`는 지정되지 않으면 근거로 쓰지 않습니다.
-- 운영 명령·비밀값·커밋된 migration·생성 타입 수정은 `scripts/agent-guard.mjs`가 hook으로 차단합니다. 막히면 우회하지 말고 알립니다.
+- 운영 명령·비밀값·커밋된 migration·rollback·생성 타입 수정은 `scripts/agent-guard.mjs`가 hook으로 차단합니다. 막히면 우회하지 말고 알립니다.
 - 삭제하면 안 되는 운영 설정과 좌표 조회법은 [docs/operations.md](docs/operations.md)에 있습니다.
 
 ## 검증 및 완료
 
+로컬 기본 일괄 검증은 `pnpm check`(`lint` + `typecheck` + `test` + `places:check`)입니다.
+
 | 변경 종류 | 필요한 검증 |
 | --- | --- |
-| 문서만 변경 | `git diff --check`, 링크·경로·명령·저장소 사실 확인 |
-| 일반 코드 | `pnpm lint`, `pnpm typecheck` (+ 해당 focused `pnpm test tests/<파일>`) |
-| `features/*/model` 순수 로직 | 위에 더해 `pnpm test` 전체(날짜 로직은 자정·월말·KST↔UTC 경계 확인) |
-| UI·사용자 흐름 | `lint`, `typecheck`, 대상 `pnpm test:e2e tests/e2e/<파일>`, `tests/e2e/responsive-layout.spec.ts`. 360·412·768·1280px 확인 화면과 데이터 상태 보고 |
-| server action·인증·캐시 | `lint`, `typecheck`, focused test + [REVIEW.md 데이터·권한](.ai/review/REVIEW.md#데이터권한) 자가 점검 보고 |
-| route·`next.config.ts`·정적 생성 | 위에 더해 `pnpm test:e2e` 전체(production build + 로컬 Supabase) |
-| Supabase migration | `pnpm db:reset`, `pnpm db:test`, `pnpm db:types` 후 생성 타입 diff, rollback 파일과 운영 전 확인 SQL 보고 |
+| 문서만 변경 | `git diff --check`, `pnpm test tests/unit/repo-invariants.test.ts`, 경로·명령·저장소 사실 확인 |
+| 일반 코드 | `pnpm check` (빠른 반복 중에는 `pnpm lint`, `pnpm typecheck`, focused `pnpm test tests/<파일>`) |
+| `features/*/model` 순수 로직 | `pnpm check` (날짜 로직은 자정·월말·KST↔UTC 경계 확인) |
+| UI·사용자 흐름 | `pnpm check`, 대상 `pnpm test:e2e tests/e2e/<파일>`, `tests/e2e/responsive-layout.spec.ts`. 360·412·768·1280px 확인 화면과 데이터 상태 보고 |
+| server action·인증·캐시 | `pnpm check` + [REVIEW.md 데이터·권한](.ai/review/REVIEW.md#데이터권한) 자가 점검 보고 |
+| route·`next.config.ts`·정적 생성 | `pnpm check` + `pnpm test:e2e` 전체(production build + 로컬 Supabase) |
+| Supabase migration | `pnpm db:reset`, `pnpm db:test`, `pnpm db:types` 후 생성 타입 diff, `pnpm check`, rollback 파일과 운영 전 확인 SQL 보고 |
 | `data/attractions.json`·`data/activity-places.json` | `pnpm places:check` |
-| dependency·설정 변경(지시 시) | CI(`.github/workflows/ci.yml`) 기준: `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `test`, `audit --prod`, `places:check`, `build` |
+| dependency·설정 변경(지시 시) | CI(`.github/workflows/ci.yml`) 기준: `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm audit --prod`, `pnpm build` |
 
 - 버그 수정·동작 변경은 실패하는 test를 먼저 확인한 뒤 고치고, 실패→통과 출력을 보고합니다.
 - 기존 test assertion 변경·삭제, `.skip`/`.only` 추가는 이유를 들어 먼저 묻습니다. 실행 불가 검증과 무관한 기존 실패는 따로 보고합니다.
@@ -75,7 +77,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 코드 규칙
 
-- **ESLint 강제([eslint.config.mjs](eslint.config.mjs))**: `function` 선언(콜백만 화살표), named export(`app/` Next.js 파일만 `export default`), 객체 `interface`, `enum`·`@ts-*`·`eslint-disable` 금지, `@/` 절대경로 import, JSX `&&` 왼쪽 boolean 강제, `"use client"` 파일의 컴포넌트·hook·타입 외 export 금지, 의존 방향(`app → features → components, lib`, 타 feature는 `model`만).
+- **ESLint 강제([eslint.config.mjs](eslint.config.mjs))**: `function` 선언(콜백만 화살표), named export(`app/` Next.js 파일만 `export default`), 객체 `interface`, `enum`·`@ts-*`·`eslint-disable`·`process.env` 직접 읽기·`getSession()`·`confirm()`·`toLocaleDateString()`/`getDate()` 금지, `@/` 절대경로 import, JSX `&&` 왼쪽 boolean 강제, `"use client"` 파일의 컴포넌트·hook·타입 외 export 금지, 의존 방향(`app → features → components, lib`, 타 feature는 `model`만).
+- **불변식 테스트([repo-invariants.test.ts](tests/unit/repo-invariants.test.ts))**: 관리자 `requireAdmin()`, `server-only`, migration↔rollback 1:1 짝, GA4 계약 동기화, `AGENTS.md` 크기·상대 링크, barrel·금지 Tailwind 클래스를 `pnpm test`로 자동 검증.
 - **모듈·타입**: `index.ts` barrel 금지, 파일·폴더 kebab-case, 큰따옴표, `any` 금지, 외부 입력은 zod 검증.
 - **React**: Server Component 기본(`"use client"` 최소화, 필요한 props만 전달). props 타입은 시그니처에 바로 쓰고 `app/`은 `PageProps<"/route">`. 반복 className은 `xxxClassName`/`getXxxClassName()`.
 - **이름**: 이벤트 `handleX`, 콜백 props `onX`, boolean `is`·`has`·`can`·`should`, 고정 설정값 `UPPER_SNAKE_CASE`(단위 `_MS`·`_PX`·`_BYTES`·`_DAYS`), 나머지 `camelCase`, action `xxxAction`, 조회 `getXxx`.

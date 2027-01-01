@@ -26,15 +26,14 @@ pnpm dev
 
 ## 검증
 
-CI(`.github/workflows/ci.yml`)와 같은 검사입니다.
+로컬 기본 원샷 검증은 `pnpm check`입니다. CI(`.github/workflows/ci.yml`)와 같은 전체 검사는 아래와 같습니다.
 
 ```bash
-# quality job
-pnpm lint
-pnpm typecheck
-pnpm test
+# 로컬 기본 원샷 검증 (lint + typecheck + test + places:check)
+pnpm check
+
+# quality job 추가 보안 점검
 pnpm audit --prod
-pnpm places:check
 
 # database job (로컬 Supabase 필요)
 pnpm db:test

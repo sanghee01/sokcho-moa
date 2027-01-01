@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm places:check",
     "places:generate": "node scripts/generate-place-assets.mjs",
     "places:check": "node scripts/generate-place-assets.mjs --check && node scripts/check-place-migrations.mjs",
     "typecheck": "next typegen && tsc --noEmit",

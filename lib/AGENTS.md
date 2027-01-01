@@ -9,7 +9,7 @@
 
 ## 환경 변수
 
-- `process.env`는 `env.ts`(공개 값)와 `env.server.ts`(비밀값)에서만 읽고, 다른 곳은 `getPublicEnv()`·server env 함수를 씁니다.
+- `process.env` 직접 읽기는 `eslint.config.mjs`가 `env.ts`·`env.server.ts`(및 `proxy.ts`·테스트) 외에서 막습니다. 다른 곳은 `getPublicEnv()`·server env 함수를 씁니다.
 - 비밀값 이름에는 `NEXT_PUBLIC_`을 붙이지 않습니다. 붙이면 브라우저 번들에 들어갑니다.
 
 ## Supabase client 선택
@@ -23,5 +23,5 @@
 | `createAdminSupabaseClient` (`supabase/admin.ts`) | `service_role`, **RLS 우회** | 방문자 제보·의견 저장, 요청 제한, 조회수 |
 
 - `createAdminSupabaseClient`는 RLS로 표현할 수 없는 쓰기에만 쓰고, 쓰는 곳에 이유를 주석으로 남깁니다. 이 client를 쓰는 코드에서는 서버 코드가 유일한 권한 검사입니다.
-- 권한 판단에 `getSession()`을 쓰지 않습니다. 관리자 확인은 `auth/admin.ts`의 `requireAdmin()`·`getAdminIdentity()`(요청마다 한 번, `React.cache`)를 씁니다.
+- `getSession()` 호출은 `eslint.config.mjs`가 막습니다. 관리자 확인은 `auth/admin.ts`의 `requireAdmin()`·`getAdminIdentity()`(요청마다 한 번, `React.cache`)를 씁니다.
 - `supabase/database.types.ts`는 생성 파일입니다. 직접 고치지 않고 migration을 바꾼 뒤 `pnpm db:types`로 다시 만듭니다.

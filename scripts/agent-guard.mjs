@@ -23,7 +23,7 @@ const PR_MERGE_PATTERN = /\bgh\s+pr\s+merge\b|\bgh\s+api\b[^\n;&|]*\/pulls\/[^/\
 // Claude Code(Bash·Read·Edit·Write·MultiEdit), Codex(Bash·apply_patch), Cursor(Shell·Read·Write), Antigravity(run_command·read_file·write_file·edit_file)
 const SHELL_TOOL_NAMES = new Set(["Bash", "Shell", "run_command"]);
 const READ_TOOL_NAMES = new Set(["Read", "read_file"]);
-const EDIT_TOOL_NAMES = new Set(["Edit", "Write", "MultiEdit", "write_file", "edit_file"]);
+const EDIT_TOOL_NAMES = new Set(["Edit", "Write", "MultiEdit", "StrReplace", "write_file", "edit_file"]);
 const CODEX_PATCH_TOOL_NAME = "apply_patch";
 // Codex apply_patch 본문에서 바꾸는 파일 경로를 담은 줄
 const PATCH_FILE_HEADER_PATTERN = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
@@ -45,8 +45,8 @@ function normalizeToolCall(input) {
   }
 
   // Antigravity는 toolCall.name과 toolCall.args(명령은 CommandLine, 경로는 Path)로 준다.
-  const toolName = input.toolCall?.name ?? input.tool_name;
-  const toolInput = input.toolCall?.args ?? input.tool_input ?? {};
+  const toolName = input.toolCall?.name ?? input.tool_name ?? input.toolName;
+  const toolInput = input.toolCall?.args ?? input.tool_input ?? input.toolArgs ?? {};
   const shellCommand = toolInput.command ?? toolInput.CommandLine;
   if (SHELL_TOOL_NAMES.has(toolName) && typeof shellCommand === "string") {
     toolCall.shellCommand = shellCommand;
@@ -110,6 +110,9 @@ function findBlockReason({ shellCommand, readPaths, editPaths }) {
     }
     if (filePath.includes("/supabase/migrations/") && isTrackedByGit(filePath)) {
       return "이미 커밋된 migration은 고치지 않습니다. pnpm exec supabase migration new <이름>으로 새 migration을 만드세요(supabase/AGENTS.md).";
+    }
+    if (filePath.includes("/supabase/rollbacks/") && isTrackedByGit(filePath)) {
+      return "이미 커밋된 rollback SQL은 고치지 않습니다. 새 migration에 대응하는 새 rollback 파일을 만드세요(supabase/AGENTS.md).";
     }
   }
   return null;
