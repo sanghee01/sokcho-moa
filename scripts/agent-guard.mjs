@@ -190,7 +190,7 @@ function getAncestorPaths(filePath) {
 }
 
 /** 단순 셸 글롭(*, ?, [...], {a,b})을 정규식으로 바꿔 실제 보호 대상 매칭 여부를 판별한다. */
-function globToRegExp(globPath) {
+function globToRegExp(globPath, { starMatchesSlash = false } = {}) {
   let pattern = "^";
   for (let index = 0; index < globPath.length; index += 1) {
     const ch = globPath[index];
@@ -199,7 +199,7 @@ function globToRegExp(globPath) {
         pattern += ".*";
         index += 1;
       } else {
-        pattern += "[^/]*";
+        pattern += starMatchesSlash ? ".*" : "[^/]*";
       }
     } else if (ch === "?") {
       pattern += "[^/]";
@@ -233,7 +233,7 @@ function globToRegExp(globPath) {
 }
 
 /** 단일 삭제 대상(파일·폴더·글롭)이 보호 대상을 지우려는지 확인한다. */
-function findDeleteTargetBlockReason(target, targetBaseDir) {
+function findDeleteTargetBlockReason(target, targetBaseDir, { isGitPathspec = false } = {}) {
   const hasGlob = SHELL_GLOB_PATTERN.test(target);
   const resolved = resolveWithRealAncestors(toAbsolutePath(target, targetBaseDir));
   const repoRoot = findRepoRoot(targetBaseDir);
@@ -263,7 +263,8 @@ function findDeleteTargetBlockReason(target, targetBaseDir) {
     return null;
   }
 
-  const globRegex = globToRegExp(resolved);
+  // git rm은 pathspec 규칙상 *가 디렉터리 구분자(/)까지 포함해 매칭한다.
+  const globRegex = globToRegExp(resolved, { starMatchesSlash: isGitPathspec });
   if (generatedTypesPath !== null) {
     const typesTargets = [generatedTypesPath, ...getAncestorPaths(generatedTypesPath)];
     if (typesTargets.some((candidate) => globRegex.test(candidate))) {
@@ -309,6 +310,7 @@ function findShellDeleteBlockReason(shellCommand, baseDirectory) {
 
     let deleteBaseDir = currentDir;
     let deleteTargets = [];
+    let isGitPathspec = false;
     if (cmd === "rm" || cmd === "unlink") {
       deleteTargets = extractPositionalArgs(tokens.slice(index + 1));
     } else if (cmd === "git") {
@@ -330,13 +332,14 @@ function findShellDeleteBlockReason(shellCommand, baseDirectory) {
       if (tokens[gitIndex] !== "rm") continue;
       const rmTokens = tokens.slice(gitIndex + 1);
       if (isDryRunGitRm(rmTokens)) continue;
+      isGitPathspec = true;
       deleteTargets = extractPositionalArgs(rmTokens);
     } else {
       continue;
     }
 
     for (const target of deleteTargets) {
-      const reason = findDeleteTargetBlockReason(target, deleteBaseDir);
+      const reason = findDeleteTargetBlockReason(target, deleteBaseDir, { isGitPathspec });
       if (reason !== null) return reason;
     }
   }
