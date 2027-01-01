@@ -108,7 +108,7 @@ test("뒤쪽 분류에서 상세에 갔다가 돌아오면 고른 분류 칩이 
 
   await page.getByRole("main").getByRole("listitem").first().getByRole("link").click();
   await expect(page).toHaveURL(/\/places\/(?!category)[^/]+$/);
-  await page.getByRole("main").getByRole("link", { name: "목록으로 돌아가기" }).first().click();
+  await page.getByRole("main").getByRole("link", { name: "명소 목록", exact: true }).first().click();
 
   await expect(page).toHaveURL(categoryUrl);
   const selectedChip = getCategoryNav(page).locator('[aria-current="page"]');

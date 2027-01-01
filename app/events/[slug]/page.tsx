@@ -4,6 +4,7 @@ import { BackToListLink } from "@/components/ui/back-to-list-link";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EventActionBar } from "@/features/events/components/detail/event-action-bar";
+import { NearbyPlacesSection } from "@/features/events/components/detail/nearby-places-section";
 import { RelatedEventSection } from "@/features/events/components/detail/related-event-section";
 import { EventDetailTracking } from "@/features/events/components/detail/event-detail-tracking";
 import { EventFactList } from "@/features/events/components/detail/event-fact-list";
@@ -18,9 +19,15 @@ import { getAllPublicEvents, getPublicEventBySlug } from "@/features/events/quer
 import { getEventIntroduction } from "@/features/events/model/event";
 import { getRelatedEvents, toEventListItem } from "@/features/events/model/event-list";
 import { formatAudiences } from "@/features/events/model/format";
+import { selectNearbyPlacesForEvent } from "@/features/events/model/location";
 import { pickEventStatusFields } from "@/features/events/model/status-fields";
 import { categoryLabels } from "@/features/events/model/taxonomy";
 import { eventTopicPath } from "@/features/events/model/topics";
+import { resolveEventCoordinates } from "@/features/events/model/venue";
+import { nearbyPlacesMapHref } from "@/features/map/model/nearby-map-query";
+import { ActivityPlaceRow } from "@/features/places/components/activity-place-row";
+import { PlaceCard } from "@/features/places/components/place-card";
+import { getPublicPlaces } from "@/features/places/queries";
 import {
   buildEventBreadcrumbStructuredData,
   buildEventSeoDescription,
@@ -86,6 +93,9 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
   const breadcrumbJsonLd = buildEventBreadcrumbStructuredData(event, siteUrl);
   const renderedAt = new Date().toISOString();
   const relatedEvents = getRelatedEvents(event, allEvents, 8, new Date(renderedAt)).map(toEventListItem);
+  const coordinates = resolveEventCoordinates(event);
+  const nearbyPlaces = coordinates === null ? [] : selectNearbyPlacesForEvent(coordinates, await getPublicPlaces());
+  const [nearestPlace] = nearbyPlaces;
   const introduction = getEventIntroduction(event);
   const posterUrl = event.imageUrl?.trim() || null;
   const statusFields = pickEventStatusFields(event);
@@ -101,11 +111,11 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
       />
       {eventJsonLd !== null && <JsonLd data={eventJsonLd} />}
       <JsonLd data={breadcrumbJsonLd} />
-      {/* 맨 위의 "‹ 목록으로 돌아가기". 가볼만한 곳이 생겨 로고만으로는 어느 목록으로 가는지 알 수 없어 둔다(2026-11-21 사용자 결정). */}
+      {/* 맨 위의 "‹ 행사 목록". 가볼만한 곳이 생겨 로고만으로는 어느 목록으로 가는지 알 수 없어 둔다(2026-11-21 사용자 결정). */}
       <div className="px-4 pt-1 lg:mb-4 lg:px-0 lg:pt-0">
-        <BackToListLink href="/events" pendingLabel="행사 목록 불러오는 중" />
+        <BackToListLink href="/events" label="행사 목록" pendingLabel="행사 목록 불러오는 중" />
       </div>
-      {/* 경로는 화면 읽기 프로그램용으로만 둔다. 넓은 화면에서도 보였지만 위 "목록으로 돌아가기"와 겹쳐 숨겼다(2026-11-21).
+      {/* 경로는 화면 읽기 프로그램용으로만 둔다. 넓은 화면에서도 보였지만 위 "행사 목록"와 겹쳐 숨겼다(2026-11-21).
           안의 링크는 Tab 초점을 받으므로, 초점이 들어오면 보이게 해 보이지 않는 곳에 초점이 머물지 않게 한다(WCAG 2.4.7). */}
       <nav aria-label="현재 위치" className="sr-only text-label font-normal text-content-subtle focus-within:not-sr-only focus-within:block focus-within:px-4 focus-within:py-2 lg:focus-within:px-0">
         <TransitionLink href="/" pendingLabel="홈 불러오는 중" showPendingIndicator={false} className="text-primary-text hover:underline">{SITE_NAME}</TransitionLink>{" "}
@@ -156,12 +166,33 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
         <EventInfoList event={event} />
       </article>
 
-      {/* 예전의 "주변 명소" 구역은 뺐다. 행사 상세에는 행사에 필요한 정보만 두고, 장소는 "가볼만한 곳" 탭과 지도에서 찾는다(2026-11-21 사용자 결정). */}
+      {coordinates !== null && nearestPlace !== undefined && (
+        <NearbyPlacesSection
+          venueName={event.locationName?.trim() || "행사장"}
+          category={event.category}
+          mapHref={nearbyPlacesMapHref(coordinates)}
+          resultCount={nearbyPlaces.length}
+        >
+          {nearbyPlaces.length === 1 ? (
+            <ul className="mt-4 border-t border-line">
+              <ActivityPlaceRow place={nearestPlace.place} distanceKm={nearestPlace.distanceKm} contentSource="event_nearby_places" />
+            </ul>
+          ) : (
+            <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 md:gap-6">
+              {nearbyPlaces.map(({ place, distanceKm }) => (
+                <li key={place.id}>
+                  <PlaceCard place={place} distanceKm={distanceKm} contentSource="event_nearby_places" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </NearbyPlacesSection>
+      )}
       <RelatedEventSection events={relatedEvents} category={event.category} renderedAt={renderedAt} sectionClassName={lowerSectionClassName} titleClassName={sectionTitleClassName} />
 
       <div className={`${lowerSectionClassName} flex justify-center`}>
         {/* 버튼 모양 링크의 모서리 스피너는 글자 옆 "["처럼 보여 쓰지 않는다(2026-11-07 관리자 버튼과 같은 결정, BackToListLink). */}
-        <BackToListLink href="/events" pendingLabel="행사 목록 불러오는 중" appearance="button" />
+        <BackToListLink href="/events" label="행사 목록" pendingLabel="행사 목록 불러오는 중" appearance="button" />
       </div>
     </main>
   );

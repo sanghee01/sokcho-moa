@@ -19,7 +19,7 @@ test.describe("숨겨 둔 화면의 전역 모양", () => {
     await page.getByRole("region", { name: "행사 목록" }).getByRole("article").first().getByRole("link").first().click();
     await expect(page).toHaveURL(/\/events\//);
     await expect(bottomNavigation).toBeHidden();
-    await page.getByRole("link", { name: "목록으로 돌아가기" }).first().click();
+    await page.getByRole("link", { name: "행사 목록", exact: true }).first().click();
 
     await expect(page).toHaveURL(/\/events$/);
     await expect(bottomNavigation).toBeVisible();

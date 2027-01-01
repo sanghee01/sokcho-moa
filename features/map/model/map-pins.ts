@@ -264,7 +264,7 @@ export function filterEventMapPlaces<TPlace extends { events: readonly { categor
     .filter((place) => place.events.length > 0);
 }
 
-function isInMapRegion(latitude: number, longitude: number) {
+export function isInMapRegion(latitude: number, longitude: number) {
   const { south, north, west, east } = MAP_REGION_BOUNDS;
   return latitude >= south && latitude <= north && longitude >= west && longitude <= east;
 }

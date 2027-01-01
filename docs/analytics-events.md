@@ -22,7 +22,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | 이벤트 | 발생 시점 | 주요 파라미터 | 역할 |
 | --- | --- | --- | --- |
 | `event_detail_viewed` | 행사 상세가 표시될 때마다. 뒤로·앞으로 가기로 숨겨 둔 상세가 다시 보일 때도 `page_view`처럼 센다(2026-11-24) | `event_slug`, `event_category`, `event_audiences`, `application_available` | 상세 도달 |
-| `select_content` | 목록·관련 행사·지도 장소 카드·통합 검색·홈 구역 카드에서 행사나 장소를 선택할 때 | 행사: `content_type` = `event`, `content_id`, `content_source`(`event_list`, `related_events`, `event_map`, `place_detail`, `site_search`, `home_weekly_events` 홈 "이번 주·다가오는 속초 행사"(2026-12-09). `popular_events`는 2026-12-09 많이 보는 행사 배너를 없애며 뺌), `event_category`. 장소(2026-11-21): `content_type` = `place`, `content_id`(장소 slug), `content_source`(`place_list`, `site_search`, `similar_places`, `event_map`, `home_featured_places` 홈 "요즘 속초 가볼만한 곳"(2026-12-09)), `place_category` | 상세 진입 출처, 상세에서 다른 행사로 이어 가는지. 장소는 가볼만한 곳 목록·검색·지도 가운데 어디서 고르는지 |
+| `select_content` | 목록·관련 행사·지도 장소 카드·통합 검색·홈 구역 카드·행사 상세 주변 명소에서 행사나 장소를 선택할 때 | 행사: `content_type` = `event`, `content_id`, `content_source`(`event_list`, `related_events`, `event_map`, `place_detail`, `site_search`, `home_weekly_events` 홈 "이번 주·다가오는 속초 행사"(2026-12-09). `popular_events`는 2026-12-09 많이 보는 행사 배너를 없애며 뺌), `event_category`. 장소(2026-11-21): `content_type` = `place`, `content_id`(장소 slug), `content_source`(`place_list`, `site_search`, `similar_places`, `event_map`, `home_featured_places` 홈 "요즘 속초 가볼만한 곳"(2026-12-09)), `place_category`. 행사 상세 주변 명소(2027-01-01)는 `content_source` = `event_nearby_places`, 장소 slug는 `item_id`로 보낸다. | 상세 진입 출처, 상세에서 다른 행사로 이어 가는지. 장소는 가볼만한 곳 목록·검색·지도 가운데 어디서 고르는지 |
 | `select_promotion` | 홈 맨 위 관리자 배너를 누를 때(2026-12-09, 2026-12-11부터 홈에만 있음) | `promotion_id`(배너 uuid), `promotion_name`(배너 설명), `creative_slot`(`home_top_<보이던 순서, 1부터>`) | 배너를 계속 둘지, 몇 장까지 돌릴지. 순서별 클릭으로 뒤쪽 장이 보이기는 하는지 본다 |
 | `home_view_all_clicked` | 홈 구역의 "전체 보기"를 누를 때(2026-12-09 홈 개편). 위치는 `lg` 이상 제목 줄 오른쪽 글자 링크, `lg` 미만 카드 아래 폭 전체 버튼이고 동시에 하나만 보인다. | `home_section`(`weekly_events` → `/events`, `featured_places` → `/places`) | 홈이 목록으로 가는 입구 노릇을 하는지. 같은 구역의 `select_content`(`home_*`)와 비교해 카드를 바로 고르는지, 전체를 보러 가는지 본다 |
 | `bottom_nav_clicked` | 모바일 하단 탭(md 미만)을 누를 때. 지금 있는 탭을 다시 눌러도 센다(2026-12-11). PC 헤더 메뉴는 세지 않는다(이번 범위는 하단 탭만) | `nav_tab`(`home`, `events`, `places`, `map`) | 홈 탭을 맨 앞에 더한 뒤 탭마다 실제로 누르는지. 하단 탭 구성(칸 수·순서)을 유지할지 정한다 |
@@ -30,6 +30,8 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | `application_link_clicked` | 신청·예매 링크를 선택할 때 | `event_slug`, `event_category`, `link_position` | 주요 이벤트. 참여 의도 |
 | `source_link_clicked` | 공식 원문·안내 링크를 선택할 때 | `event_slug`, `event_category`, `link_position`, `source_type` | 주요 이벤트. 정보 검증·참여 의도 |
 | `map_link_clicked` | 행사 상세의 지도 링크를 선택할 때 | `event_slug`, `link_position`, `map_method` | 방문 의도. 가볼만한 곳의 길찾기는 `place_link_clicked`(`map`)로 센다 |
+| `nearby_places_viewed` | 행사 상세의 주변 명소 목록이 화면에 처음 들어올 때, 상세 화면마다 한 번 | `event_category`, `result_count`(1~4) | 명소·지도 이동률의 분모 |
+| `nearby_map_clicked` | 행사 상세의 주변 명소에서 내부 지도 링크를 눌렀을 때 | `event_category`, `link_position`(`nearby_header` 또는 `nearby_footer_button`), `result_count` | 명소 목록 노출 뒤 내부 지도 이동 여부와 버튼 위치 |
 | `map_place_selected` | 지도 탭(`/map`)에서 핀이나 왼쪽 목록(md 이상)을 눌러 장소 카드를 열 때(2026-11-16) | `map_category`(행사 레이어는 고른 분야, 없으면 `all`. 가볼만한 곳 레이어는 `places` 또는 `places:<분류>`, 2026-11-21), `event_count`(그 장소에 보이는 행사 수. 가볼만한 곳 핀은 0), `select_method`(`pin` 지도 핀, `list` md 이상 왼쪽 목록 판, 2026-11-21) | 지도를 실제로 쓰는지. 지도 페이지 `page_view` 대비 비율과, 이어진 `select_content`(`event_map`)를 함께 본다 |
 | `map_category_changed` | 지도 탭의 분야 칩이나 레이어(행사 · 가볼만한 곳) 전환으로 실제로 바꿀 때. 이미 고른 칩은 세지 않는다(2026-11-16, 레이어는 2026-11-21) | `map_category`(바꾼 분야, 행사 "전체"는 `all`. 가볼만한 곳은 `places`·`places:<분류>`) | 지도에서 분야 칩을 남길지 |
 | `map_unavailable` | 지도 대신 "지금은 지도를 볼 수 없어요"가 보일 때 화면마다 한 번(2026-11-16). 숨겨 둔 지도 화면이 다시 보여도 한 번(2026-11-24) | `reason`(`missing_key` 키 없음, `auth_failed` 키·등록 주소 오류, `script_error` 지도 SDK를 불러오지 못함) | 운영에서 지도가 죽어 있는지. 0이 아니면 Vercel 환경 변수와 네이버 콘솔의 Web 서비스 URL을 확인한다 |
@@ -59,7 +61,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 
 - `search_submitted`(`query_length`·`has_query`·`active_filter_count`): 목록 위 검색창을 헤더의 통합 검색(`/search`)으로 옮겼다. 통합 검색은 결과가 그려질 때 `site_search_viewed`로 센다.
 - `search_results_viewed`(`result_count`·`query_length`·`status_tab`, 2026-11-22부터): 예전 주소 `/?q=`를 통합 검색(`/search?q=&type=events`)으로 영구 이동해, 목록에서 검색 결과가 그려지는 일이 없어졌다. 검색은 `site_search_viewed`로 센다.
-- `nearby_places_viewed`·`nearby_place_clicked`, `map_link_clicked`의 `link_position` = `nearby_place_card`: 행사 상세의 주변 명소 구역을 뺐다(사용자 결정). 장소는 `place_detail_viewed`·`place_link_clicked`로 센다. GA 탐색 분석 "속초모아 핵심 퍼널"의 "명소 클릭률" 탭도 이날 이후로는 숫자가 쌓이지 않는다.
+- `nearby_place_clicked`, `map_link_clicked`의 `link_position` = `nearby_place_card`: 2026-11-21에 행사 상세의 주변 명소 구역을 빼며 중단했고 폐기를 유지한다. 함께 뺐던 `nearby_places_viewed`는 2027-01-01 주변 명소 복구 때 다시 보내기 시작했고, 주변 명소 카드 클릭과 내부 지도 이동은 각각 `select_content`(`content_source` = `event_nearby_places`)·`nearby_map_clicked`로 센다.
 
 ### 2026-11-07에 더한 이벤트
 
@@ -79,7 +81,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | 제보·의견 폼을 줄일지 | `/report`의 `page_view` → 같은 경로의 `form_start` → `event_report_submitted`(의견은 `/feedback`, `feedback_submitted`) | 검색창도 `<form>`이라 `form_start`가 생기므로 반드시 페이지 경로로 거른다 |
 | 마감 탭을 둘지 | 목록 `page_view` 사용자 중 `status_tab_changed`(`closed`) 사용자 비율 | 몇 달 쌓인 뒤 본다 |
 | 검색이 쓸모 있는지 | `site_search_viewed` 사용자 중 `select_content`(`content_source` = `site_search`) 사용자 비율. 결과 0건 비율은 `event_count` + `place_count` = 0 | 기준값은 출시 뒤 쌓이면 사용자가 정한다(2026-11-21) |
-| 가볼만한 곳 입구를 키울지 | `place_detail_viewed` 직전 `select_content`(`content_type` = `place`)의 `content_source` 나눔: `place_list` · `site_search` · `event_map` · `similar_places` | 한쪽이 대부분이면 그 입구를 키우고, 거의 없는 입구는 줄일지 본다(2026-11-21) |
+| 가볼만한 곳 입구를 키울지 | `place_detail_viewed` 직전 `select_content`(`content_type` = `place`)의 `content_source` 나눔: `place_list` · `site_search` · `event_map` · `similar_places` · `home_featured_places` · `event_nearby_places` | 한쪽이 대부분이면 그 입구를 키우고, 거의 없는 입구는 줄일지 본다(2026-11-21) |
 | 지도 왼쪽 목록 판을 남길지 | 기기 카테고리 = desktop인 `map_place_selected` 가운데 `select_method` = `list` 비율(GA에는 화면 폭이 없어 기기로 나눈다. 목록 판은 md 이상에만 있다) | 거의 쓰지 않으면 지도를 넓게 쓰도록 판을 줄인다(2026-11-21) |
 | 고성·양양을 더 넓힐지, 기본 지역을 속초로 둘지 | 가볼만한 곳 목록(`/places`, `/places/category/…`) `page_view` 사용자 중 `place_region_changed`(`surface` = `place_list`) 사용자 비율과 `region` 나눔. 고성·양양 장소의 `place_detail_viewed`(`place_region` = `goseong`·`yangyang`) 비율을 함께 본다 | 기준값은 출시 뒤 쌓이면 사용자가 정한다. 바꾸는 사람이 드물면 지금처럼 속초 기본, 고성·양양을 고르는 사람이 많으면 장소를 더 넓히거나 기본값을 다시 본다 |
 | 홈 배너를 둘지, 몇 장 돌릴지 | 홈(`/`) `page_view` 사용자 중 `select_promotion` 사용자 비율. `creative_slot`별 클릭 수로 2번째 장 이후가 눌리는지 본다. 배너는 노출 이벤트를 따로 두지 않아 분모는 홈 방문자다 | 기준값은 배너를 몇 주 돌린 뒤 사용자가 정한다(2026-12-09). 뒤쪽 장이 거의 안 눌리면 장 수를 줄인다 |
@@ -178,6 +180,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 - 등록할 것(2026-11-21 출시 때): `content_type`, `place_category`, `link_type`, `select_method`, `notice_kind`, `region`·`surface`(지역 select `place_region_changed` 전용, 2026-11-22 — `select_content` 출처는 `content_source`를 본다), `place_region`(장소 상세의 지역, 2026-11-22). `place_slug`·`content_id`·`notice_id`는 값이 계속 늘어나 등록하지 않는다
 - `creative_slot`(홈 배너 클릭 순서, 값이 `home_top_1`~몇 개뿐, 2026-12-09 등록). `promotion_id`·`promotion_name`은 배너마다 늘어나 등록하지 않고, 필요하면 탐색 분석에서 이벤트 파라미터로 본다
 - 등록할 것(2026-12-09 홈 개편 배포 때): `home_section`, `nav_tab`(하단 탭, 2026-12-11). 홈 카드 출처는 이미 등록한 `content_source`의 새 값(`home_weekly_events`, `home_featured_places`)이라 따로 등록하지 않는다
+- 행사 상세 주변 명소(2027-01-01)는 `event_category`, `result_count`, `content_source`, `link_position`, `place_category`를 재사용합니다. 장소 식별자 `item_id`의 맞춤 측정기준은 추가하지 않습니다.
 - `in_app_browser`(유입 경로, 2026-11-17 등록, 2026-12-06부터 `gtag('config', ...)`·이벤트 파라미터 직접 전송으로 실제 값 수집)
 
 `event_slug`, `place_name`, 날짜처럼 값 종류가 계속 늘어나는 항목은 등록하지 않는다. 행사 상세에서 일어난 이벤트는 모든 이벤트에 자동으로 붙는 페이지 경로로 행사를 구분한다.
@@ -190,6 +193,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | 탭 | 단계 |
 | --- | --- |
 | 상세→원문·신청 | `event_detail_viewed` → `source_link_clicked` 또는 `application_link_clicked` |
+| 주변 명소·지도 이동률 | `nearby_places_viewed` → `select_content`(`content_source` = `event_nearby_places`) 또는 `nearby_map_clicked` |
 | 관련 행사 클릭률 | `related_events_viewed` → `select_content`(`content_source`에 `related_events` 포함) |
 | 제보 완료율 | `page_view`(`page_location`에 `/report` 포함) → 같은 경로의 `form_start` → `event_report_submitted` |
 | 의견 완료율 | 위와 같고 경로 `/feedback`, 마지막 단계 `feedback_submitted` |

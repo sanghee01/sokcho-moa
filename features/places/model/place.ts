@@ -2,7 +2,7 @@ import type { ActivityCategory, ActivityTag, OperationStatus } from "@/features/
 
 /**
  * 장소 한 곳. 즐길거리(가볼만한 곳) 목록·상세·지도·검색이 쓴다.
- * activityCategory가 null이면 사이트 어디에도 나오지 않는다. 행사 상세의 "주변 명소" 구역을 뺐기 때문이다(2026-11-21).
+ * activityCategory가 null인 곳은 가볼만한 곳과 행사 상세 주변 명소에 노출하지 않는다(2027-01-01).
  */
 export interface Place {
   id: string;

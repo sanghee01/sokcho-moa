@@ -81,6 +81,13 @@ describe("장소 사전", () => {
     expect(resolveEventCoordinates({ latitude: null, longitude: null, locationName: "설악동 소공원" }, venuesWithCoordinates)).toBeNull();
   });
 
+  it("청소년문화의집을 속초시청 주소나 좌표로 해석하지 않는다", () => {
+    const locationName = "속초시 청소년문화의집 3층 다목적실";
+    expect(resolveEventCoordinates({ latitude: null, longitude: null, locationName })).toBeNull();
+    expect(resolveEventAddress({ address: null, locationName })).toBeNull();
+    expect(findVenueCoordinates("속초시청 본관")).not.toBeNull();
+  });
+
   it("사전의 시설 좌표는 모두 지도 범위(속초·고성·양양) 안에 있다", () => {
     const { south, north, west, east } = MAP_REGION_BOUNDS;
     for (const venue of venues) {

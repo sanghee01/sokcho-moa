@@ -9,6 +9,8 @@ const venueSchema = z.object({
   name: z.string().trim().min(1),
   /** 공식 표기와 띄어쓰기 외에 다르게 쓰는 이름 */
   aliases: z.array(z.string().trim().min(1)),
+  // 다른 시설을 같은 건물로 안내하지 않도록 접두어가 겹치는 이름을 제외한다(2027-01-01).
+  excludedPrefixes: z.array(z.string().trim().min(1)).optional(),
   address: z.string().startsWith("강원특별자치도 "),
   /** 주소를 확인한 공식 출처. 공식 누리집에 주소가 없는 거리는 네이버 지도 장소(2026-11-21) */
   sourceUrl: z.string().url(),
@@ -81,7 +83,8 @@ function findVenue(locationName: string | null, venueList: readonly Venue[]) {
   const compactLocation = compactName(name);
   const match = venueList
     .flatMap((venue) => [venue.name, ...venue.aliases].map((key) => ({ key: compactName(key), venue })))
-    .filter(({ key }) => compactLocation.startsWith(key))
+    .filter(({ key, venue }) => compactLocation.startsWith(key)
+      && venue.excludedPrefixes?.some((prefix) => compactLocation.startsWith(compactName(prefix))) !== true)
     .sort((a, b) => b.key.length - a.key.length)[0];
   return match?.venue ?? null;
 }

@@ -36,6 +36,12 @@ export interface AnalyticsEventParams {
       // home_featured_places: 홈의 "요즘 속초 가볼만한 곳" 카드(2026-12-09)
       content_source: "place_list" | "site_search" | "similar_places" | "event_map" | "home_featured_places";
       place_category: string;
+    }
+    | {
+      content_type: "place";
+      item_id: string;
+      content_source: "event_nearby_places";
+      place_category: string;
     };
   // 홈 위쪽 관리자 배너를 눌렀을 때(2026-12-09, GA4 권장 이벤트 이름). 홈 page_view 대비 클릭률로 배너 자리를 유지할지 정한다.
   // creative_slot: 몇 번째 장인지(home_top_1부터). 뒤쪽 장이 거의 눌리지 않으면 배너 수를 줄인다.
@@ -80,6 +86,15 @@ export interface AnalyticsEventParams {
   // 행사 상세 아래쪽의 관련 행사 목록 노출(2026-11-07). 관련 행사 클릭률의 분모다.
   related_events_viewed: {
     event_category: string;
+  };
+  nearby_places_viewed: {
+    event_category: string;
+    result_count: number;
+  };
+  nearby_map_clicked: {
+    event_category: string;
+    link_position: "nearby_header" | "nearby_footer_button";
+    result_count: number;
   };
   // 지도 탭(/map)에서 장소 핀을 눌러 그 장소의 행사를 열었을 때(2026-11-16). 지도에서 카드를 누른 것은 select_content(event_map)로 센다.
   map_place_selected: {
@@ -167,6 +182,8 @@ const analyticsEventNames = {
   source_link_clicked: true,
   map_link_clicked: true,
   related_events_viewed: true,
+  nearby_places_viewed: true,
+  nearby_map_clicked: true,
   map_place_selected: true,
   map_category_changed: true,
   map_unavailable: true,

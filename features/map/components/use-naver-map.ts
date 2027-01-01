@@ -1,8 +1,8 @@
 // 네이버 지도 SDK의 지도를 만들고 지우는 hook(map-view.tsx). 지도 상태(status)와 지도(mapRef)는 화면이 가진다:
 // 마커 hook(use-map-markers.ts)이 이 hook보다 먼저 effect를 등록해야 화면을 떠날 때 마커를 뗀 뒤 지도를 지운다(정리는 등록 순서대로 돈다).
 import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { DEFAULT_ZOOM, MIN_ZOOM } from "@/features/map/components/map-camera";
-import { readMapView, saveMapView } from "@/features/map/components/map-history";
+import { DEFAULT_ZOOM, MIN_ZOOM, NEARBY_ZOOM } from "@/features/map/components/map-camera";
+import { readMapView, readNearbyMapEntryCenter, saveMapView } from "@/features/map/components/map-history";
 import { callNaverMapsSafely, getNaverMaps, listenNaverMapsAuthFailure, type NaverMap } from "@/features/map/components/naver-maps";
 import { MAP_DEFAULT_CENTER, MAP_REGION_BOUNDS } from "@/features/map/model/map-pins";
 import type { AnalyticsEventParams } from "@/lib/analytics/events";
@@ -39,10 +39,13 @@ export function useNaverMap({
     if (naverMaps === null || container === null) return;
 
     const savedView = readMapView();
-    isViewRestoredRef.current = savedView !== null;
+    const nearbyCenter = savedView === null ? readNearbyMapEntryCenter() : null;
+    const initialView = savedView ?? (nearbyCenter === null ? null : { ...nearbyCenter, zoom: NEARBY_ZOOM });
+    isViewRestoredRef.current = initialView !== null;
+    if (nearbyCenter !== null && initialView !== null) saveMapView(initialView);
     const newMap = new naverMaps.Map(container, {
-      center: new naverMaps.LatLng(savedView?.latitude ?? MAP_DEFAULT_CENTER.latitude, savedView?.longitude ?? MAP_DEFAULT_CENTER.longitude),
-      zoom: savedView?.zoom ?? DEFAULT_ZOOM,
+      center: new naverMaps.LatLng(initialView?.latitude ?? MAP_DEFAULT_CENTER.latitude, initialView?.longitude ?? MAP_DEFAULT_CENTER.longitude),
+      zoom: initialView?.zoom ?? DEFAULT_ZOOM,
       minZoom: MIN_ZOOM,
       maxBounds: new naverMaps.LatLngBounds(
         new naverMaps.LatLng(MAP_REGION_BOUNDS.south, MAP_REGION_BOUNDS.west),

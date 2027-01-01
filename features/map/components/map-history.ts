@@ -1,5 +1,6 @@
-// 지도 탭의 주소(?layer=, ?category=, ?place=)와 브라우저 기록. 예전 공유 주소의 ?region=은 읽지 않고, 주소를 다시 쓸 때 빠진다(2026-11-22). 분야와 장소를 주소에 남겨 상세에서 뒤로 오면 같은 화면으로 돌아오고,
+// 지도 탭의 주소(?layer=, ?category=, ?place=, ?center=)와 브라우저 기록. 예전 공유 주소의 ?region=은 읽지 않고, 주소를 다시 쓸 때 빠진다(2026-11-22). 분야와 장소를 주소에 남겨 상세에서 뒤로 오면 같은 화면으로 돌아오고,
 // 브라우저 뒤로 가기로 장소 카드를 닫는다(.ai/DESIGN.md 지도). 주소를 바꾸면 Next.js가 useSearchParams에 반영한다.
+import { readNearbyMapCenter } from "@/features/map/model/nearby-map-query";
 import type { MapFilter } from "@/features/map/model/map-pins";
 
 /**
@@ -14,6 +15,7 @@ const PLACE_PUSHED_STATE_KEY = "sokchoMoaMapPlacePushed";
  * 남기지 않았을 때는 돌아올 때마다 처음 보기로 돌아가거나 고른 장소로 확대해, 방문자가 옮겨 둔 지도가 사라졌다(2026-11-22 사용자 결정).
  */
 const MAP_VIEW_STATE_KEY = "sokchoMoaMapView";
+const MAP_VIEW_CENTER_PARAM_STATE_KEY = "sokchoMoaMapViewCenterParam";
 
 export interface MapView {
   latitude: number;
@@ -30,6 +32,8 @@ export function openMapPlace(query: MapQuery & { placeId: string }, isPlaceOpen:
   if (isPlaceOpen) {
     window.history.replaceState(withCurrentMapView(isPlacePushedEntry() ? { [PLACE_PUSHED_STATE_KEY]: true } : {}), "", createMapUrl(query));
   } else {
+    // 핀을 닫아 돌아오는 기록에서도 초기 행사장 좌표는 빠지고 현재 지도 보기는 남는다(2027-01-01).
+    if (getMapCenterParam() !== null) replaceMapQuery({ ...query, placeId: null });
     window.history.pushState(withCurrentMapView({ [PLACE_PUSHED_STATE_KEY]: true }), "", createMapUrl(query));
   }
 }
@@ -51,17 +55,28 @@ export function replaceMapQuery(query: MapQuery) {
 /** 지도가 멈출 때마다 이 칸에 지도 보기를 남긴다. 주소 없이 바꾸면 Next.js는 주소·화면을 건드리지 않는다. */
 export function saveMapView(view: MapView) {
   const state: unknown = window.history.state;
-  window.history.replaceState({ ...(typeof state === "object" && state !== null ? state : {}), [MAP_VIEW_STATE_KEY]: view }, "");
+  window.history.replaceState({ ...(typeof state === "object" && state !== null ? state : {}), [MAP_VIEW_STATE_KEY]: view, [MAP_VIEW_CENTER_PARAM_STATE_KEY]: getMapCenterParam() }, "");
 }
 
 /** 이 칸에 남은 지도 보기. 처음 온 칸이면 null이다. */
 export function readMapView(): MapView | null {
   const state: unknown = window.history.state;
   if (typeof state !== "object" || state === null || !(MAP_VIEW_STATE_KEY in state)) return null;
+  // 다른 행사에서 새 딥링크로 왔으면 이전 기록의 보기가 새 중심 좌표를 덮지 않게 한다(2027-01-01).
+  const centerParam = MAP_VIEW_CENTER_PARAM_STATE_KEY in state ? state[MAP_VIEW_CENTER_PARAM_STATE_KEY] : null;
+  if (centerParam !== getMapCenterParam()) return null;
   const view: unknown = state[MAP_VIEW_STATE_KEY];
   if (typeof view !== "object" || view === null) return null;
   const { latitude, longitude, zoom } = view as Partial<Record<keyof MapView, unknown>>;
   return typeof latitude === "number" && typeof longitude === "number" && typeof zoom === "number" ? { latitude, longitude, zoom } : null;
+}
+
+export function readNearbyMapEntryCenter() {
+  return readNearbyMapCenter(new URLSearchParams(window.location.search));
+}
+
+function getMapCenterParam() {
+  return new URLSearchParams(window.location.search).get("center");
 }
 
 function withCurrentMapView(state: Record<string, unknown>) {

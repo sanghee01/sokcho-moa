@@ -90,7 +90,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/events` | 정적(SSG + 온디맨드) | 행사 목록(예전 홈). `features/events/components/browse/event-browse-page` + `EventBrowseLive`(탭·정렬·시각 CSR). 아래에 이번 달 월 페이지 링크(`current-month-link`, 달은 브라우저 KST로 보정) |
 | `/topics/[topic]` | 정적(SSG + 온디맨드, 6개 미리 생성) | 위와 같음. 카테고리 SEO 페이지 6개. `dynamicParams = false` 및 `proxy.ts`가 없는 토픽 404 |
 | (공통 틀) `app/(event-browse)/layout.tsx` | - | `/events`와 `/topics/[topic]`이 함께 쓰는 분야 탭. 탭을 바꿔도 다시 그리지 않음. 관리자 홈 배너(`features/banners`)는 홈(`app/page.tsx`)에만 두고(2026-12-11), 배너 저장 시 `public-home-banners` tag와 `/`를 온디맨드 갱신 |
-| `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
+| `/events/[slug]` | 정적(SSG + 온디맨드, 공개 행사 전부 미리 생성) | 행사 상세, 주변 명소, 관련 행사. 상태 배지·신청 상태는 브라우저 현재 시각으로 보정 |
 | `/months` | 동적 | 행사 목록 상태 탭 "월별"의 목적지. 요청한 때의 이번 달 `/months/YYYY-MM`으로 307 redirect(`proxy.ts`) |
 | `/months/[month]` | 정적(SSG + 온디맨드), 이번 달·다음 달 미리 생성 | 월별 행사(`features/events/components/month`, `features/events/model/event-month.ts`). 달 넘김은 매월 1일 크론이 갱신하고, 진행·종료 구역은 브라우저 현재 시각으로 보정. 지난 달은 행사가 있을 때만 열고 다다음 달부터 404 |
 | `/months/[month]/[category]` | 위와 같음, 이번 달·다음 달 × 6분야 미리 생성 | 그 달의 한 분야(헤더 분야 탭). 행사가 없으면 `noindex`. 조회는 `features/events/month-page.ts`를 두 route가 함께 씀 |
@@ -100,7 +100,7 @@ import합니다. 이 규칙은 `pnpm lint`가 강제합니다(`eslint.config.mjs
 | `/places/[slug]` | 위와 같음, 즐길거리 장소 전부 미리 생성 | 즐길거리 상세: 핵심 정보(주소 아래 지도 링크), 하단 행동 바, 확인일, 운영 안내(`PlaceStatusNote`가 기한 지난 안내를 브라우저에서 숨김), 근처 행사(300m 안), 같은 분류의 다른 곳. 분류가 없는 장소는 404 |
 | `/notices`, `/notices/[id]` | 정적(SSG + 온디맨드, 공개한 공지 전부 미리 생성) | 공지·업데이트 목록과 글 페이지(`features/notices`). 공개하지 않은 글과 uuid가 아닌 주소는 404 |
 | (공통 틀) 공지 띠 | - | `app/layout.tsx`의 `NoticeBanner`가 공개한 지 14일이 지나지 않은 가장 최근 공지 하나를 헤더 아래에 보인다. 공지 저장 시 온디맨드 갱신하고, 닫은 글과 14일 기한 만료는 inline script가 첫 그리기 전에 숨겨 다른 정적 페이지를 오염시키지 않는다(2026-12-08) |
-| `/map` | 정적(SSG + 온디맨드) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사·장소 핀과 카드를 정적으로 만들고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그리며 현재 시각으로 종료된 행사 핀을 제외한다(2026-12-08) |
+| `/map` | 정적(SSG + 온디맨드) | 지도 탭(`features/map/components`, `features/map/model/map-pins.ts`). 서버가 행사·장소 핀과 카드를 정적으로 만들고, 브라우저가 네이버 지도 SDK를 불러 핀·칩을 그리며 현재 시각으로 종료된 행사 핀을 제외한다(2026-12-08). 행사 상세의 `layer=places&center=위도,경도`도 브라우저에서 읽는다 |
 | `/search` | 동적(`searchParams`) | 통합 검색. 행사(`filterEvents`의 검색어)와 가볼만한 곳(`searchActivityPlaces`)을 함께 찾고 `?type=events|places`로 좁힌다. 가볼만한 곳 범위는 `?region=`으로 지역까지 좁힌다. 검색어가 없으면 최근 검색어(브라우저 localStorage, `components/layout/recent-search-list.tsx`). `noindex` |
 | (공통 틀) 주요 메뉴 | - | `components/layout/site-navigation.tsx`: 모바일 하단 탭(홈 · 행사 · 가볼만한 곳 · 지도, 홈은 2026-12-11)과 md 이상 헤더 가로 메뉴(행사 · 가볼만한 곳 · 지도, 홈은 로고). 헤더 검색·공지·문의는 `site-header-actions.tsx`. 행사 분야 탭(`features/events/components/browse/category-navigation.tsx`)은 행사 목록·월별 페이지 위쪽에, "진행중 · 마감 · 월별" 탭(`event-view-tabs.tsx`)은 그 아래 결과 줄에 있다 |
 | `/calendar` | 동적 | 목록으로 redirect만(캘린더는 삭제, 옛 북마크 보호) |
@@ -131,6 +131,7 @@ flowchart LR
 ```
 
 - 행사 수가 적어 전체 목록 하나만 `revalidate: false`(무기한)로 캐시하고, 관리자가 저장할 때 `updateTag` + `revalidatePath`로만 무효화합니다(2026-12-08).
+- 행사 상세 주변 명소는 정적 생성 때 `resolveEventCoordinates`와 캐시된 `getPublicPlaces`로 거리순 최대 4곳을 고릅니다(2027-01-01).
 - 필터·정렬·시간 기반 상태 판별은 model 순수 함수로 메모리와 브라우저에서 수행합니다.
 
 ### 방문자 쓰기(제보·의견)
@@ -158,6 +159,7 @@ flowchart LR
 
 - 행사 저장은 행사·회차·출처를 RPC 하나로 처리합니다. 행사 삭제는 DB가 직접 delete를 막아 RPC로만 되고, 재수집 제외 기록을 남깁니다.
 - 저장 직후 캐시는 `updateTag`로 즉시 만료합니다(이전 `revalidateTag(…, "max")`는 저장한 사람에게 옛 값을 먼저 보여 줬음).
+- 장소 저장·삭제는 `expirePublicPlaces()`에서 `public-places`를 만료하고 `revalidatePath("/events/[slug]", "page")`로 방문 시 행사 상세를 다시 만듭니다(2027-01-01).
 - IndexNow(네이버에 바뀐 주소 알림)는 공개된 행사와, 공개 + 가볼만한 곳 분류가 있는 장소를 저장할 때 보냅니다(장소는 2026-11-30부터, `features/places/cache.ts`의 `placeIndexNowPaths`).
 
 ### Supabase client 세 종류

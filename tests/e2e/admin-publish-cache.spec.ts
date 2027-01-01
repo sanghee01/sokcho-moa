@@ -29,7 +29,7 @@ async function readPublicScreens(request: APIRequestContext) {
   // 행사 목록은 2026-12-09 홈 개편 때 홈(/)에서 /events로 옮겼다.
   const home = await request.get("/events");
   const detail = await request.get(DETAIL_PATH);
-  return { homeHtml: await home.text(), detailStatus: detail.status() };
+  return { homeHtml: await home.text(), detailStatus: detail.status(), detailHtml: await detail.text() };
 }
 
 // 2026-11-24 운영: cacheComponents 전환 뒤 공개한 행사가 홈 목록에 없고 상세는 404였다.
@@ -52,6 +52,8 @@ test("관리자가 공개·비공개하면 방문자의 행사 목록과 상세�
     const published = await readPublicScreens(request);
     expect(published.homeHtml).toContain(E2E_PUBLISH_CACHE_EVENT.title);
     expect(published.detailStatus).toBe(200);
+    expect(published.detailHtml).not.toContain("nearby-places-title");
+    expect(published.detailHtml).not.toContain("주변 명소 지도에서 보기");
 
     await setReviewStatus(page, /^검수 대기/, "검수 대기");
     const hidden = await readPublicScreens(request);

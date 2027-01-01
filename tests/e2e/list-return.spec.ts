@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { routeFakeNaverMaps } from "@/tests/e2e/naver-maps-stub";
 
-// 상세의 "목록으로 돌아가기"는 목록에서 들어왔으면 들어오기 전 화면(같은 분류·탭, 같은 스크롤 위치, 같은 지도)으로 돌아간다.
+// 상세의 목록 링크는 목록에서 들어왔으면 들어오기 전 화면(같은 분류·탭, 같은 스크롤 위치, 같은 지도)으로 돌아간다.
 // 검색 등으로 상세에 바로 들어왔으면 정해 둔 목록으로 간다(header-navigation.spec.ts). 2026-11-22 사용자 결정.
 
 async function getScrollY(page: Page) {
@@ -18,7 +18,7 @@ test("가볼만한 곳 분류 목록에서 상세에 갔다가 돌아가면 같�
 
   await target.getByRole("link").click();
   await expect(page).toHaveURL(/\/places\/(?!category)[^/]+$/);
-  await page.getByRole("main").getByRole("link", { name: "목록으로 돌아가기" }).first().click();
+  await page.getByRole("main").getByRole("link", { name: "명소 목록", exact: true }).first().click();
 
   await expect(page).toHaveURL(/\/places\/category\/nature$/);
   await expect.poll(() => getScrollY(page)).toBeGreaterThan(scrollBefore - 50);
@@ -42,7 +42,7 @@ test("목록으로 돌아올 때 스크롤이 미끄러지지 않고 바로 그 
     const timer = window.setInterval(() => samples.push(window.scrollY), 16);
     window.setTimeout(() => window.clearInterval(timer), 1500);
   });
-  await page.getByRole("main").getByRole("link", { name: "목록으로 돌아가기" }).first().click();
+  await page.getByRole("main").getByRole("link", { name: "명소 목록", exact: true }).first().click();
   await expect(page).toHaveURL(/\/places$/);
   await page.waitForTimeout(1600);
   const samples = await page.evaluate(() => (window as unknown as { __scrollSamples: number[] }).__scrollSamples);
@@ -64,7 +64,7 @@ test("행사 목록에서 상세에 갔다가 맨 아래 버튼으로 돌아가�
 
   await target.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/events\//);
-  await page.getByRole("link", { name: "목록으로 돌아가기" }).last().click();
+  await page.getByRole("link", { name: "행사 목록", exact: true }).last().click();
 
   await expect(page).toHaveURL(/\/events$/);
   await expect.poll(() => getScrollY(page)).toBeGreaterThan(scrollBefore - 50);
@@ -85,7 +85,7 @@ test("지도에서 상세에 갔다가 돌아가면 같은 카드와 확대 수�
   await panel.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/events\//);
 
-  await page.getByRole("link", { name: "목록으로 돌아가기" }).first().click();
+  await page.getByRole("link", { name: "행사 목록", exact: true }).first().click();
 
   await expect(page).toHaveURL(/\/map\?place=/);
   await expect(panel).toBeVisible();

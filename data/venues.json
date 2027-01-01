@@ -236,6 +236,7 @@
     {
       "name": "속초시청",
       "aliases": [],
+      "excludedPrefixes": ["속초시청소년문화의집"],
       "address": "강원특별자치도 속초시 중앙로 183",
       "sourceUrl": "https://www.sokcho.go.kr/sc/portal",
       "coordinates": {

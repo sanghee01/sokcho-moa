@@ -24,6 +24,8 @@ export function expirePublicPlaces() {
   revalidatePath("/places", "layout");
   revalidatePath("/");
   revalidatePath("/map");
+  // 행사 상세의 주변 명소도 공개 장소에서 정적으로 고른다(2027-01-01).
+  revalidatePath("/events/[slug]", "page");
   revalidatePath("/sitemap.xml");
   revalidatePath("/admin");
 }
