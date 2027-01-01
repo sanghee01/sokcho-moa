@@ -366,7 +366,7 @@ values
   ('10000000-0000-4000-8000-000000000092', 'e2e-publish-cache', '[E2E] 공개 캐시 확인 행사',
    '관리자가 공개한 직후 공개 화면에 보이는지 E2E가 확인하는 행사입니다.', 'festival', array['family'],
    now() - interval '1 day', now() + interval '3 days', E'매일 10:00~18:00',
-   '속초문화예술회관', '강원특별자치도 속초시 번영로 155', '속초시', 'https://example.com/events/e2e-publish-cache',
+   '온라인(샘플)', null, '속초시', 'https://example.com/events/e2e-publish-cache',
    'pending', false)
 on conflict (slug) do nothing;
 

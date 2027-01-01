@@ -281,7 +281,7 @@ test("예전 검색 주소는 통합 검색의 행사 결과로 옮겨 간다", 
   await expect(page.getByRole("region", { name: "행사" }).getByRole("article")).toHaveCount(1);
 });
 
-// 같은 상세 아래쪽에 있는 관련 행사 목록의 노출을 센다(2026-11-07). 주변 명소 구역은 2026-11-21에 뺐다.
+// 상세 아래쪽까지 내린 방문자의 관련 행사 목록 노출을 센다(2026-11-07).
 test("GA 이벤트는 관련 행사 목록이 화면에 들어왔을 때 상세 화면마다 한 번만 노출로 기록한다", async ({ page }) => {
   await page.goto(SAMPLE_EVENT_PATH);
   await expect.poll(() => analyticsEventParams(page, "event_detail_viewed")).toHaveLength(1);
@@ -294,6 +294,26 @@ test("GA 이벤트는 관련 행사 목록이 화면에 들어왔을 때 상세 
   await expect.poll(() => analyticsEventParams(page, "related_events_viewed")).toEqual([
     { event_category: "festival" },
   ]);
+});
+
+test("주변 명소 노출은 화면에 들어온 뒤 한 번 기록하고 장소 선택에 출처를 남긴다", async ({ page }) => {
+  await page.goto(SAMPLE_EVENT_PATH);
+  await expect.poll(() => analyticsEventParams(page, "event_detail_viewed")).toHaveLength(1);
+  expect(await analyticsEventParams(page, "nearby_places_viewed")).toEqual([]);
+
+  const nearby = page.getByRole("region", { name: "행사장 주변 가볼만한 곳" });
+  const beach = nearby.getByRole("link").filter({ has: page.getByText("속초해수욕장", { exact: true }) });
+  await beach.scrollIntoViewIfNeeded();
+  await expect.poll(() => analyticsEventParams(page, "nearby_places_viewed")).toEqual([
+    { event_category: "festival", result_count: 4 },
+  ]);
+
+  await beach.click();
+  await expect(page).toHaveURL(/\/places\/sokcho-beach$/);
+  await expect.poll(() => analyticsEventParams(page, "select_content")).toEqual([
+    { content_type: "place", item_id: "sokcho-beach", content_source: "event_nearby_places", place_category: "nature" },
+  ]);
+  expect(await analyticsEventParams(page, "nearby_places_viewed")).toHaveLength(1);
 });
 
 // cacheComponents는 떠난 상세를 숨겨 두었다가 뒤로·앞으로 가기에서 그대로 다시 보여 준다. 상세 조회는 page_view처럼 화면이 보일 때마다 센다
@@ -355,6 +375,7 @@ test("목록과 상세는 데스크톱·모바일에서 가로로 넘치지 않�
     page.getByRole("main").filter({ has: detailHeading }),
     page.locator("article").first(),
     locationSection,
+    page.getByRole("region", { name: "행사장 주변 가볼만한 곳" }),
   ]);
 });
 
@@ -411,8 +432,10 @@ test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인�
   await expect.poll(() => analyticsEventParams(page, "map_link_clicked")).toEqual([
     { event_slug: SAMPLE_EVENT_SLUG, event_category: "festival", link_position: "facts_address", map_method: "coordinates" },
   ]);
-  // 행사 상세에는 행사에 필요한 정보만 둔다. 주변 명소 구역은 뺐다(2026-11-21 사용자 결정).
-  await expect(page.getByRole("region", { name: /주변 명소/ })).toHaveCount(0);
+  const nearby = page.getByRole("region", { name: "행사장 주변 가볼만한 곳" });
+  await expect(nearby).toBeVisible();
+  await expect(nearby.getByRole("link").filter({ has: page.getByText("속초해수욕장", { exact: true }) })).toHaveAttribute("href", "/places/sokcho-beach");
+  await expect(nearby.getByRole("link", { name: "주변 명소 지도에서 보기" })).toHaveAttribute("href", /^\/map\?layer=places&center=/);
 });
 
 test("진행중과 마감 탭으로 참여 가능한 행사와 지난 기록을 분리한다", async ({ page }) => {

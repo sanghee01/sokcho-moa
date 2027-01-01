@@ -17,7 +17,7 @@
 
 | 작업 대상 | 읽을 파일 | 담는 내용 |
 | --- | --- | --- |
-| 공개 화면(`app/` 공개 페이지, `components/layout/`, `features/*/components/`) | [design/public-pages.md](design/public-pages.md) | 주요 메뉴, 공통 헤더·푸터, 홈, 행사·주제 목록, 월별, 지도, 행사 상세, 가볼만한 곳 목록·상세, 통합 검색, 공지, 문의, 제보·의견 폼 |
+| 공개 화면(`app/` 공개 페이지, `components/layout/`, `features/*/components/`) | [design/public-pages.md](design/public-pages.md) | 주요 메뉴, 공통 헤더·푸터, 홈, 행사·주제 목록, 월별, 지도, [행사 상세·주변 명소](design/public-pages.md#행사-상세), 가볼만한 곳 목록·상세, 통합 검색, 공지, 문의, 제보·의견 폼 |
 | 관리자 화면(`app/admin/`, `components/admin/`, `features/*/admin/components/`) | [design/admin-pages.md](design/admin-pages.md) | 관리자 레이아웃, 상태 색 4축, 반응형 표·카드 규칙 |
 | 공통·도메인 컴포넌트(`components/ui/`, `components/admin/`, 카드·칩·버튼·Dialog) | [design/components.md](design/components.md) | 컴포넌트 작성 순서, 공통·도메인 컴포넌트 목록, Dialog 규칙, E2E 접근성 이름 유지 |
 

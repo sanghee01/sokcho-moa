@@ -4,6 +4,7 @@ import { BackToListLink } from "@/components/ui/back-to-list-link";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EventActionBar } from "@/features/events/components/detail/event-action-bar";
+import { NearbyPlacesSection } from "@/features/events/components/detail/nearby-places-section";
 import { RelatedEventSection } from "@/features/events/components/detail/related-event-section";
 import { EventDetailTracking } from "@/features/events/components/detail/event-detail-tracking";
 import { EventFactList } from "@/features/events/components/detail/event-fact-list";
@@ -18,9 +19,15 @@ import { getAllPublicEvents, getPublicEventBySlug } from "@/features/events/quer
 import { getEventIntroduction } from "@/features/events/model/event";
 import { getRelatedEvents, toEventListItem } from "@/features/events/model/event-list";
 import { formatAudiences } from "@/features/events/model/format";
+import { selectNearbyPlacesForEvent } from "@/features/events/model/location";
 import { pickEventStatusFields } from "@/features/events/model/status-fields";
 import { categoryLabels } from "@/features/events/model/taxonomy";
 import { eventTopicPath } from "@/features/events/model/topics";
+import { resolveEventCoordinates } from "@/features/events/model/venue";
+import { nearbyPlacesMapHref } from "@/features/map/model/nearby-map-query";
+import { ActivityPlaceRow } from "@/features/places/components/activity-place-row";
+import { PlaceCard } from "@/features/places/components/place-card";
+import { getPublicPlaces } from "@/features/places/queries";
 import {
   buildEventBreadcrumbStructuredData,
   buildEventSeoDescription,
@@ -86,6 +93,9 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
   const breadcrumbJsonLd = buildEventBreadcrumbStructuredData(event, siteUrl);
   const renderedAt = new Date().toISOString();
   const relatedEvents = getRelatedEvents(event, allEvents, 8, new Date(renderedAt)).map(toEventListItem);
+  const coordinates = resolveEventCoordinates(event);
+  const nearbyPlaces = coordinates === null ? [] : selectNearbyPlacesForEvent(coordinates, await getPublicPlaces());
+  const [nearestPlace] = nearbyPlaces;
   const introduction = getEventIntroduction(event);
   const posterUrl = event.imageUrl?.trim() || null;
   const statusFields = pickEventStatusFields(event);
@@ -156,7 +166,28 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
         <EventInfoList event={event} />
       </article>
 
-      {/* 예전의 "주변 명소" 구역은 뺐다. 행사 상세에는 행사에 필요한 정보만 두고, 장소는 "가볼만한 곳" 탭과 지도에서 찾는다(2026-11-21 사용자 결정). */}
+      {coordinates !== null && nearestPlace !== undefined && (
+        <NearbyPlacesSection
+          venueName={event.locationName?.trim() || "행사장"}
+          category={event.category}
+          mapHref={nearbyPlacesMapHref(coordinates)}
+          resultCount={nearbyPlaces.length}
+        >
+          {nearbyPlaces.length === 1 ? (
+            <ul className="mt-4 border-t border-line">
+              <ActivityPlaceRow place={nearestPlace.place} distanceKm={nearestPlace.distanceKm} contentSource="event_nearby_places" />
+            </ul>
+          ) : (
+            <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 md:gap-6">
+              {nearbyPlaces.map(({ place, distanceKm }) => (
+                <li key={place.id}>
+                  <PlaceCard place={place} distanceKm={distanceKm} contentSource="event_nearby_places" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </NearbyPlacesSection>
+      )}
       <RelatedEventSection events={relatedEvents} category={event.category} renderedAt={renderedAt} sectionClassName={lowerSectionClassName} titleClassName={sectionTitleClassName} />
 
       <div className={`${lowerSectionClassName} flex justify-center`}>

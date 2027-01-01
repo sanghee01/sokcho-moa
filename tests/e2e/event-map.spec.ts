@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from "@playwright/test";
-import { analyticsEventParams } from "@/tests/e2e/fixtures";
+import { analyticsEventParams, SAMPLE_EVENT_PATH } from "@/tests/e2e/fixtures";
 import { routeFakeNaverMaps } from "@/tests/e2e/naver-maps-stub";
 
 // 지도 탭(/map, .ai/DESIGN.md 지도). 네이버 지도 SDK는 외부 서비스라 가짜 SDK(naver-maps-stub.ts)로 바꿔 끼워
@@ -28,6 +28,53 @@ async function openMapFromHome(page: Page) {
 function getPlacePanel(page: Page) {
   return page.getByRole("region", { name: MOUNTAIN_PLACE_NAME });
 }
+
+async function mapCamera(page: Page) {
+  return page.evaluate(() => {
+    interface FakeMap {
+      getCenter: () => { lat: () => number; lng: () => number };
+      getZoom: () => number;
+    }
+    const map = (window as Window & { __fakeNaverMaps?: FakeMap[] }).__fakeNaverMaps?.at(-1);
+    const center = map?.getCenter();
+    return map && center ? { latitude: center.lat(), longitude: center.lng(), zoom: map.getZoom() } : null;
+  });
+}
+
+test("행사 상세에서 주변 명소 지도를 열면 행사장을 중심으로 확대하고 레이어 전환 시 좌표를 지운다", async ({ page }, testInfo) => {
+  await page.goto(SAMPLE_EVENT_PATH);
+  await page.getByRole("link", { name: "주변 명소 지도에서 보기" }).click();
+  await expect(page).toHaveURL(/\/map\?layer=places&center=38\.19070,128\.60150$/);
+
+  const layers = page.getByRole("group", { name: "지도 레이어" });
+  await expect(layers.getByRole("button", { name: "가볼만한 곳" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => mapCamera(page)).toEqual({ latitude: 38.1907, longitude: 128.6015, zoom: 14 });
+  expect(await analyticsEventParams(page, "nearby_map_clicked")).toEqual([{
+    event_category: "festival",
+    link_position: testInfo.project.name === "mobile-chromium" ? "nearby_footer_button" : "nearby_header",
+    result_count: 4,
+  }]);
+
+  await layers.getByRole("button", { name: "행사", exact: true }).click();
+  await expect(page).toHaveURL(/\/map$/);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${SAMPLE_EVENT_PATH}$`));
+});
+
+test("딥링크에서 장소 카드를 열고 닫아도 초기 좌표가 주소에 돌아오지 않는다", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "지도 왼쪽 장소 목록에서 고른다");
+  await page.goto(SAMPLE_EVENT_PATH);
+  await page.getByRole("link", { name: "주변 명소 지도에서 보기" }).click();
+  const list = page.getByRole("list", { name: "지도에 보이는 곳" });
+  await list.getByRole("button", { name: /속초해수욕장/ }).click();
+  await expect(page).toHaveURL(/\/map\?layer=places&place=[^&]+$/);
+  const panel = page.getByRole("region", { name: "가볼만한 곳" });
+  await expect(panel.getByRole("heading", { name: "속초해수욕장" })).toBeVisible();
+  await panel.getByRole("button", { name: "닫기" }).click();
+  await expect(page).toHaveURL(/\/map\?layer=places$/);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${SAMPLE_EVENT_PATH}$`));
+});
 
 test.describe("장소 카드", () => {
   test("핀을 누르면 카드가 열리고, 닫으면 핀으로 초점이 돌아오며 기록이 한 칸도 남지 않는다", async ({ page }) => {

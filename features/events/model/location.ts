@@ -1,7 +1,8 @@
 import type { Event } from "@/features/events/model/event";
 import { isEventClosedForDiscovery } from "@/features/events/model/event-state";
-import { resolveEventCoordinates } from "@/features/events/model/venue";
-import type { Place } from "@/features/places/model/place";
+import { resolveEventCoordinates, type Coordinates } from "@/features/events/model/venue";
+import { selectActivityPlaces } from "@/features/places/model/activity";
+import type { ActivityPlace, Place } from "@/features/places/model/place";
 import { createMapSearchName, createNaverMapUrl, distanceInKm } from "@/lib/map";
 
 export interface EventMapLinks {
@@ -60,4 +61,31 @@ export function selectEventsNearPlace(
     .sort((a, b) => a.distanceKm - b.distanceKm)
     .slice(0, limit)
     .map(({ event }) => event);
+}
+
+const NEARBY_PLACE_LIMIT = 4;
+const SAME_FACILITY_DISTANCE_KM = 0.03;
+const NEARBY_RADIUS_KM = 1;
+const EXPANDED_NEARBY_RADIUS_KM = 2;
+
+export interface NearbyPlace {
+  place: ActivityPlace;
+  distanceKm: number;
+}
+
+export function selectNearbyPlacesForEvent(coordinates: Coordinates | null, places: readonly Place[]): NearbyPlace[] {
+  if (coordinates === null) return [];
+
+  // 거리가 같은 곳은 가볼만한 곳 목록의 기본 순서를 따른다(2027-01-01).
+  const nearby = selectActivityPlaces(places)
+    .filter(({ isPublished, latitude, longitude }) => isPublished && Number.isFinite(latitude) && Number.isFinite(longitude))
+    .map((place) => ({
+      place,
+      distanceKm: distanceInKm(coordinates.latitude, coordinates.longitude, place.latitude, place.longitude),
+    }))
+    .filter(({ distanceKm }) => distanceKm > SAME_FACILITY_DISTANCE_KM && distanceKm <= EXPANDED_NEARBY_RADIUS_KM)
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+
+  const withinInitialRadius = nearby.filter(({ distanceKm }) => distanceKm <= NEARBY_RADIUS_KM);
+  return (withinInitialRadius.length >= NEARBY_PLACE_LIMIT ? withinInitialRadius : nearby).slice(0, NEARBY_PLACE_LIMIT);
 }

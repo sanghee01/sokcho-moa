@@ -36,7 +36,7 @@ export function MapScreen({
     <main id="main-content" className="h-[calc(100svh-var(--site-header-height)-var(--bottom-chrome-height)-env(safe-area-inset-bottom))]">
       <VisiblePageStyle css={FULL_SCREEN_MAP_PAGE_CSS} />
       <h1 className="sr-only">속초 행사·가볼만한 곳 지도</h1>
-      {/* 레이어(?layer=)·분야(?category=)·장소(?place=)를 주소에서 읽어, 정적 페이지를 만들 때는 빈 지도 자리만 그린다. */}
+      {/* 레이어(?layer=)·분야(?category=)·장소(?place=)·행사장 중심(?center=)을 브라우저에서 읽어, 정적 페이지를 만들 때는 빈 지도 자리만 그린다. */}
       <Suspense fallback={<div className="h-full bg-surface-muted" />}>
         <MapView pins={pins} placePins={placePins} cards={cards} clientId={clientId} renderedAt={renderedAt} />
       </Suspense>

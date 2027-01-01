@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { listRowLinkClassName } from "@/components/ui/list-row-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
-import { analyticsData } from "@/lib/analytics/events";
+import { placeSelectionAnalytics } from "@/features/places/components/place-selection-analytics";
 import {
   activityCategoryLabels,
   activityPlacePath,
@@ -10,6 +10,7 @@ import {
   operationStatusLabels,
 } from "@/features/places/model/activity";
 import type { ActivityPlace } from "@/features/places/model/place";
+import { formatNearbyDistance } from "@/features/places/model/nearby-distance";
 import { selectPlacePhoto } from "@/features/places/model/place-photo";
 import { getPlaceRegion, getPlaceRegionLabel } from "@/features/places/model/region";
 
@@ -24,10 +25,12 @@ export function ActivityPlaceRow({
   place,
   contentSource,
   showCategory = true,
+  distanceKm,
 }: {
   place: ActivityPlace;
   /** GA select_content의 출처. 어느 목록에서 장소를 골랐는지 본다(2026-11-21). */
-  contentSource: "place_list" | "site_search" | "similar_places";
+  contentSource: "place_list" | "site_search" | "similar_places" | "event_nearby_places";
+  distanceKm?: number;
   showCategory?: boolean;
 }) {
   const region = getPlaceRegion(place);
@@ -46,9 +49,15 @@ export function ActivityPlaceRow({
     // 128px = 위아래 여백 32px + 분류 한 줄 + 이름 + 소개 두 줄 + 요금 한 줄이 들어가는 높이다.
     // data-region: 목록에서 고른 지역이 아닌 줄을 CSS가 숨기는 표시(globals.css의 data-region-scope).
     <li data-region={region ?? undefined} className="flex border-b border-line">
-      <TransitionLink href={activityPlacePath(place.slug)} showPendingIndicator={false} {...analyticsData("select_content", { content_type: "place", content_id: place.slug, content_source: contentSource, place_category: place.activityCategory })} className={`${listRowLinkClassName} min-h-32 min-w-0 flex-1 gap-3 py-4`}>
+      <TransitionLink href={activityPlacePath(place.slug)} showPendingIndicator={false} {...placeSelectionAnalytics(place, contentSource)} className={`${listRowLinkClassName} min-h-32 min-w-0 flex-1 gap-3 py-4`}>
         <span className="min-w-0 flex-1">
-          {Boolean(meta) && <span className="block text-caption font-medium text-primary-text">{meta}</span>}
+          {distanceKm !== undefined ? (
+            <span className="block text-caption font-medium text-primary-text">
+              <span className="tabular-nums">{formatNearbyDistance(distanceKm)}</span>
+              <span className="mx-1" aria-hidden="true">·</span>{" "}
+              <span>{activityCategoryLabels[place.activityCategory]}</span>
+            </span>
+          ) : Boolean(meta) && <span className="block text-caption font-medium text-primary-text">{meta}</span>}
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-title-3 text-content-strong">{place.name}</span>
             {place.operationStatus !== "open" && <Badge tone="muted">{operationStatusLabels[place.operationStatus]}</Badge>}

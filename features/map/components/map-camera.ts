@@ -7,6 +7,8 @@ import { MAP_MARKER_BODY_PX } from "@/features/map/model/map-label-layout";
 /** 지도를 처음 열 때와 분야를 바꿀 때의 확대 수준. 속초 시내 전체가 보이고, 고성·양양까지 줄여 볼 수 있다. */
 export const DEFAULT_ZOOM = 13;
 export const MIN_ZOOM = 10;
+/** 행사 상세의 주변 명소 지도는 행사장과 근처 핀이 함께 보이게 연다(2027-01-01). */
+export const NEARBY_ZOOM = 14;
 /** 장소를 고르거나 핀이 하나뿐일 때의 확대 수준(골목이 보이는 정도) */
 export const PLACE_ZOOM = 15;
 /**

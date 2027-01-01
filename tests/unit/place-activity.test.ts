@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { placeFormSchema } from "@/features/places/admin/schemas";
-import { selectEventsNearPlace } from "@/features/events/model/location";
+import { selectEventsNearPlace, selectNearbyPlacesForEvent } from "@/features/events/model/location";
 import { mapPlaceRow } from "@/features/places/mappers";
 import {
   activityCategories,
@@ -12,6 +12,7 @@ import {
   selectActivityPlaces,
   selectSimilarPlaces,
 } from "@/features/places/model/activity";
+import { formatNearbyDistance } from "@/features/places/model/nearby-distance";
 import type { Place } from "@/features/places/model/place";
 import { getRegionFromAddress } from "@/features/places/model/region";
 import { getVisibleStatusNote } from "@/features/places/model/place-status";
@@ -317,5 +318,59 @@ describe("getPlaceMapUrl", () => {
     const url = getPlaceMapUrl(makePlace({ mapUrl: null }));
     expect(url).toMatch(/^https:\/\/map\.naver\.com\//);
     expect(url).toContain(encodeURIComponent("샘플 전시관"));
+  });
+});
+
+describe("행사 상세 주변 명소", () => {
+  const venue = { latitude: 38.2, longitude: 128.59 };
+
+  function candidate(slug: string, distanceKm: number, overrides: Partial<Place> = {}) {
+    const latitude = venue.latitude + distanceKm * 180 / (Math.PI * 6371);
+    return makePlace({ ...venue, latitude, slug, ...overrides });
+  }
+
+  it("행사 좌표가 없거나 2km 안에 후보가 없으면 비운다", () => {
+    expect(selectNearbyPlacesForEvent(null, [candidate("nearby", 0.1)])).toEqual([]);
+    expect(selectNearbyPlacesForEvent(venue, [candidate("outside", 2.01)])).toEqual([]);
+  });
+
+  it("같은 시설과 비공개·분류 없음·운영 종료·좌표 없는 장소를 제외하고 2km까지 채운다", () => {
+    const places = [
+      candidate("same-facility", 0.0299),
+      candidate("nearby", 0.0301),
+      candidate("private", 0.2, { isPublished: false }),
+      candidate("uncategorized", 0.3, { activityCategory: null }),
+      candidate("closed", 0.4, { operationStatus: "closed" }),
+      candidate("missing-coordinates", 0.5, { latitude: Number.NaN }),
+      candidate("outer-far", 1.99),
+      candidate("outer-near", 1.01),
+      candidate("outside", 2.01),
+    ];
+    expect(selectNearbyPlacesForEvent(venue, places).map(({ place }) => place.slug))
+      .toEqual(["nearby", "outer-near", "outer-far"]);
+  });
+
+  it("1km 안에서 채울 수 있으면 거리순 네 곳만 고르고 동률은 기존 목록 순서를 따른다", () => {
+    const places = [
+      candidate("outside-first-radius", 1.01),
+      candidate("farthest", 0.999),
+      candidate("fifth", 0.9),
+      candidate("tied-later", 0.5, { name: "나" }),
+      candidate("closest", 0.15),
+      candidate("tied-first", 0.5, { name: "가" }),
+    ];
+    expect(selectNearbyPlacesForEvent(venue, places).map(({ place }) => place.slug))
+      .toEqual(["closest", "tied-first", "tied-later", "fifth"]);
+  });
+
+  it.each([
+    [0.04, "40m"],
+    [0.29, "290m"],
+    [0.95, "950m"],
+    [0.996, "1.0km"],
+    [1, "1.0km"],
+    [1.24, "1.2km"],
+  ])("직선거리 %s를 %s로 표기한다", (distanceKm, expected) => {
+    expect(formatNearbyDistance(distanceKm)).toBe(expected);
   });
 });

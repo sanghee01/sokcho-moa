@@ -54,7 +54,7 @@ export function PlaceForm({ row }: { row: Row }) {
           <label className={label}>
             가볼만한 곳 분류
             <select name="activityCategory" defaultValue={text(row, "activity_category")} className={input}>
-              {/* 행사 상세의 주변 명소 구역을 뺀 뒤(2026-11-21) 분류가 없는 장소는 공개여도 방문자에게 보이지 않는다. */}
+              {/* 분류가 없는 장소는 공개여도 목록·지도·행사 상세 주변 명소에 나오지 않는다(2027-01-01). */}
               <option value="">없음 (사이트에 보이지 않음)</option>
               {activityCategories.map((category) => <option key={category} value={category}>{activityCategoryLabels[category]}</option>)}
             </select>
