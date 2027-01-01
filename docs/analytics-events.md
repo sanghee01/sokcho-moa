@@ -61,7 +61,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 
 - `search_submitted`(`query_length`·`has_query`·`active_filter_count`): 목록 위 검색창을 헤더의 통합 검색(`/search`)으로 옮겼다. 통합 검색은 결과가 그려질 때 `site_search_viewed`로 센다.
 - `search_results_viewed`(`result_count`·`query_length`·`status_tab`, 2026-11-22부터): 예전 주소 `/?q=`를 통합 검색(`/search?q=&type=events`)으로 영구 이동해, 목록에서 검색 결과가 그려지는 일이 없어졌다. 검색은 `site_search_viewed`로 센다.
-- `nearby_places_viewed`·`nearby_place_clicked`, `map_link_clicked`의 `link_position` = `nearby_place_card`: 행사 상세의 주변 명소 구역을 뺐다(사용자 결정). 장소는 `place_detail_viewed`·`place_link_clicked`로 센다. GA 탐색 분석 "속초모아 핵심 퍼널"의 "명소 클릭률" 탭도 이날 이후로는 숫자가 쌓이지 않는다.
+- `nearby_place_clicked`, `map_link_clicked`의 `link_position` = `nearby_place_card`: 2026-11-21에 행사 상세의 주변 명소 구역을 빼며 중단했고 폐기를 유지한다. 함께 뺐던 `nearby_places_viewed`는 2027-01-01 주변 명소 복구 때 다시 보내기 시작했고, 주변 명소 카드 클릭과 내부 지도 이동은 각각 `select_content`(`content_source` = `event_nearby_places`)·`nearby_map_clicked`로 센다.
 
 ### 2026-11-07에 더한 이벤트
 
@@ -81,7 +81,7 @@ GA4 숫자로 문제 화면을 고른 뒤 이유는 Microsoft Clarity 녹화·he
 | 제보·의견 폼을 줄일지 | `/report`의 `page_view` → 같은 경로의 `form_start` → `event_report_submitted`(의견은 `/feedback`, `feedback_submitted`) | 검색창도 `<form>`이라 `form_start`가 생기므로 반드시 페이지 경로로 거른다 |
 | 마감 탭을 둘지 | 목록 `page_view` 사용자 중 `status_tab_changed`(`closed`) 사용자 비율 | 몇 달 쌓인 뒤 본다 |
 | 검색이 쓸모 있는지 | `site_search_viewed` 사용자 중 `select_content`(`content_source` = `site_search`) 사용자 비율. 결과 0건 비율은 `event_count` + `place_count` = 0 | 기준값은 출시 뒤 쌓이면 사용자가 정한다(2026-11-21) |
-| 가볼만한 곳 입구를 키울지 | `place_detail_viewed` 직전 `select_content`(`content_type` = `place`)의 `content_source` 나눔: `place_list` · `site_search` · `event_map` · `similar_places` | 한쪽이 대부분이면 그 입구를 키우고, 거의 없는 입구는 줄일지 본다(2026-11-21) |
+| 가볼만한 곳 입구를 키울지 | `place_detail_viewed` 직전 `select_content`(`content_type` = `place`)의 `content_source` 나눔: `place_list` · `site_search` · `event_map` · `similar_places` · `home_featured_places` · `event_nearby_places` | 한쪽이 대부분이면 그 입구를 키우고, 거의 없는 입구는 줄일지 본다(2026-11-21) |
 | 지도 왼쪽 목록 판을 남길지 | 기기 카테고리 = desktop인 `map_place_selected` 가운데 `select_method` = `list` 비율(GA에는 화면 폭이 없어 기기로 나눈다. 목록 판은 md 이상에만 있다) | 거의 쓰지 않으면 지도를 넓게 쓰도록 판을 줄인다(2026-11-21) |
 | 고성·양양을 더 넓힐지, 기본 지역을 속초로 둘지 | 가볼만한 곳 목록(`/places`, `/places/category/…`) `page_view` 사용자 중 `place_region_changed`(`surface` = `place_list`) 사용자 비율과 `region` 나눔. 고성·양양 장소의 `place_detail_viewed`(`place_region` = `goseong`·`yangyang`) 비율을 함께 본다 | 기준값은 출시 뒤 쌓이면 사용자가 정한다. 바꾸는 사람이 드물면 지금처럼 속초 기본, 고성·양양을 고르는 사람이 많으면 장소를 더 넓히거나 기본값을 다시 본다 |
 | 홈 배너를 둘지, 몇 장 돌릴지 | 홈(`/`) `page_view` 사용자 중 `select_promotion` 사용자 비율. `creative_slot`별 클릭 수로 2번째 장 이후가 눌리는지 본다. 배너는 노출 이벤트를 따로 두지 않아 분모는 홈 방문자다 | 기준값은 배너를 몇 주 돌린 뒤 사용자가 정한다(2026-12-09). 뒤쪽 장이 거의 안 눌리면 장 수를 줄인다 |
