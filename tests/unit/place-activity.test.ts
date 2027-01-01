@@ -83,12 +83,12 @@ describe("selectActivityPlaces", () => {
     expect(listActivityCategories([closed, nearbyOnly])).toEqual([]);
   });
 
-  it("책방·북카페는 소품·기념품 다음, 분류 맨 끝이다", () => {
+  it("책방·북카페·도서관은 소품·기념품 다음, 분류 맨 끝이다", () => {
     expect(activityCategories.at(-3)).toBe("experience");
     expect(activityCategories.at(-2)).toBe("souvenir");
     expect(activityCategories.at(-1)).toBe("bookstore");
     expect(activityCategoryLabels.souvenir).toBe("소품·기념품");
-    expect(activityCategoryLabels.bookstore).toBe("책방·북카페");
+    expect(activityCategoryLabels.bookstore).toBe("책방·북카페·도서관");
   });
 
   it("같은 분류의 다른 곳에서 자기 자신을 뺀다", () => {
