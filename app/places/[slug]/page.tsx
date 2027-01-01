@@ -102,10 +102,10 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
       <AnalyticsMountTracking name="place_detail_viewed" properties={{ place_slug: place.slug, place_category: place.activityCategory, place_region: getPlaceRegion(place) ?? "unknown" }} shouldCountEachView />
       <JsonLd data={buildPlaceStructuredData(place, siteUrl)} />
       <JsonLd data={buildPlaceBreadcrumbStructuredData(place, siteUrl)} />
-      {/* 맨 위의 "‹ 목록으로 돌아가기"(행사 상세와 같음, 2026-11-21 사용자 결정). 경로는 화면 읽기 프로그램용으로만 두되,
+      {/* 맨 위의 "‹ 명소 목록"(행사 상세와 같음, 2026-11-21 사용자 결정). 경로는 화면 읽기 프로그램용으로만 두되,
           안의 링크에 Tab 초점이 들어오면 보이게 한다(WCAG 2.4.7: 보이지 않는 곳에 초점이 머물지 않게). */}
       <div className="-mt-4 mb-3">
-        <BackToListLink href={activityListPathForPlace(place)} pendingLabel="가볼만한 곳 목록 불러오는 중" />
+        <BackToListLink href={activityListPathForPlace(place)} label="명소 목록" pendingLabel="가볼만한 곳 목록 불러오는 중" />
       </div>
       <nav aria-label="현재 위치" className="sr-only text-label font-normal text-content-subtle focus-within:not-sr-only focus-within:mb-3 focus-within:block">
         {buildPlaceBreadcrumbItems(place).map((item) => (
@@ -170,7 +170,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
 
       {/* 행사 상세처럼 맨 아래에도 목록으로 돌아가는 버튼을 둔다(2026-11-21 사용자 결정). */}
       <div className={`${sectionClassName} flex justify-center`}>
-        <BackToListLink href={activityListPathForPlace(place)} pendingLabel="가볼만한 곳 목록 불러오는 중" appearance="button" />
+        <BackToListLink href={activityListPathForPlace(place)} label="명소 목록" pendingLabel="가볼만한 곳 목록 불러오는 중" appearance="button" />
       </div>
     </main>
   );

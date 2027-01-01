@@ -25,9 +25,9 @@ test.describe("가볼만한 곳", () => {
       expect.objectContaining({ content_type: "place", content_source: "place_list", place_category: SAMPLE_PLACE.category }),
     );
 
-    // 상세 맨 위 "‹ 목록으로 돌아가기"와 맨 아래 버튼이 있다(2026-11-21 사용자 결정). 링크 주소는 가볼만한 곳 목록이지만,
+    // 상세 맨 위 "‹ 명소 목록"와 맨 아래 버튼이 있다(2026-11-21 사용자 결정). 링크 주소는 가볼만한 곳 목록이지만,
     // 분류 목록에서 들어왔으므로 누르면 그 분류 목록으로 돌아간다(2026-11-22 사용자 결정, list-return.spec.ts).
-    const backToListLinks = page.getByRole("main").getByRole("link", { name: "목록으로 돌아가기" });
+    const backToListLinks = page.getByRole("main").getByRole("link", { name: "명소 목록", exact: true });
     await expect(backToListLinks).toHaveCount(2);
     for (const link of await backToListLinks.all()) await expect(link).toHaveAttribute("href", "/places");
     await expect(backToListLinks.first()).toBeInViewport();
@@ -63,7 +63,7 @@ test.describe("가볼만한 곳", () => {
     await main.getByRole("link", { name: new RegExp(SAMPLE_REGION_PLACES.goseongOutsideAddress.name) }).click();
     await expect(page).toHaveURL(SAMPLE_REGION_PLACES.goseongOutsideAddress.path);
 
-    await page.getByRole("main").getByRole("link", { name: "목록으로 돌아가기" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "명소 목록", exact: true }).first().click();
     await expect(page).toHaveURL(`/places/category/${SAMPLE_REGION_PLACES.goseongOutsideAddress.category}?region=goseong`);
     await expect(regionSelect).toHaveValue("goseong");
   });
@@ -113,13 +113,13 @@ test.describe("가볼만한 곳", () => {
     await expect(main.getByRole("link", { name: new RegExp(SAMPLE_REGION_PLACES.goseong.name) })).toBeVisible();
   });
 
-  test("고성 장소 상세에 바로 들어오면 목록으로 돌아가기가 고성 목록으로 간다", async ({ page }) => {
+  test("고성 장소 상세에 바로 들어오면 명소 목록 링크가 고성 목록으로 간다", async ({ page }) => {
     await page.goto(SAMPLE_REGION_PLACES.goseong.path);
     // 상세 조회에 장소 지역을 붙인다(고성·양양 장소 조회를 slug 없이 나눠 봄, 2026-11-22).
     await expect.poll(() => analyticsEventParams(page, "place_detail_viewed")).toEqual([
       expect.objectContaining({ place_region: "goseong" }),
     ]);
-    const backToList = page.getByRole("main").getByRole("link", { name: "목록으로 돌아가기" }).first();
+    const backToList = page.getByRole("main").getByRole("link", { name: "명소 목록", exact: true }).first();
     await expect(backToList).toHaveAttribute("href", "/places?region=goseong");
     await backToList.click();
     await expect(page).toHaveURL("/places?region=goseong");

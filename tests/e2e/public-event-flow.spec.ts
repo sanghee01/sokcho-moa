@@ -405,8 +405,8 @@ test("헤더에서 검색하고 상세·원문·외부 지도 링크를 확인�
   await page.getByRole("link", { name: /바다빛 가족 문화축제/ }).click();
   await expect(page).toHaveURL(new RegExp(`${SAMPLE_EVENT_PATH}$`));
   await expect(page.getByRole("heading", { level: 1, name: /바다빛 가족 문화축제/ })).toBeVisible();
-  // 맨 위 "‹ 목록으로 돌아가기"와 맨 아래 버튼 둘 다 행사 목록으로 간다(2026-11-21 사용자 결정으로 맨 위에도 둠).
-  const backToListLinks = page.getByRole("link", { name: "목록으로 돌아가기" });
+  // 맨 위 "‹ 행사 목록"와 맨 아래 버튼 둘 다 행사 목록으로 간다(2026-11-21 사용자 결정으로 맨 위에도 둠).
+  const backToListLinks = page.getByRole("link", { name: "행사 목록", exact: true });
   await expect(backToListLinks).toHaveCount(2);
   for (const link of await backToListLinks.all()) await expect(link).toHaveAttribute("href", "/events");
 
