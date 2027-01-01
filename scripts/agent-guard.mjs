@@ -28,11 +28,15 @@ const CODEX_PATCH_TOOL_NAME = "apply_patch";
 // Codex apply_patch 본문에서 바꾸는 파일 경로를 담은 줄
 const PATCH_FILE_HEADER_PATTERN = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
 
-/** 도구별 hook 입력을 { shellCommand, readPaths, editPaths } 한 모양으로 바꾼다. */
+// 셸 직접 삭제(rm, git rm, unlink)로 보호 파일·폴더를 지우는 명령을 검사한다.
+const SHELL_DELETE_COMMAND_PATTERN = /^\s*(?:(?:sudo|command)\s+)?(?:git\s+rm|rm|unlink)\b(.*)$/;
+const SHELL_GLOB_PATTERN = /[*?[\]{}]/;
+
+/** 도구별 hook 입력을 { shellCommand, readPaths, editPaths, baseDirectory } 한 모양으로 바꾼다. */
 function normalizeToolCall(input) {
-  const toolCall = { shellCommand: null, readPaths: [], editPaths: [] };
   // Codex 패치처럼 상대 경로를 주는 도구가 있어 세션 작업 폴더 기준 절대 경로로 맞춘다.
   const baseDirectory = typeof input.cwd === "string" ? input.cwd : process.cwd();
+  const toolCall = { shellCommand: null, readPaths: [], editPaths: [], baseDirectory };
 
   // Cursor 전용 이벤트는 tool_input 없이 바로 값을 준다.
   if (input.hook_event_name === "beforeShellExecution" && typeof input.command === "string") {
@@ -85,8 +89,63 @@ function isTrackedByGit(filePath) {
   }
 }
 
+/** 셸 삭제 명령 인자 목록에서 옵션(-f 등)을 뺀 대상 경로를 꺼낸다. */
+function extractDeleteTargets(argsText) {
+  const tokens = [];
+  for (const match of argsText.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) {
+    tokens.push(match[1] ?? match[2] ?? match[3]);
+  }
+  const targets = [];
+  let afterDoubleDash = false;
+  for (const token of tokens) {
+    if (!afterDoubleDash && token === "--") {
+      afterDoubleDash = true;
+      continue;
+    }
+    if (!afterDoubleDash && token.startsWith("-")) continue;
+    targets.push(token);
+  }
+  return targets;
+}
+
+/** 셸 rm·git rm·unlink 명령이 커밋된 migration·rollback 또는 생성 타입을 지우려는지 확인한다. */
+function findShellDeleteBlockReason(shellCommand, baseDirectory) {
+  for (const segment of shellCommand.split(/\s*(?:&&|\|\||[;|\n])\s*/)) {
+    const match = segment.match(SHELL_DELETE_COMMAND_PATTERN);
+    if (!match) continue;
+    for (const target of extractDeleteTargets(match[1])) {
+      const hasGlob = SHELL_GLOB_PATTERN.test(target);
+      const resolved = toAbsolutePath(target, baseDirectory);
+      if (
+        resolved.endsWith(GENERATED_TYPES_SUFFIX)
+        || resolved.endsWith("/lib/supabase")
+        || target.includes("database.types.ts")
+        || (hasGlob && target.includes("lib/supabase/"))
+      ) {
+        return "database.types.ts는 생성 파일입니다. migration을 바꾼 뒤 pnpm db:types로 다시 만드세요(supabase/AGENTS.md).";
+      }
+      if (
+        resolved.endsWith("/supabase")
+        || resolved.endsWith("/supabase/migrations")
+        || (hasGlob && target.includes("supabase/migrations"))
+        || (resolved.includes("/supabase/migrations/") && isTrackedByGit(resolved))
+      ) {
+        return "이미 커밋된 migration은 삭제하거나 고치지 않습니다. pnpm exec supabase migration new <이름>으로 새 migration을 만드세요(supabase/AGENTS.md).";
+      }
+      if (
+        resolved.endsWith("/supabase/rollbacks")
+        || (hasGlob && target.includes("supabase/rollbacks"))
+        || (resolved.includes("/supabase/rollbacks/") && isTrackedByGit(resolved))
+      ) {
+        return "이미 커밋된 rollback SQL은 삭제하거나 고치지 않습니다. 새 migration에 대응하는 새 rollback 파일을 만드세요(supabase/AGENTS.md).";
+      }
+    }
+  }
+  return null;
+}
+
 /** 막을 이유. 막지 않으면 null. */
-function findBlockReason({ shellCommand, readPaths, editPaths }) {
+function findBlockReason({ shellCommand, readPaths, editPaths, baseDirectory }) {
   if (shellCommand !== null) {
     if (PR_MERGE_PATTERN.test(shellCommand)) {
       return "PR 머지는 사용자가 GitHub에서 합니다(AGENTS.md Git). gh pr merge는 실행하지 마세요.";
@@ -97,6 +156,8 @@ function findBlockReason({ shellCommand, readPaths, editPaths }) {
     if (SECRET_ENV_FILE_PATTERN.test(shellCommand)) {
       return "실제 비밀값 파일(.env, .env*.local)은 읽거나 쓰지 않습니다(AGENTS.md 운영 데이터). 변수 이름은 .env.example에서 확인하세요.";
     }
+    const shellDeleteReason = findShellDeleteBlockReason(shellCommand, baseDirectory);
+    if (shellDeleteReason !== null) return shellDeleteReason;
   }
   if (readPaths.some((filePath) => SECRET_ENV_PATH_PATTERN.test(filePath))) {
     return "실제 비밀값 파일(.env, .env*.local)은 읽지 않습니다(AGENTS.md 운영 데이터). 변수 이름은 .env.example에서 확인하세요.";

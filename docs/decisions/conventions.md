@@ -25,7 +25,7 @@ AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유�
   symlink 위치에서 상대 링크가 깨지고 Claude의 편집이 symlink를 거쳐 쓰지 않으며, 링크를 검사하는 장치가 따로 필요합니다.
 - **실행 전 차단(2026-11-06, 도구 공용으로 2026-12-03)**: 예외 없는 운영 안전 규칙은 문장 대신 hook으로 실행 전에 막습니다.
   막는 것은 운영 Supabase 명령(`--remote`, `--linked`, `link`, `db push`, `migration repair`, Supabase 호스트로의 `psql`), 비밀값 파일(.env, .env*.local) 읽기·쓰기,
-  커밋된 migration·rollback과 `database.types.ts` 수정·삭제입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
+  커밋된 migration·rollback과 `database.types.ts`의 파일 도구 수정·삭제 및 셸 직접 삭제(`rm`·`git rm`·`unlink`)입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
   스크립트가 도구마다 다른 hook 입력을 같은 모양으로 바꿔 검사하고, 도구가 "막음"으로 받는 방식(Claude Code·Codex·Cursor는 exit 2, Antigravity는 JSON)으로 답합니다.
   도구별 입력과 응답은 `tests/unit/agent-guard.test.ts`가 확인합니다.
   - Claude Code: `.claude/settings.json`의 PreToolUse. 같은 파일을 deny 규칙에도 둡니다. Bash deny 규칙은 명령 앞부분만 비교해 `pnpm exec supabase … --remote`를

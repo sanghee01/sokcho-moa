@@ -50,6 +50,11 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["비밀값 파일 읽기", claudeToolCall("Read", { file_path: SECRET_ENV_PATH })],
     ["커밋된 migration 수정", claudeToolCall("Edit", { file_path: path.join(REPO_ROOT, COMMITTED_MIGRATION) })],
     ["커밋된 rollback 수정", claudeToolCall("Edit", { file_path: path.join(REPO_ROOT, COMMITTED_ROLLBACK) })],
+    ["셸 rm으로 커밋된 migration 삭제", claudeToolCall("Bash", { command: `rm ${COMMITTED_MIGRATION}` })],
+    ["셸 git rm으로 커밋된 rollback 삭제", claudeToolCall("Bash", { command: `git rm ${COMMITTED_ROLLBACK}` })],
+    ["셸 unlink로 생성 타입 삭제", claudeToolCall("Bash", { command: "unlink lib/supabase/database.types.ts" })],
+    ["셸 rm -rf로 rollbacks 폴더 통삭제", claudeToolCall("Bash", { command: "rm -rf supabase/rollbacks" })],
+    ["셸 글롭으로 migrations 일괄 삭제", claudeToolCall("Bash", { command: "rm supabase/migrations/*.sql" })],
     ["생성 타입 덮어쓰기", claudeToolCall("Write", { file_path: GENERATED_TYPES_PATH })],
     ["PR 머지", claudeToolCall("Bash", { command: "gh pr merge 6 --squash" })],
     ["PR 머지 API", claudeToolCall("Bash", { command: "gh api --method PUT repos/sanghee01/sokcho-moa/pulls/6/merge" })],
@@ -62,6 +67,9 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["예시 env 읽기", claudeToolCall("Read", { file_path: path.join(REPO_ROOT, ".env.example") })],
     ["새 migration 작성", claudeToolCall("Write", { file_path: path.join(REPO_ROOT, NEW_MIGRATION) })],
     ["새 rollback 작성", claudeToolCall("Write", { file_path: path.join(REPO_ROOT, NEW_ROLLBACK) })],
+    ["미커밋 신규 migration 셸 rm", claudeToolCall("Bash", { command: `rm ${NEW_MIGRATION}` })],
+    ["미커밋 신규 rollback 셸 rm", claudeToolCall("Bash", { command: `rm ${NEW_ROLLBACK}` })],
+    ["일반 캐시 폴더 셸 rm", claudeToolCall("Bash", { command: "rm -rf .next/cache/fetch-cache" })],
     ["PR 조회", claudeToolCall("Bash", { command: "gh pr view 6 --json mergeable" })],
   ])("%s는 통과한다", (_name, input) => {
     expect(runGuard(input).exitCode).toBe(0);
@@ -104,6 +112,8 @@ describe("agent-guard: Cursor hooks", () => {
     ["Delete로 커밋된 rollback 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, COMMITTED_ROLLBACK) }, tool_name: "Delete" })],
     ["Delete로 커밋된 migration 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, COMMITTED_MIGRATION) }, tool_name: "Delete" })],
     ["Delete로 생성 타입 삭제", cursorHook("preToolUse", { toolArgs: { path: GENERATED_TYPES_PATH }, toolName: "Delete" })],
+    ["Shell rm으로 커밋된 rollback 삭제", cursorHook("beforeShellExecution", { command: `rm -f ${COMMITTED_ROLLBACK}` })],
+    ["Shell rm -rf로 rollbacks 폴더 통삭제", cursorHook("beforeShellExecution", { command: "rm -rf supabase/rollbacks" })],
     ["PR 머지", cursorHook("beforeShellExecution", { command: "gh pr merge 6 --squash" })],
   ])("%s는 막고 deny로 답한다", (_name, input) => {
     const result = runGuard(input);
@@ -115,6 +125,7 @@ describe("agent-guard: Cursor hooks", () => {
     ["허용하는 명령", cursorHook("beforeShellExecution", { command: "pnpm test" })],
     ["미커밋 신규 rollback 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, NEW_ROLLBACK) }, tool_name: "Delete" })],
     ["미커밋 신규 migration 삭제", cursorHook("preToolUse", { tool_input: { path: path.join(REPO_ROOT, NEW_MIGRATION) }, tool_name: "Delete" })],
+    ["미커밋 신규 rollback 셸 rm", cursorHook("beforeShellExecution", { command: `rm ${NEW_ROLLBACK}` })],
   ])("%s에는 allow로 답한다", (_name, input) => {
     const result = runGuard(input);
     expect(result.exitCode).toBe(0);
@@ -141,6 +152,8 @@ describe("agent-guard: Antigravity PreToolUse", () => {
     ["비밀값 파일 읽기", antigravityToolCall("read_file", { Path: SECRET_ENV_PATH })],
     ["커밋된 migration 수정", antigravityToolCall("edit_file", { Path: path.join(REPO_ROOT, COMMITTED_MIGRATION), Replacement: "", Target: "" })],
     ["커밋된 rollback 수정", antigravityToolCall("edit_file", { Path: path.join(REPO_ROOT, COMMITTED_ROLLBACK), Replacement: "", Target: "" })],
+    ["run_command로 커밋된 migration 삭제", antigravityToolCall("run_command", { CommandLine: `git rm ${COMMITTED_MIGRATION}`, WaitMsBeforeAsync: 0 })],
+    ["run_command로 생성 타입 삭제", antigravityToolCall("run_command", { CommandLine: "rm lib/supabase/database.types.ts", WaitMsBeforeAsync: 0 })],
     ["생성 타입 덮어쓰기", antigravityToolCall("write_file", { Content: "", Path: GENERATED_TYPES_PATH })],
     ["PR 머지", antigravityToolCall("run_command", { CommandLine: "gh pr merge 6 --squash", WaitMsBeforeAsync: 0 })],
   ])("%s는 deny로 답한다", (_name, input) => {
@@ -153,6 +166,7 @@ describe("agent-guard: Antigravity PreToolUse", () => {
     ["로컬 test", antigravityToolCall("run_command", { CommandLine: "pnpm test", WaitMsBeforeAsync: 0 })],
     ["새 migration 작성", antigravityToolCall("write_file", { Content: "", Path: path.join(REPO_ROOT, NEW_MIGRATION) })],
     ["새 rollback 작성", antigravityToolCall("write_file", { Content: "", Path: path.join(REPO_ROOT, NEW_ROLLBACK) })],
+    ["미커밋 신규 migration 셸 rm", antigravityToolCall("run_command", { CommandLine: `rm ${NEW_MIGRATION}`, WaitMsBeforeAsync: 0 })],
   ])("%s는 allow로 답한다", (_name, input) => {
     const result = runGuard(input);
     expect(result.exitCode).toBe(0);

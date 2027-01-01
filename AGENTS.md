@@ -69,7 +69,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | route·`next.config.ts`·정적 생성 | `pnpm check` + `pnpm test:e2e` 전체(production build + 로컬 Supabase) |
 | Supabase migration | `pnpm db:reset`, `pnpm db:test`, `pnpm db:types` 후 생성 타입 diff, `pnpm check`, rollback 파일과 운영 전 확인 SQL 보고 |
 | `data/attractions.json`·`data/activity-places.json` | `pnpm places:check` |
-| dependency·설정 변경(지시 시) | CI(`.github/workflows/ci.yml`) 기준: `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm audit --prod`, `pnpm build` |
+| dependency·설정 변경(지시 시) | CI(`.github/workflows/ci.yml`) 기준: `pnpm install --frozen-lockfile`, `lint`·`typecheck`·`test`·`audit --prod`·`places:check`(`pnpm check` + `audit --prod`), `db:test`·`db:types` diff, `test:e2e`(내부 `build` 포함) |
 
 - 버그 수정·동작 변경은 실패하는 test를 먼저 확인한 뒤 고치고, 실패→통과 출력을 보고합니다.
 - 기존 test assertion 변경·삭제, `.skip`/`.only` 추가는 이유를 들어 먼저 묻습니다. 실행 불가 검증과 무관한 기존 실패는 따로 보고합니다.
