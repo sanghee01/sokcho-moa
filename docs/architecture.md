@@ -5,7 +5,7 @@
 
 ## 한 문장 요약
 
-공개 화면은 서버 컴포넌트가 **공개 행사 전체를 한 번 불러와 5분 캐시하고 메모리에서 거르며**, 쓰기는 **server action**이
+공개 화면은 서버 컴포넌트가 **공개 행사 전체를 한 번 불러와 무기한 캐시(`revalidate: false`)하고 관리자 저장 시 온디맨드로 갱신하며 메모리에서 거르고**, 쓰기는 **server action**이
 맡습니다. 방문자 쓰기는 서버가 검증·요청 제한을 한 뒤 secret key client로, 관리자 쓰기는 로그인 세션 client로 하고
 DB의 RLS·RPC가 다시 권한을 검사합니다.
 
@@ -48,7 +48,7 @@ features/
   reports/           방문자 행사 제보 (schemas, actions, components, admin/)
   feedback/          방문자 서비스 의견 (schemas, actions, components, admin/)
   auth/              관리자 로그인·로그아웃
-components/          여러 feature가 쓰는 UI (ui/, layout/, admin/, analytics/)
+components/          여러 feature가 쓰는 UI (ui/, layout/, admin/, analytics/, seo/)
 lib/                 도메인을 모르는 인프라
   supabase/          client 세 종류 + 생성 타입(database.types.ts)
   auth/admin.ts      requireAdmin(관리자 확인)
@@ -67,10 +67,10 @@ public/              brand/(헤더 로고 wordmark.webp, 기본 포스터 defaul
                      icon.jpeg(검색엔진 로고)와 검색엔진 소유 확인 html은 URL이 외부에 알려져 있어 루트에 둔다
 tests/               unit/(Vitest), e2e/(Playwright, 로컬 Supabase)
 proxy.ts             없는 토픽 404, /months·/calendar·예전 검색 주소(?q=) 리다이렉트, 관리자 세션 갱신
-scripts/             장소 seed 생성·점검, 이미지 처리, agent-guard.mjs(AI 도구 hook이 운영 DB 명령·비밀값 파일·커밋된 migration 수정을 실행 전에 막는 규칙)
+scripts/             장소 seed 생성·점검, 이미지 처리, agent-guard.mjs(AI 도구 hook이 운영 DB 명령·비밀값 파일·커밋된 migration·rollback·생성 타입 수정을 실행 전에 막는 규칙)
 .claude/, .codex/,   AI 도구별 hook 연결 설정(Antigravity는 .agents/). 지침 원본은 AGENTS.md이고,
 .cursor/, .agents/   각 도구의 hook은 scripts/agent-guard.mjs를 부르기만 함
-.ai/                 화면 명세(DESIGN.md), 리뷰 정책(review/). AI 작업 규칙은 루트·폴더별 AGENTS.md
+.ai/                 화면 명세 코어(DESIGN.md)·세부 명세(design/), 리뷰 정책(review/). AI 작업 규칙은 루트·폴더별 AGENTS.md
 ```
 
 의존 방향은 `app → features → components, lib` 한 방향입니다. feature끼리는 다른 feature의 `model`(타입·순수 함수)만

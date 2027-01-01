@@ -25,14 +25,14 @@ AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유�
   symlink 위치에서 상대 링크가 깨지고 Claude의 편집이 symlink를 거쳐 쓰지 않으며, 링크를 검사하는 장치가 따로 필요합니다.
 - **실행 전 차단(2026-11-06, 도구 공용으로 2026-12-03)**: 예외 없는 운영 안전 규칙은 문장 대신 hook으로 실행 전에 막습니다.
   막는 것은 운영 Supabase 명령(`--remote`, `--linked`, `link`, `db push`, `migration repair`, Supabase 호스트로의 `psql`), 비밀값 파일(.env, .env*.local) 읽기·쓰기,
-  커밋된 migration과 `database.types.ts` 수정입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
+  커밋된 migration·rollback과 `database.types.ts`의 파일 도구 수정·삭제 및 셸 직접 삭제(`rm`·`git rm`·`unlink`)입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
   스크립트가 도구마다 다른 hook 입력을 같은 모양으로 바꿔 검사하고, 도구가 "막음"으로 받는 방식(Claude Code·Codex·Cursor는 exit 2, Antigravity는 JSON)으로 답합니다.
   도구별 입력과 응답은 `tests/unit/agent-guard.test.ts`가 확인합니다.
   - Claude Code: `.claude/settings.json`의 PreToolUse. 같은 파일을 deny 규칙에도 둡니다. Bash deny 규칙은 명령 앞부분만 비교해 `pnpm exec supabase … --remote`를
     놓치므로 hook으로 검사합니다([permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks)).
   - Codex: `.codex/hooks.json`의 PreToolUse(`Bash`, 파일 수정 `apply_patch`). 프로젝트를 신뢰하고 `/hooks`에서 검토·승인해야 실행되며,
     linked worktree는 원래 체크아웃의 `.codex/`를 읽습니다([Codex hooks](https://learn.chatgpt.com/docs/hooks)).
-  - Cursor: `.cursor/hooks.json`의 `beforeShellExecution`·`beforeReadFile`·`preToolUse`(Write). Cursor는 `.claude/settings.json` hook도 기본으로 가져오지만,
+  - Cursor: `.cursor/hooks.json`의 `beforeShellExecution`·`beforeReadFile`·`preToolUse`(`Write|StrReplace|Edit|Delete`). Cursor는 `.claude/settings.json` hook도 기본으로 가져오지만,
     가져온 hook은 오류가 나면 통과시키므로 `failClosed`를 단 hook을 따로 둡니다. permission hook이 JSON 응답 없이 끝나면 작업을 막아서 허용도 JSON으로 답합니다
     ([Agents Window hooks](https://docs.grok.com/build/agents-window/hooks), [third-party hooks](https://docs.grok.com/build/agents-window/reference/third-party-hooks)).
   - Antigravity: `.agents/hooks.json`의 PreToolUse(`run_command`·`read_file`·`write_file`·`edit_file`). 입력은 `toolCall.name`·`toolCall.args`(`CommandLine`, `Path`)이고,
@@ -110,6 +110,7 @@ CI의 browser 작업이 11-22부터 계속 실패했다. 가짜 지도 SDK가 �
 | 모바일 화면을 기본으로 class 작성 | 사용자의 84.6%가 모바일(GA4, 2026-10-09~11-05) |
 | 터치 대상 44px 이상 | WCAG 2.2(24px)보다 넉넉한 Apple 44pt. 모바일 사용자와 50대 이상 주민, 앱 전환 고려 |
 | 방문자에게 필요 없는 문장은 화면에 쓰지 않음(2026-11-15) | 월별 페이지에 넣은 "행사는 모두 N개예요", "○일 기준으로 모두 끝났어요"를 사용자가 보고 "사용자 입장에서 알 필요 없다"며 빼고 지침에 넣으라고 결정. 평균 참여 37초(GA4)라 카드로 바로 판단하게 함. 검색용 문장은 meta description으로 옮김 |
+| 원색 팔레트 CSS 비활성화 및 `@layer base` 줄바꿈(2026-11-06) | 1~6단계 디자인 개편 완료. `app/globals.css`의 `@theme`에서 `--color-*: initial`로 Tailwind 기본 색을 꺼 원색 class 실수를 차단. 전역 요소 스타일(`text-wrap-style`)은 `@layer base`에 두어 `truncate`·`whitespace-nowrap` 유틸리티가 이기게 함(축약형 `text-wrap`은 줄바꿈 여부까지 덮어 쓰지 않음) |
 
 ## 코드 규칙 (2026-11-06)
 
@@ -132,7 +133,7 @@ CI의 browser 작업이 11-22부터 계속 실패했다. 가짜 지도 SDK가 �
 | `process.env`는 `lib/env*.ts`에서만 | 4곳 중 2곳 정리 필요 | `data-security.md` |
 | Supabase client 세 종류의 쓰임, `getSession()` 금지 | 지킴 | [Supabase API keys](https://supabase.com/docs/guides/api/api-keys), [Next.js 서버 인증](https://supabase.com/docs/guides/auth/server-side/nextjs) |
 | action 순서(관리자·방문자), 페이지마다 인가 | 지킴 | `N/02-guides/server-actions.md`, `authentication.md` |
-| 캐시 단위와 `cache.ts`, `updateTag`·`revalidateTag(…, "max")` | 지킴 | `updateTag.md`, `revalidateTag.md`. `unstable_cache`는 `"use cache"`로 대체 예정이지만 cacheComponents를 켠 뒤에도 그대로 동작해 유지(`N/02-guides/migrating-to-cache-components.md`, 2026-11-24) |
+| 캐시 단위와 `cache.ts`, `updateTag`·`revalidateTag(…, "max")` | 지킴 | `updateTag.md`, `revalidateTag.md`. 2026-11-24 당시 `cacheComponents` 위에서 `unstable_cache`(5분)를 유지했으나, **2026-12-08에 `cacheComponents`와 시간 기반 ISR을 제거하고 공개 페이지를 SSG + 무기한 `unstable_cache`(`revalidate: false`) + 관리자 저장 시 온디맨드 갱신(`updateTag` + `revalidatePath`)으로 전환**(달 넘김만 월 1회 크론) |
 | `Asia/Seoul` helper, `now` 인자, 상태는 model에서 | 지킴, 15곳 | `N/02-guides/preventing-flash-before-hydration.md`, react.dev "components must be pure" |
 | RLS `to` 역할과 `(select auth.uid())`, `security definer` + `search_path = ''`, execute 회수 | 지킴 | [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Database functions](https://supabase.com/docs/guides/database/functions) |
 | 이름(handleX·onX, is·has, 단위 접미사, xxxAction·getXxx), 한국어 "왜" 주석 | 지킴 | react.dev Responding to Events, `N/02-guides/server-and-client-boundary.md` |
@@ -157,7 +158,7 @@ CI의 browser 작업이 11-22부터 계속 실패했다. 가짜 지도 SDK가 �
 | --- | --- | --- |
 | JSX `&&` 왼쪽 | `react/jsx-no-leaked-render`로 강제(`validStrategies: coerce, ternary`) | 문장 규칙과 코드가 달랐음(왼쪽이 문자열·객체인 곳). 왼쪽에 숫자가 온 곳은 없어 실제 버그는 없었음. eslint-config-next에 이미 들어 있는 eslint-plugin-react 규칙이라 새 패키지 없음. 이 규칙은 타입을 몰라 boolean 변수도 `Boolean()`이나 비교식으로 써야 함. 켤 때 21곳 수정. 고르지 않은 대안: 문장을 "숫자만 금지"로 좁히기(lint로 강제 못 함), 타입 기반 `strict-boolean-expressions`(typed lint 설정이 필요하고 JSX 밖 조건문까지 바뀜) |
 | `"use client"` 파일의 export | 컴포넌트·hook·타입만. `no-restricted-syntax`로 강제(소문자 이름의 함수·값과 UPPER_SNAKE_CASE 상수의 export·재export 금지, PascalCase·`useX`는 허용) | 운영 명소 수정 화면(`/admin/places/[id]`)이 열리지 않던 원인. 서버 컴포넌트 `place-form.tsx`가 `"use client"` 파일 `confirm-dialog.tsx`의 함수를 불렀고, 서버에서는 그 export가 "부르면 오류를 던지는 client reference"라 `Attempted to call getConfirmButtonClassName() from the server` 오류가 났음(로컬에서 main 코드로 재현). typecheck·lint·E2E 모두 놓쳤음(E2E는 작성 화면만 열었음). 새 패키지 없이 ESLint 기본 규칙의 선택자로 막음. 켤 때 걸린 곳 0곳 |
-| 버튼 `danger` | 확인 창 안의 확정 버튼에만, 확인 창을 여는 "삭제"는 `secondary` | 확인 창이 따로 버튼 class를 가지고 있었음. 관리자 화면도 공통 helper·입력 스타일을 쓰게 바꿈(입력 글자 14px → 16px, 버튼 36~40px → 44px). 원본은 [.ai/DESIGN.md](../../.ai/DESIGN.md) Components |
+| 버튼 `danger` | 확인 창 안의 확정 버튼에만, 확인 창을 여는 "삭제"는 `secondary` | 확인 창이 따로 버튼 class를 가지고 있었음. 관리자 화면도 공통 helper·입력 스타일을 쓰게 바꿈(입력 글자 14px → 16px, 버튼 36~40px → 44px). 원본은 [.ai/design/components.md](../../.ai/design/components.md) |
 
 ### 아직 규칙에 맞추지 않은 코드
 

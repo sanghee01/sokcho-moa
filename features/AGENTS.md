@@ -13,20 +13,20 @@
 | `schemas.ts` | zod 입력 검증 |
 | `cache.ts` | 캐시 tag와 만료 함수 |
 | `mappers.ts` | DB 행 → 도메인 타입 변환 |
-| `components/` | 이 도메인만 쓰는 화면 부품. 화면 규칙은 [.ai/DESIGN.md](../.ai/DESIGN.md) |
+| `components/` | 이 도메인만 쓰는 화면 부품. 화면 규칙은 [.ai/DESIGN.md](../.ai/DESIGN.md) 코어 + 해당 `.ai/design/*.md` |
 | `admin/` | 관리자 queries·actions·components |
 
 ## model (순수 로직)
 
 - 화면에 보이는 상태(종료, 신청 마감, NEW, 배지)는 컴포넌트가 아니라 model 함수로 계산합니다(예: `selectEventBadges`, `isRecentlyPublished`).
 - "지금"에 따라 결과가 바뀌는 함수는 `now = new Date()`를 마지막 인자로 받습니다. test는 고정된 `now`를 넘깁니다.
-- 날짜 비교·표시는 `Asia/Seoul` 기준 helper(`lib/seoul-time.ts`, `features/events/model/format.ts`)로 합니다. `toLocaleDateString()`·`getDate()`를 직접 쓰지 않습니다(서버와 브라우저 시간대가 달라 hydration이 어긋남).
+- 날짜 비교·표시는 `Asia/Seoul` 기준 helper(`lib/seoul-time.ts`, `features/events/model/format.ts`)로 합니다(`toLocaleDateString()`·`getDate()` 호출은 객체 종류와 무관하게 `eslint.config.mjs`가 막음).
 - model을 바꾸면 `pnpm test` 전체를 돌리고, 날짜 로직은 자정·월말·KST↔UTC 경계 test를 확인합니다.
 
 ## 조회와 캐시
 
-- 공개 조회는 `createPublicSupabaseClient`로 도메인 전체 목록 하나를 `unstable_cache`와 tag로 캐시하고, 필터·정렬은 model 함수로 메모리에서 합니다(예: `getAllPublicEvents` → `filterEvents`·`sortEvents`).
-- 캐시 tag와 만료 함수는 도메인의 `cache.ts` 한 곳에 둡니다. 사람이 저장한 뒤에는 `updateTag`(즉시), 외부 수집기 알림에는 `revalidateTag(tag, "max")`를 씁니다.
+- 공개 조회는 `createPublicSupabaseClient`로 도메인 전체 목록 하나를 `unstable_cache`(`revalidate: false`)와 tag로 캐시하고, 필터·정렬은 model 함수로 메모리에서 합니다(예: `getAllPublicEvents` → `filterEvents`·`sortEvents`).
+- 캐시 tag와 만료 함수는 도메인의 `cache.ts` 한 곳에 둡니다. 관리자 저장 뒤에는 `updateTag`(즉시) + `revalidatePath`를 씁니다(`revalidateTag(tag, "max")`는 저장 직후 이전 값을 먼저 보여 주므로 관리자 action에서 쓰지 않으며, 외부 웹훅 등 비대화형 갱신이 필요할 때만 검토합니다).
 - 관리자 조회는 `createSessionSupabaseClient`를 씁니다. client 선택 기준은 [lib/AGENTS.md](../lib/AGENTS.md)에 있습니다.
 
 ## Server action
