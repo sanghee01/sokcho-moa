@@ -8,7 +8,7 @@
 | 규칙 | 원본 |
 | --- | --- |
 | 코드 규칙(사용자가 결정한 것만) | [루트 AGENTS.md의 코드 규칙](../../AGENTS.md#코드-규칙)과 폴더별 `AGENTS.md` |
-| 화면 설계(토큰, 배치, 컴포넌트) | [DESIGN.md](../DESIGN.md) |
+| 화면 설계(토큰, 배치, 컴포넌트) | [DESIGN.md](../DESIGN.md) 코어 + 작업 대상 `.ai/design/*.md` |
 | 작업 원칙, 검증, 운영 데이터 안전 | [루트 AGENTS.md](../../AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md) |
 | 라우트·데이터 흐름·테이블 권한 | [architecture.md](../../docs/architecture.md) |
 | 독립 리뷰 절차 | [pr-review 스킬](../../.agents/skills/pr-review/SKILL.md) |
@@ -29,7 +29,7 @@
 
 - **RLS 누락**: 새 table·view를 만들면서 같은 migration에서 `enable row level security`를 하지 않은
   경우. RLS를 켰지만 `anon`·`authenticated`에 쓰기를 `using (true)`·`with check (true)`로 열어 둔 경우.
-- **service-role client 노출 경로**: `createServiceRoleSupabaseClient`(또는 `SUPABASE_SERVICE_ROLE_KEY`)를
+- **service-role client 노출 경로**: `createAdminSupabaseClient`(또는 `SUPABASE_SECRET_KEY`)를
   `"use client"` 파일, 또는 client component가 import하는 모듈에서 사용한 경우. 이 client를 쓰는
   모듈에 `import "server-only"`가 없어 client bundle로 들어갈 수 있는 경우.
 - **RLS를 우회하는 쓰기의 방어 누락**: service-role client로 사용자 입력을 쓰는데 Zod 검증이나
@@ -58,9 +58,8 @@
 
 ### 캐시·revalidate
 
-- **쓰기 후 캐시 만료 누락**: 공개 화면에 보이는 데이터(`events`, `event_occurrences`, `places`)를 바꾸는
-  action이 도메인의 `cache.ts`(`expirePublicEvents`, `expirePublicPlaces`)를 호출하지 않은 경우. 공개 목록은 최대
-  5분 동안 이전 값으로 보입니다. server action에서 `updateTag` 대신 `revalidateTag(…, "max")`를 써서 저장한 사람이
+- **쓰기 후 캐시 만료 누락**: 공개 화면에 보이는 데이터(`events`, `event_occurrences`, `places`, `notices`, `home_banners`)를 바꾸는
+  action이 도메인의 `cache.ts`(`expirePublicEvents`, `expirePublicPlaces`, `expirePublicNotices`, `expirePublicHomeBanners`)를 호출하지 않은 경우. 공개 조회는 `revalidate: false`(무기한)로 캐시되므로(2026-12-08 전환), 만료가 빠지면 다음 배포나 다른 갱신 전까지 계속 이전 값으로 보입니다. server action에서 `updateTag` 대신 `revalidateTag(…, "max")`를 써서 저장한 사람이
   이전 값을 보게 되는 경우도 포함합니다.
 - 관리자 화면(`/admin`)만 바뀌는 쓰기에서 공개 tag를 무효화하지 않은 것은 지적하지 않습니다.
 
@@ -89,11 +88,11 @@
 - **모바일에서 깨지는 배치**: 360px 폭에서 가로로 넘치거나, 고정 폭(`w-[480px]` 등)·줄바꿈 금지(`whitespace-nowrap`)로
   글자가 화면 밖으로 나가는 경우
 - **결정 정보가 첫 화면 밖으로 밀림**: 행사 상세에서 날짜·장소·주요 버튼보다 앞에 큰 요소를 새로 넣어
-  [DESIGN.md의 페이지 구조](../DESIGN.md#페이지-구조)를 어기는 경우
+  [public-pages.md의 행사 상세](../design/public-pages.md#행사-상세)를 어기는 경우
 - **토큰 대신 원색·임의 값**: [AGENTS.md의 코드 규칙](../../AGENTS.md#코드-규칙) 화면·스타일 위반. Minor로 분류합니다
 - **접근성 이름 변경**: E2E가 찾는 `navigation`·`search`·`region`의 이름을 test 변경 없이 바꾼 경우
 - **터치 영역 부족**: 누를 수 있는 요소가 44px보다 작고 여백으로 보완하지 않은 경우
-- **한 화면 primary 버튼 2개 이상**, 한 항목 배지 3개 이상([DESIGN.md의 Components](../DESIGN.md#components))
+- **한 화면 primary 버튼 2개 이상**, 한 항목 배지 3개 이상([components.md](../design/components.md#공통-컴포넌트-목록))
 
 ### 타입 안전성
 
@@ -112,7 +111,7 @@
 - "~를 고려해보세요" 같은 약한 제안이나 질문형 제안
 - 이번 PR 이전부터 있던 문제(pre-existing). 단, 이번 PR이 그 코드를 건드려 영향이 커지면 지적합니다.
 - [리뷰 제외 파일](#리뷰-제외-파일)의 내용
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`가 브라우저에 있다는 지적. 이 키는 공개용이고 접근 제어는 RLS가 맡습니다. 그 키로 닿는 table의 RLS가 비었거나 너무 넓으면 [데이터·권한](#데이터권한)으로 지적합니다. `SUPABASE_SERVICE_ROLE_KEY`, `SUBMISSION_RATE_LIMIT_HMAC_SECRET`에는 적용하지 않습니다.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`가 브라우저에 있다는 지적. 이 키는 공개용이고 접근 제어는 RLS가 맡습니다. 그 키로 닿는 table의 RLS가 비었거나 너무 넓으면 [데이터·권한](#데이터권한)으로 지적합니다. `SUPABASE_SECRET_KEY`, `SUBMISSION_RATE_LIMIT_HMAC_SECRET`에는 적용하지 않습니다.
 - PR 본문에 하지 않은 일이 없는 것. 빠뜨린 측정은 [비즈니스 로직](#비즈니스-로직)의 기존 유사 흐름에 이벤트가 있는데 새 흐름에 없는 경우만 지적합니다.
 
 ---
@@ -158,7 +157,7 @@
 
 | 피할 문장 | 쓸 문장 |
 | --- | --- |
-| revalidate 누락으로 인한 stale 이슈가 발생할 가능성이 있습니다. | 장소를 수정해도 `PUBLIC_PLACES_CACHE_TAG`를 무효화하지 않습니다. 행사 상세의 주변 명소가 최대 5분 동안 이전 이름으로 보입니다. |
+| revalidate 누락으로 인한 stale 이슈가 발생할 가능성이 있습니다. | 장소를 수정해도 `expirePublicPlaces()`를 호출하지 않습니다. 공개 장소 캐시가 `revalidate: false`(무기한)라 다음 배포나 갱신 전까지 가볼만한 곳 목록과 지도에 이전 이름으로 보입니다. |
 
 ---
 

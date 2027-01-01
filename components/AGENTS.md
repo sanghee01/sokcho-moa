@@ -1,7 +1,7 @@
 # components/AGENTS.md
 
 여러 feature가 함께 쓰는 UI 부품의 규칙입니다. 저장소 전체 규칙은 [루트 AGENTS.md](../AGENTS.md), 화면 명세는
-[.ai/DESIGN.md](../.ai/DESIGN.md)에 있습니다. 부품을 만들거나 바꾸기 전에 DESIGN.md를 읽습니다.
+[.ai/DESIGN.md](../.ai/DESIGN.md) 코어와 [components.md](../.ai/design/components.md)에 있습니다. 부품을 만들거나 바꾸기 전에 두 문서를 읽습니다.
 
 ## 무엇을 여기에 두나
 
@@ -18,7 +18,7 @@
   - 페이지 이동 표시가 필요한 링크: `ui/transition-link.tsx`, 넘기는 배너: `ui/banner-carousel.tsx`
   - 상세 화면: 하단 행동 바 `ui/bottom-action-bar.tsx`(공유하기 `ui/share-button.tsx` 포함), 핵심 정보 행 `ui/fact-list.tsx`, 목록 링크 `ui/back-to-list-link.tsx`
 - 새 부품의 이름과 variant는 앱(React Native)에서도 쓸 수 있게 짓습니다(`primary`, `md`. `card-hover` 같은 웹 용어 X).
-- 만드는 순서와 각 부품의 규칙은 [DESIGN.md의 Components](../.ai/DESIGN.md#components)를 따릅니다.
+- 만드는 순서와 각 부품의 규칙은 [components.md](../.ai/design/components.md)를 따릅니다.
 
 ## 작성 규칙
 

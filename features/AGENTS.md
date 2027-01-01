@@ -13,7 +13,7 @@
 | `schemas.ts` | zod 입력 검증 |
 | `cache.ts` | 캐시 tag와 만료 함수 |
 | `mappers.ts` | DB 행 → 도메인 타입 변환 |
-| `components/` | 이 도메인만 쓰는 화면 부품. 화면 규칙은 [.ai/DESIGN.md](../.ai/DESIGN.md) |
+| `components/` | 이 도메인만 쓰는 화면 부품. 화면 규칙은 [.ai/DESIGN.md](../.ai/DESIGN.md) 코어 + 해당 `.ai/design/*.md` |
 | `admin/` | 관리자 queries·actions·components |
 
 ## model (순수 로직)
@@ -25,8 +25,8 @@
 
 ## 조회와 캐시
 
-- 공개 조회는 `createPublicSupabaseClient`로 도메인 전체 목록 하나를 `unstable_cache`와 tag로 캐시하고, 필터·정렬은 model 함수로 메모리에서 합니다(예: `getAllPublicEvents` → `filterEvents`·`sortEvents`).
-- 캐시 tag와 만료 함수는 도메인의 `cache.ts` 한 곳에 둡니다. 사람이 저장한 뒤에는 `updateTag`(즉시), 외부 수집기 알림에는 `revalidateTag(tag, "max")`를 씁니다.
+- 공개 조회는 `createPublicSupabaseClient`로 도메인 전체 목록 하나를 `unstable_cache`(`revalidate: false`)와 tag로 캐시하고, 필터·정렬은 model 함수로 메모리에서 합니다(예: `getAllPublicEvents` → `filterEvents`·`sortEvents`).
+- 캐시 tag와 만료 함수는 도메인의 `cache.ts` 한 곳에 둡니다. 관리자 저장 뒤에는 `updateTag`(즉시) + `revalidatePath`를 씁니다(`revalidateTag(tag, "max")`는 저장 직후 이전 값을 먼저 보여 주므로 관리자 action에서 쓰지 않으며, 외부 웹훅 등 비대화형 갱신이 필요할 때만 검토합니다).
 - 관리자 조회는 `createSessionSupabaseClient`를 씁니다. client 선택 기준은 [lib/AGENTS.md](../lib/AGENTS.md)에 있습니다.
 
 ## Server action

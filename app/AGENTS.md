@@ -1,6 +1,6 @@
 # app/AGENTS.md
 
-`app/`의 라우트·페이지 규칙입니다. 저장소 전체 규칙은 [루트 AGENTS.md](../AGENTS.md), 화면 명세는 [.ai/DESIGN.md](../.ai/DESIGN.md)에 있습니다.
+`app/`의 라우트·페이지 규칙입니다. 저장소 전체 규칙은 [루트 AGENTS.md](../AGENTS.md), 화면 명세는 [.ai/DESIGN.md](../.ai/DESIGN.md) 코어와 작업 대상 [public-pages.md](../.ai/design/public-pages.md)·[admin-pages.md](../.ai/design/admin-pages.md)에 있습니다.
 라우트 목록과 데이터 흐름은 [docs/architecture.md의 라우트](../docs/architecture.md#라우트)를 봅니다.
 
 ## 페이지의 역할
