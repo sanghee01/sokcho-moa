@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/images/screen-home-desktop.webp" alt="행사·가볼만한 곳·지도 메뉴와 검색창, 홈 배너, 이번 주 속초 행사와 요즘 속초 가볼만한 곳을 모아 보는 데스크톱 홈 화면" width="100%" />
+  <img src="./docs/images/screen-home-desktop.webp" alt="행사·가볼만한 곳·지도 메뉴와 검색창, 분야 탭, 지금 많이 보는 행사 배너, 포스터 카드 목록이 있는 데스크톱 홈 화면" width="100%" />
 </p>
 
 ## 서비스 소개
@@ -46,7 +46,7 @@
 
 <table align="center">
   <tr>
-    <td align="center"><img src="./docs/images/screen-home.webp" alt="홈 배너, 이번 주 속초 행사와 요즘 속초 가볼만한 곳 카드, 하단 홈·행사·가볼만한 곳·지도 탭이 있는 모바일 홈 화면" width="240" /><br /><sub>홈</sub></td>
+    <td align="center"><img src="./docs/images/screen-home.webp" alt="분야 탭과 지금 많이 보는 행사 배너, 진행중·마감·월별 탭, 2열 포스터 카드, 하단 행사·가볼만한 곳·지도 탭이 있는 모바일 홈 화면" width="240" /><br /><sub>행사 홈</sub></td>
     <td align="center"><img src="./docs/images/screen-event-detail.webp" alt="포스터와 대상·종료 배지, 일정·회차 시간·장소·요금·신청 기간을 정리하고 하단에 신청·예매, 행사 안내, 공유 버튼이 있는 모바일 행사 상세 화면" width="240" /><br /><sub>행사 상세</sub></td>
   </tr>
 </table>

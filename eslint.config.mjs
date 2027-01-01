@@ -53,13 +53,15 @@ const noEnum = {
   message: "enum 대신 문자열 union과 as const 배열을 씁니다(AGENTS.md 코드 규칙).",
 };
 
+// getSession()은 타입 정보가 없는 ESLint 구문 규칙으로 객체 종류와 무관하게 호출 자체를 금지한다(lib/AGENTS.md).
 const noGetSession = {
-  selector: "MemberExpression[property.name='getSession']",
+  selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='getSession']",
   message: "권한 판단에 getSession()을 쓰지 않습니다. 관리자 확인은 lib/auth/admin.ts의 requireAdmin()·getAdminIdentity()를 씁니다(lib/AGENTS.md).",
 };
 
+// toLocaleDateString()·getDate()도 객체 종류와 무관하게 호출 자체를 금지하고 Asia/Seoul helper를 쓰게 한다(features/AGENTS.md).
 const noLocalDateMethods = {
-  selector: "CallExpression > MemberExpression[property.name=/^(toLocaleDateString|getDate)$/]",
+  selector: "CallExpression[callee.type='MemberExpression'][callee.property.name=/^(toLocaleDateString|getDate)$/]",
   message: "날짜 비교·표시는 서버와 브라우저 시간대가 달라 hydration이 어긋납니다. lib/seoul-time.ts·features/events/model/format.ts의 Asia/Seoul helper를 씁니다(features/AGENTS.md).",
 };
 

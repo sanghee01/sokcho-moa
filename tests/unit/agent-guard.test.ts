@@ -1,5 +1,6 @@
-import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -59,6 +60,12 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["cd 뒤 rollbacks 폴더 통삭제", claudeToolCall("Bash", { command: "cd supabase && rm -rf rollbacks" })],
     ["cd 뒤 migrations 글롭 일괄 삭제", claudeToolCall("Bash", { command: "cd supabase/migrations && rm *.sql" })],
     ["cd 뒤 생성 타입 삭제", claudeToolCall("Bash", { command: "cd lib/supabase && rm database.types.ts" })],
+    ["git -C로 커밋된 rollback 삭제", claudeToolCall("Bash", { command: `git -C supabase rm rollbacks/${path.basename(COMMITTED_ROLLBACK)}` })],
+    ["git -C로 커밋된 migration 삭제", claudeToolCall("Bash", { command: `git -C supabase/migrations rm ${path.basename(COMMITTED_MIGRATION)}` })],
+    ["상위 폴더 lib 통삭제", claudeToolCall("Bash", { command: "rm -rf lib" })],
+    ["상위 폴더 lib/supabase 통삭제", claudeToolCall("Bash", { command: "rm -rf lib/supabase" })],
+    ["상위 폴더 supabase 통삭제", claudeToolCall("Bash", { command: "rm -rf supabase" })],
+    ["lib/supabase/*.ts 글롭으로 생성 타입 삭제", claudeToolCall("Bash", { command: "rm -f lib/supabase/*.ts" })],
     ["생성 타입 덮어쓰기", claudeToolCall("Write", { file_path: GENERATED_TYPES_PATH })],
     ["PR 머지", claudeToolCall("Bash", { command: "gh pr merge 6 --squash" })],
     ["PR 머지 API", claudeToolCall("Bash", { command: "gh api --method PUT repos/sanghee01/sokcho-moa/pulls/6/merge" })],
@@ -76,9 +83,45 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["일반 캐시 폴더 셸 rm", claudeToolCall("Bash", { command: "rm -rf .next/cache/fetch-cache" })],
     ["cd 뒤 미커밋 신규 migration 삭제", claudeToolCall("Bash", { command: "cd supabase/migrations && rm 29991231000000_untracked.sql" })],
     ["cd 뒤 일반 캐시 폴더 삭제", claudeToolCall("Bash", { command: "cd .next/cache && rm -rf fetch-cache" })],
+    ["git rm --dry-run 미리보기", claudeToolCall("Bash", { command: `git rm --dry-run ${COMMITTED_MIGRATION}` })],
+    ["git rm -n 미리보기", claudeToolCall("Bash", { command: `git rm -n ${COMMITTED_ROLLBACK}` })],
+    ["보호 파일에 매칭되지 않는 .bak 글롭 삭제", claudeToolCall("Bash", { command: "rm -f lib/supabase/*.bak" })],
+    ["커밋된 SQL에 매칭되지 않는 .tmp 글롭 삭제", claudeToolCall("Bash", { command: "rm -f supabase/migrations/*.tmp" })],
     ["PR 조회", claudeToolCall("Bash", { command: "gh pr view 6 --json mergeable" })],
   ])("%s는 통과한다", (_name, input) => {
     expect(runGuard(input).exitCode).toBe(0);
+  });
+
+  it("git add만 한 미커밋 신규 rollback의 수정·삭제는 허용하고 HEAD 커밋된 rollback은 막는다", () => {
+    const tempRepo = mkdtempSync(path.join(tmpdir(), "agent-guard-head-"));
+    try {
+      execFileSync("git", ["init", "-q"], { cwd: tempRepo });
+      execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: tempRepo });
+      execFileSync("git", ["config", "user.name", "Test"], { cwd: tempRepo });
+
+      const rollbacksDir = path.join(tempRepo, "supabase/rollbacks");
+      mkdirSync(rollbacksDir, { recursive: true });
+      const committedPath = path.join(rollbacksDir, "202607200001_init.sql");
+      writeFileSync(committedPath, "-- committed rollback\n");
+      execFileSync("git", ["add", "."], { cwd: tempRepo });
+      execFileSync("git", ["commit", "-q", "-m", "init"], { cwd: tempRepo });
+
+      const stagedOnlyPath = path.join(rollbacksDir, "29991231000000_staged_only.sql");
+      writeFileSync(stagedOnlyPath, "-- staged only rollback\n");
+      execFileSync("git", ["add", stagedOnlyPath], { cwd: tempRepo });
+
+      const editCommitted = { cwd: tempRepo, hook_event_name: "PreToolUse", tool_input: { file_path: committedPath }, tool_name: "Edit" };
+      const rmCommitted = { cwd: tempRepo, hook_event_name: "PreToolUse", tool_input: { command: "rm supabase/rollbacks/202607200001_init.sql" }, tool_name: "Bash" };
+      const editStagedOnly = { cwd: tempRepo, hook_event_name: "PreToolUse", tool_input: { file_path: stagedOnlyPath }, tool_name: "Edit" };
+      const rmStagedOnly = { cwd: tempRepo, hook_event_name: "PreToolUse", tool_input: { command: "rm supabase/rollbacks/29991231000000_staged_only.sql" }, tool_name: "Bash" };
+
+      expect(runGuard(editCommitted).exitCode).toBe(2);
+      expect(runGuard(rmCommitted).exitCode).toBe(2);
+      expect(runGuard(editStagedOnly).exitCode).toBe(0);
+      expect(runGuard(rmStagedOnly).exitCode).toBe(0);
+    } finally {
+      rmSync(tempRepo, { force: true, recursive: true });
+    }
   });
 });
 

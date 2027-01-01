@@ -78,7 +78,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 코드 규칙
 
 - **ESLint 강제([eslint.config.mjs](eslint.config.mjs))**: `function` 선언(콜백만 화살표), named export(`app/` Next.js 파일만 `export default`), 객체 `interface`, `enum`·`@ts-*`·`eslint-disable`·`process.env` 직접 읽기·`getSession()`·`confirm()`·`toLocaleDateString()`/`getDate()` 금지, `@/` 절대경로 import, JSX `&&` 왼쪽 boolean 강제, `"use client"` 파일의 컴포넌트·hook·타입 외 export 금지, 의존 방향(`app → features → components, lib`, 타 feature는 `model`만).
-- **불변식 테스트([repo-invariants.test.ts](tests/unit/repo-invariants.test.ts))**: 관리자 `requireAdmin()`, `server-only`, migration↔rollback 1:1 짝, GA4 계약 동기화, `AGENTS.md` 크기·상대 링크, barrel·금지 Tailwind 클래스를 `pnpm test`로 자동 검증.
+- **불변식 테스트([repo-invariants.test.ts](tests/unit/repo-invariants.test.ts))**: 관리자 `requireAdmin()`, `server-only`, migration↔rollback 1:1 짝, GA4 이벤트 이름 목록 동기화, `AGENTS.md` 크기·상대 링크, barrel·금지 Tailwind 클래스를 `pnpm test`로 자동 검증.
 - **모듈·타입**: `index.ts` barrel 금지, 파일·폴더 kebab-case, 큰따옴표, `any` 금지, 외부 입력은 zod 검증.
 - **React**: Server Component 기본(`"use client"` 최소화, 필요한 props만 전달). props 타입은 시그니처에 바로 쓰고 `app/`은 `PageProps<"/route">`. 반복 className은 `xxxClassName`/`getXxxClassName()`.
 - **이름**: 이벤트 `handleX`, 콜백 props `onX`, boolean `is`·`has`·`can`·`should`, 고정 설정값 `UPPER_SNAKE_CASE`(단위 `_MS`·`_PX`·`_BYTES`·`_DAYS`), 나머지 `camelCase`, action `xxxAction`, 조회 `getXxx`.
