@@ -7,16 +7,21 @@ function eventRow(page: Page) {
   return page.getByRole("row").filter({ hasText: E2E_PUBLISH_CACHE_EVENT.title });
 }
 
-async function setReviewStatus(page: Page, buttonName: "공개" | "비공개로 전환", expectedText: string) {
-  const row = eventRow(page);
-  const controls = row.getByRole("group", { name: "공개 상태 변경" });
-  // 배지는 저장 전에 낙관적으로 바뀐다. 버튼 글자 "공개"만 보면 서버 액션(캐시 무효화)이 끝나기 전에 통과한다.
+function statusTrigger(page: Page) {
+  const escaped = E2E_PUBLISH_CACHE_EVENT.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return eventRow(page).getByRole("button", { name: new RegExp(`^${escaped} 상태 변경, 현재 `) });
+}
+
+async function setReviewStatus(page: Page, optionName: RegExp, expectedText: string) {
+  const trigger = statusTrigger(page);
+  // 드롭다운 라벨은 저장 전에 낙관적으로 바뀐다. 글자만 보면 서버 액션(캐시 무효화)이 끝나기 전에 통과한다.
   const saved = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.request().headers()["next-action"] !== undefined);
-  await row.getByRole("button", { name: buttonName, exact: true }).click();
+  await trigger.click();
+  await page.getByRole("listbox").getByRole("option", { name: optionName }).click();
   await saved;
-  await expect(controls).toHaveAttribute("aria-busy", "false");
-  await expect(row).toContainText(expectedText);
+  await expect(trigger).toHaveAttribute("aria-busy", "false");
+  await expect(trigger).toContainText(expectedText);
 }
 
 /** 로그인하지 않은 방문자의 요청으로 행사 목록과 상세를 읽는다. 관리자 브라우저의 화면 캐시와 섞이지 않게 한다. */
@@ -40,23 +45,23 @@ test("관리자가 공개·비공개하면 방문자의 행사 목록과 상세�
 
   await loginAsAdmin(page);
   await page.goto("/admin?tab=events");
-  await expect(eventRow(page)).toContainText("검수 대기");
+  await expect(statusTrigger(page)).toContainText("검수 대기");
 
   try {
-    await setReviewStatus(page, "공개", "공개");
+    await setReviewStatus(page, /^공개$/, "공개");
     const published = await readPublicScreens(request);
     expect(published.homeHtml).toContain(E2E_PUBLISH_CACHE_EVENT.title);
     expect(published.detailStatus).toBe(200);
 
-    await setReviewStatus(page, "비공개로 전환", "검수 대기");
+    await setReviewStatus(page, /^검수 대기/, "검수 대기");
     const hidden = await readPublicScreens(request);
     expect(hidden.homeHtml).not.toContain(E2E_PUBLISH_CACHE_EVENT.title);
     expect(hidden.detailStatus).toBe(404);
   } finally {
     // 중간에 실패해도 다음 실행을 위해 검수 대기로 되돌린다.
-    const row = eventRow(page);
-    if (!(await row.textContent())?.includes("검수 대기")) {
-      await setReviewStatus(page, "비공개로 전환", "검수 대기");
+    const trigger = statusTrigger(page);
+    if (!(await trigger.textContent())?.includes("검수 대기")) {
+      await setReviewStatus(page, /^검수 대기/, "검수 대기");
     }
   }
 });

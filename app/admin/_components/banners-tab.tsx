@@ -20,7 +20,7 @@ export async function AdminBannersTab() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={row.is_published ? "success" : "muted"}>{row.is_published ? "공개" : "비공개"}</Badge>
+                <Badge tone={row.is_published ? "success" : "muted"} dot>{row.is_published ? "공개" : "비공개"}</Badge>
                 {row.desktop_image_url === null && <span className="text-caption text-content-subtle">PC 이미지 없음</span>}
               </div>
               <p className="mt-2 truncate font-semibold text-content-strong">{row.title}</p>

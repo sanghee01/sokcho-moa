@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSubmissionReviewStatus } from "@/components/admin/submission-review-status";
+import { isSubmissionReviewDecision, parseSubmissionReviewStatus } from "@/components/admin/submission-review-status";
 import { isEventReviewStatus } from "@/features/events/model/review-status";
 
 describe("행사 검수 상태", () => {
@@ -17,5 +17,11 @@ describe("제보·의견 검토 상태", () => {
     expect(parseSubmissionReviewStatus("reviewed")).toBe("reviewed");
     expect(parseSubmissionReviewStatus("rejected")).toBe("rejected");
     expect(parseSubmissionReviewStatus("published")).toBe("pending");
+  });
+
+  it("검토 완료와 철회만 전환 가능한 상태로 허용하고 검토 대기는 막는다", () => {
+    expect(isSubmissionReviewDecision("reviewed")).toBe(true);
+    expect(isSubmissionReviewDecision("rejected")).toBe(true);
+    expect(isSubmissionReviewDecision("pending")).toBe(false);
   });
 });

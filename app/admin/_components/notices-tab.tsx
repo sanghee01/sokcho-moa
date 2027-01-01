@@ -16,7 +16,7 @@ export async function AdminNoticesTab() {
         {notices.map((row) => (
           <TransitionLink key={row.id} href={`/admin/notices/${row.id}`} className="rounded-card bg-surface p-4 ring-1 ring-line hover:ring-primary">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={row.is_published ? "success" : "muted"}>{row.is_published ? "공개" : "비공개"}</Badge>
+              <Badge tone={row.is_published ? "success" : "muted"} dot>{row.is_published ? "공개" : "비공개"}</Badge>
               <span className="text-caption font-semibold text-primary-text">{isNoticeKind(row.kind) ? noticeKindLabels[row.kind] : row.kind}</span>
               {row.published_at !== null && <span className="text-caption text-content-subtle tabular-nums">{formatNoticeDate(row.published_at)}</span>}
             </div>

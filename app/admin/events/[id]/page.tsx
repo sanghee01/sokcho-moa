@@ -20,7 +20,7 @@ export default async function EditEventPage({ params, searchParams }: PageProps<
   const feedbackMessage = getAdminResultMessage(firstSearchParam(query.result));
   return (
     <AdminShell email={admin.email} current="events">
-      <AdminPageHeader title="행사 수정" back={{ href: "/admin", label: "행사 목록" }} actions={<StatusControls id={row.id} current={row.review_status} />} />
+      <AdminPageHeader title="행사 수정" back={{ href: "/admin", label: "행사 목록" }} actions={<StatusControls id={row.id} title={row.title} current={row.review_status} />} />
       <ActionFeedback message={feedbackMessage} />
       <EventForm row={row} />
     </AdminShell>

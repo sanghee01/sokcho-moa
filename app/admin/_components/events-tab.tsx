@@ -3,7 +3,7 @@ import { getButtonClassName } from "@/components/ui/button-styles";
 import { getFilterChipClassName } from "@/components/ui/filter-chip-styles";
 import { TransitionLink } from "@/components/ui/transition-link";
 import { toAdminEventListItem } from "@/features/events/admin/mappers";
-import { EventReviewRow } from "@/features/events/admin/components/event-review-row";
+import { EventReviewCard, EventReviewRow } from "@/features/events/admin/components/event-review-row";
 import { ADMIN_EVENT_PAGE_SIZE, getAdminEvents, getAdminEventStatusCounts } from "@/features/events/admin/queries";
 import { eventReviewStatuses, eventReviewStatusLabels, type EventReviewStatus } from "@/features/events/model/review-status";
 
@@ -50,6 +50,7 @@ export async function AdminEventsTab({ status, requestedPage }: { status?: Event
     eventPage = await getAdminEvents({ status, page: currentPage });
   }
   const { events } = eventPage;
+  const eventItems = events.map(toAdminEventListItem);
   const statusFilters: EventStatusFilter[] = [
     { label: "전체", count: eventReviewStatuses.reduce((sum, key) => sum + statusCounts[key], 0) },
     ...eventReviewStatuses.map((key) => ({ status: key, label: eventReviewStatusLabels[key], count: statusCounts[key] })),
@@ -90,14 +91,29 @@ export async function AdminEventsTab({ status, requestedPage }: { status?: Event
             );
           })}
         </nav>
-        <div className="overflow-x-auto rounded-card bg-surface ring-1 ring-line">
+        <div className="hidden overflow-x-auto rounded-card bg-surface ring-1 ring-line md:block">
           <table className="min-w-full text-left text-label">
-            <thead className="bg-surface-subtle text-content-muted"><tr><th className="px-4 py-3">행사</th><th className="px-4 py-3 text-right">조회수</th><th className="px-4 py-3">상태</th><th className="px-4 py-3">출처</th><th className="px-4 py-3">작업</th></tr></thead>
+            <thead className="bg-surface-subtle text-content-muted">
+              <tr>
+                <th className="px-4 py-3">행사</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">조회수</th>
+                <th className="whitespace-nowrap px-4 py-3">출처</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">상태 · 삭제</th>
+              </tr>
+            </thead>
             <tbody>
-              {events.map((row) => <EventReviewRow key={row.id} event={toAdminEventListItem(row)} />)}
-              {events.length === 0 && <tr><td colSpan={5} className="px-4 py-12 text-center text-content-subtle">이 상태의 행사가 없습니다.</td></tr>}
+              {eventItems.map((item) => <EventReviewRow key={item.id} event={item} />)}
+              {eventItems.length === 0 && <tr><td colSpan={4} className="px-4 py-12 text-center text-content-subtle">이 상태의 행사가 없습니다.</td></tr>}
             </tbody>
           </table>
+        </div>
+        <div className="space-y-3 md:hidden">
+          {eventItems.map((item) => <EventReviewCard key={item.id} event={item} />)}
+          {eventItems.length === 0 && (
+            <p className="rounded-card bg-surface px-4 py-12 text-center text-content-subtle ring-1 ring-line">
+              이 상태의 행사가 없습니다.
+            </p>
+          )}
         </div>
         {eventPage.totalCount > 0 && (
           <nav aria-label="행사 목록 페이지 이동" className="mt-5 flex flex-wrap items-center justify-between gap-3">

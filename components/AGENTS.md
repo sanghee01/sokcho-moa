@@ -12,7 +12,7 @@
 
 - 이미 있는 부품과 helper를 먼저 씁니다. 비슷한 부품을 따로 만들지 않습니다.
   - 버튼: `ui/button-styles.ts`의 `getButtonClassName` (primary·accent·tonal·neutral·secondary·danger, md·lg). 관리자 화면도 같이 씁니다
-  - 관리자 상태 버튼(공개·반려, 검토 완료·철회): `admin/status-toggle-styles.ts`
+  - 관리자 상태 드롭다운(행사 검수·제보·의견)과 삭제 아이콘 스타일: `admin/status-select.tsx`, `admin/delete-icon-button-styles.ts`
   - 배지: `ui/badge.tsx`, 폼 입력: `ui/form-styles.ts`(관리자·로그인 폼 포함), 제출 버튼: `ui/form-submit-button.tsx`
   - 아이콘: Lucide(`lucide-react`)만 쓰고 `ui/icon.ts`의 `iconProps`를 펼쳐 씁니다
   - 페이지 이동 표시가 필요한 링크: `ui/transition-link.tsx`, 넘기는 배너: `ui/banner-carousel.tsx`
