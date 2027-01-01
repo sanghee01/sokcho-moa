@@ -55,6 +55,10 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["셸 unlink로 생성 타입 삭제", claudeToolCall("Bash", { command: "unlink lib/supabase/database.types.ts" })],
     ["셸 rm -rf로 rollbacks 폴더 통삭제", claudeToolCall("Bash", { command: "rm -rf supabase/rollbacks" })],
     ["셸 글롭으로 migrations 일괄 삭제", claudeToolCall("Bash", { command: "rm supabase/migrations/*.sql" })],
+    ["cd 뒤 migrations 폴더 통삭제", claudeToolCall("Bash", { command: "cd supabase && rm -rf migrations" })],
+    ["cd 뒤 rollbacks 폴더 통삭제", claudeToolCall("Bash", { command: "cd supabase && rm -rf rollbacks" })],
+    ["cd 뒤 migrations 글롭 일괄 삭제", claudeToolCall("Bash", { command: "cd supabase/migrations && rm *.sql" })],
+    ["cd 뒤 생성 타입 삭제", claudeToolCall("Bash", { command: "cd lib/supabase && rm database.types.ts" })],
     ["생성 타입 덮어쓰기", claudeToolCall("Write", { file_path: GENERATED_TYPES_PATH })],
     ["PR 머지", claudeToolCall("Bash", { command: "gh pr merge 6 --squash" })],
     ["PR 머지 API", claudeToolCall("Bash", { command: "gh api --method PUT repos/sanghee01/sokcho-moa/pulls/6/merge" })],
@@ -70,6 +74,8 @@ describe("agent-guard: Claude Code PreToolUse", () => {
     ["미커밋 신규 migration 셸 rm", claudeToolCall("Bash", { command: `rm ${NEW_MIGRATION}` })],
     ["미커밋 신규 rollback 셸 rm", claudeToolCall("Bash", { command: `rm ${NEW_ROLLBACK}` })],
     ["일반 캐시 폴더 셸 rm", claudeToolCall("Bash", { command: "rm -rf .next/cache/fetch-cache" })],
+    ["cd 뒤 미커밋 신규 migration 삭제", claudeToolCall("Bash", { command: "cd supabase/migrations && rm 29991231000000_untracked.sql" })],
+    ["cd 뒤 일반 캐시 폴더 삭제", claudeToolCall("Bash", { command: "cd .next/cache && rm -rf fetch-cache" })],
     ["PR 조회", claudeToolCall("Bash", { command: "gh pr view 6 --json mergeable" })],
   ])("%s는 통과한다", (_name, input) => {
     expect(runGuard(input).exitCode).toBe(0);

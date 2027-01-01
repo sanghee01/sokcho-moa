@@ -29,6 +29,7 @@ const CODEX_PATCH_TOOL_NAME = "apply_patch";
 const PATCH_FILE_HEADER_PATTERN = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
 
 // 셸 직접 삭제(rm, git rm, unlink)로 보호 파일·폴더를 지우는 명령을 검사한다.
+const SHELL_CD_COMMAND_PATTERN = /^\s*(?:builtin\s+)?cd\b(.*)$/;
 const SHELL_DELETE_COMMAND_PATTERN = /^\s*(?:(?:sudo|command)\s+)?(?:git\s+rm|rm|unlink)\b(.*)$/;
 const SHELL_GLOB_PATTERN = /[*?[\]{}]/;
 
@@ -110,31 +111,40 @@ function extractDeleteTargets(argsText) {
 
 /** 셸 rm·git rm·unlink 명령이 커밋된 migration·rollback 또는 생성 타입을 지우려는지 확인한다. */
 function findShellDeleteBlockReason(shellCommand, baseDirectory) {
+  let currentDir = baseDirectory;
   for (const segment of shellCommand.split(/\s*(?:&&|\|\||[;|\n])\s*/)) {
+    const cdMatch = segment.match(SHELL_CD_COMMAND_PATTERN);
+    if (cdMatch) {
+      const nextDir = extractDeleteTargets(cdMatch[1])[0];
+      if (nextDir && nextDir !== "-" && !nextDir.startsWith("~") && !nextDir.startsWith("$")) {
+        currentDir = toAbsolutePath(nextDir, currentDir);
+      }
+      continue;
+    }
     const match = segment.match(SHELL_DELETE_COMMAND_PATTERN);
     if (!match) continue;
     for (const target of extractDeleteTargets(match[1])) {
       const hasGlob = SHELL_GLOB_PATTERN.test(target);
-      const resolved = toAbsolutePath(target, baseDirectory);
+      const resolved = toAbsolutePath(target, currentDir);
       if (
         resolved.endsWith(GENERATED_TYPES_SUFFIX)
         || resolved.endsWith("/lib/supabase")
         || target.includes("database.types.ts")
-        || (hasGlob && target.includes("lib/supabase/"))
+        || (hasGlob && resolved.includes("/lib/supabase/"))
       ) {
         return "database.types.ts는 생성 파일입니다. migration을 바꾼 뒤 pnpm db:types로 다시 만드세요(supabase/AGENTS.md).";
       }
       if (
         resolved.endsWith("/supabase")
         || resolved.endsWith("/supabase/migrations")
-        || (hasGlob && target.includes("supabase/migrations"))
+        || (hasGlob && (resolved.includes("/supabase/migrations") || dirname(resolved).endsWith("/supabase")))
         || (resolved.includes("/supabase/migrations/") && isTrackedByGit(resolved))
       ) {
         return "이미 커밋된 migration은 삭제하거나 고치지 않습니다. pnpm exec supabase migration new <이름>으로 새 migration을 만드세요(supabase/AGENTS.md).";
       }
       if (
         resolved.endsWith("/supabase/rollbacks")
-        || (hasGlob && target.includes("supabase/rollbacks"))
+        || (hasGlob && resolved.includes("/supabase/rollbacks"))
         || (resolved.includes("/supabase/rollbacks/") && isTrackedByGit(resolved))
       ) {
         return "이미 커밋된 rollback SQL은 삭제하거나 고치지 않습니다. 새 migration에 대응하는 새 rollback 파일을 만드세요(supabase/AGENTS.md).";
