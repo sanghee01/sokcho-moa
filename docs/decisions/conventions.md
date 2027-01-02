@@ -1,7 +1,7 @@
 # 코드 규칙 결정 기록
 
-AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유만 둡니다. 이 문서는 사람이 읽는 기록으로, 규칙을 **언제, 무엇을 근거로**
-정했는지 남깁니다. 규칙 본문의 원본은 각 `AGENTS.md`입니다.
+AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유만 둡니다. 이 문서는 사람이 읽는 기록으로, 규칙을 **언제, 무엇을 근거로** 정했는지 남깁니다.
+작성 기준: **결정 이유(선택·버린 대안)**만 짧게 적고, 세부 실행 규칙·절차·규격은 복사하지 않고 원본 파일로 링크합니다.
 
 ## AI 지침 구조 (2026-11-06, 여러 도구로 넓힘 2026-12-03)
 
@@ -23,11 +23,9 @@ AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유�
   - supabase/supabase 저장소가 같은 방식(폴더별 `AGENTS.md` + `CLAUDE.md`의 `@AGENTS.md`)을 씁니다.
 - **고르지 않은 대안**: 봄봄(Bombom-Team/client)처럼 `.ai/`에 원본을 모으고 폴더마다 symlink를 두는 방식. 한 곳에서 볼 수 있지만,
   symlink 위치에서 상대 링크가 깨지고 Claude의 편집이 symlink를 거쳐 쓰지 않으며, 링크를 검사하는 장치가 따로 필요합니다.
-- **실행 전 차단(2026-11-06, 도구 공용으로 2026-12-03)**: 예외 없는 운영 안전 규칙은 문장 대신 hook으로 실행 전에 막습니다.
-  막는 것은 운영 Supabase 명령(`--remote`, `--linked`, `link`, `db push`, `migration repair`, Supabase 호스트로의 `psql`), 비밀값 파일(.env, .env*.local) 읽기·쓰기,
-  커밋된 migration·rollback과 `database.types.ts`의 파일 도구 수정·삭제 및 셸 직접 삭제(`rm`·`git rm`·`unlink`)입니다. 막는 패턴의 원본은 `scripts/agent-guard.mjs` 하나이고, 도구별 설정 파일은 이 스크립트를 부르기만 합니다.
+- **실행 전 차단(2026-11-06, 도구 공용으로 2026-12-03)**: 예외 없는 운영 안전 규칙(운영 Supabase 명령, 비밀값 파일, 커밋된 migration·rollback·생성 타입 수정/삭제 등)은 문장 대신 공용 hook([agent-guard.mjs](../../scripts/agent-guard.mjs))으로 실행 전에 막고, 도구별 설정 파일은 이 스크립트만 호출합니다.
   스크립트가 도구마다 다른 hook 입력을 같은 모양으로 바꿔 검사하고, 도구가 "막음"으로 받는 방식(Claude Code·Codex·Cursor는 exit 2, Antigravity는 JSON)으로 답합니다.
-  도구별 입력과 응답은 `tests/unit/agent-guard.test.ts`가 확인합니다.
+  도구별 입력과 응답은 [agent-guard.test.ts](../../tests/unit/agent-guard.test.ts)가 확인합니다.
   - Claude Code: `.claude/settings.json`의 PreToolUse. 같은 파일을 deny 규칙에도 둡니다. Bash deny 규칙은 명령 앞부분만 비교해 `pnpm exec supabase … --remote`를
     놓치므로 hook으로 검사합니다([permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks)).
   - Codex: `.codex/hooks.json`의 PreToolUse(`Bash`, 파일 수정 `apply_patch`). 프로젝트를 신뢰하고 `/hooks`에서 검토·승인해야 실행되며,
@@ -55,10 +53,14 @@ AI가 읽는 규칙 문서(`AGENTS.md`)에는 규칙과 한 구절짜리 이유�
 | 한 작업은 worktree 브랜치의 PR 하나, `main`에는 squash merge | 2026-12-08 사용자 결정. 2026-12-03의 "PR 없이 fast-forward"를 바꿈. 같은 날 ruleset `main`을 켬. PR 필수, 승인 0명, `quality`·`database`·`browser` 필수, force push와 브랜치 삭제 금지, squash만 허용. secret scanning push protection과 CodeQL default setup도 켬 |
 | PR merge는 사용자가 GitHub에서 하고, 에이전트는 `gh pr merge`를 실행하지 않음 | 2026-12-08 사용자 결정. 같은 날 #5·#6을 에이전트가 squash merge함. `scripts/agent-guard.mjs`가 에이전트 셸에서 `gh pr merge`와 pulls merge API를 막음. 사용자가 직접 친 명령은 hook을 거치지 않음 |
 | 동시에 하는 작업은 worktree로 나누고 커밋 전 `git diff --cached --stat` | 2026-11-06 한 작업 폴더에서 세 작업이 동시에 돌다 남이 스테이징한 파일이 커밋에 섞임(push 전에 분리). Git의 스테이징 영역은 작업 폴더마다 하나 |
-| PR 제목은 기능 이름, 본문 What·Why·How·확인은 습니다체 | 2026-12-10 사용자 결정. `-다`로 끝나는 문장 제목과 본문은 설명문처럼 읽힘. 이전 PR 말투는 체계가 생기기 전이라 기준이 아님 |
+| PR 제목은 기능 이름, 본문(요약·변경 내용·확인 방법)은 습니다체 | 2026-12-10 사용자 결정(2027-01-01 템플릿 개편 반영). `-다`로 끝나는 문장 제목과 본문은 설명문처럼 읽힘. 이전 PR 말투는 체계가 생기기 전이라 기준이 아님 |
 | PR 제목 접두사는 Angular 커밋 타입에 `chore`를 더한 것이고, 열리면 같은 라벨이 붙음 | 2026-12-10 사용자 결정. 종류 네 개로 목록은 나뉘지만 `refactor`·`perf`·`build`·`ci`·`test`가 정리로 뭉개지지 않게 [Angular 커밋 타입](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md)을 따름. 현재 타입 표에 없는 `style`·`revert`는 두지 않음. 영역 라벨은 두지 않음 |
 
-2026-12-08 PR 본문은 What·Why·How·확인 방법입니다. How에는 작동 원리와 고르지 않은 대안만 적고, 파일·줄 나열과 `AI에게 맡긴 범위`는 두지 않습니다. 하지 않은 일은 본문에 적지 않습니다. 방문자 행동이 바뀌어 측정을 유지하거나 추가한 경우만 How에 한 줄 적습니다. 오탐 전용 파일은 두지 않고, publishable key 예외는 REVIEW.md의 지적하지 말 것에 둡니다. 독립 리뷰 절차는 `.agents/skills/pr-review/SKILL.md`이고, 재검사는 PR을 열기 전 3회까지입니다(2026-12-08 같은 날 수정). 고칠 수 있는 지적은 push 전 커밋에 넣고, 회차 기록은 노션 카드 본문에 한 줄로 남깁니다. 사용자가 보는 PR 코멘트는 결론 하나이며 결정 필요, 남은 지적, 위험도를 적습니다. 2026-12-10부터는 그 아래에 일곱 절 체크리스트 요약을 절·결과·이유 표로 붙입니다. 결론만으로는 리뷰가 무엇을 봤는지 PR에서 알 수 없었기 때문입니다(사용자 결정). `파일:줄` 근거는 그대로 노션 카드 속성에 둡니다. 사용자만 고를 수 있는 것은 PR 전에 구현 채팅에서 고릅니다. 노션 작업 카드는 [속초모아 작업](https://app.notion.com/p/430a3b1d714581f69340ecd7723df908)이고, `.agents/skills/notion-task-sync/SKILL.md`가 상태·위험도·결정 필요·체크리스트를 맞춥니다. `확인`과 `이해한 것`은 덮어쓰지 않습니다. 카드에서 구현을 자동으로 시작하는 흐름은 만들지 않았습니다. `public`·`private`의 RLS 누락, `for all` 정책, `search_path` 없는 `security definer`는 `supabase/tests/database/10_schema_security_invariants.test.sql`이 확인합니다.
+- **PR 본문 구조 (2026-12-08, 2027-01-01 개편)**: 처음에는 What·Why·How·확인 방법으로 시작했으나, 여러 주제가 묶인 PR의 첫 화면 가독성을 높이고 본문과 무관한 메타 문구를 줄이기 위해 2027-01-01 요약·변경 내용·확인 방법 3섹션으로 개편했습니다. 세부 작성 규격은 [pull_request_template.md](../../.github/pull_request_template.md)를 따릅니다.
+- **리뷰 오탐 관리 (2026-12-08)**: 오탐 전용 파일을 따로 두면 관리 지점이 흩어지므로 만들지 않고, `publishable key` 같은 예외 기준은 [REVIEW.md](../../.ai/review/REVIEW.md#지적하지-말-것)에 직접 둡니다.
+- **독립 리뷰와 결론 코멘트 (2026-12-08, 2026-12-10 보완)**: 무한 재검사를 막기 위해 PR 전 재검사는 3회로 제한하고, 사용자만 고를 수 있는 사항은 PR 전에 구현 채팅에서 결정합니다. 2026-12-10 결론 세 줄만으로는 리뷰가 무엇을 봤는지 PR에서 알 수 없어, PR 결론 코멘트에 일곱 절 체크리스트 요약 표를 붙이고 `파일:줄` 상세 근거는 노션 카드에 분리하기로 결정했습니다([pr-review 스킬](../../.agents/skills/pr-review/SKILL.md), [REVIEW.md](../../.ai/review/REVIEW.md#리뷰-실행)).
+- **노션 작업 카드 동기화 (2026-12-08)**: 리뷰 상태·근거를 한곳에 모으기 위해 작업 카드를 동기화하되, 사람의 확인 영역(`확인`·`이해한 것`)은 보존하고 카드에서 구현을 자동 시작하는 흐름은 만들지 않기로 결정했습니다([notion-task-sync 스킬](../../.agents/skills/notion-task-sync/SKILL.md)).
+- **DB 보안 불변식 자동화 (2026-12-08)**: 매번 리뷰에서 눈으로 확인하던 스키마 보안 조건을 pgTAP 테스트로 옮겨 누락을 막았습니다([10_schema_security_invariants.test.sql](../../supabase/tests/database/10_schema_security_invariants.test.sql)).
 
 ## 기존 코드 고치기 (2026-11-06)
 

@@ -93,6 +93,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## AI 문서 작성 & Language
 
-- 규칙 원본은 해당 폴더의 `AGENTS.md` 한 곳에만 두고 `CLAUDE.md`는 `@AGENTS.md` 한 줄만 유지합니다. 다른 파일이 원본인 정보는 복사하지 않고 링크합니다.
+- 실행 규칙은 실행 시점 파일 한 곳(SSOT, 단일 원본)에만 두고 중복 설명하지 않습니다. 폴더 규칙은 해당 `AGENTS.md`에만 두고 `CLAUDE.md`는 `@AGENTS.md` 한 줄만 유지하며, 다른 파일이 원본인 정보는 복사하지 않고 링크합니다.
+- `docs/decisions/`에는 결정 이유(선택·버린 대안)만 짧게 남기고 세부 규격은 원본 파일로 링크합니다.
 - 용량 상한: 루트 `AGENTS.md`는 **12KiB**, 폴더별 `AGENTS.md`는 각 **6KiB**보다 작게 유지합니다(Codex 합산 32KiB 상한).
 - 설명·보고는 한국어로 쓰고 처음 나오는 기술 용어는 뜻과 이유를 덧붙입니다. 명령·경로·코드·식별자는 영어를 유지합니다.

@@ -13,7 +13,7 @@
 | 라우트·데이터 흐름·테이블 권한 | [architecture.md](../../docs/architecture.md) |
 | 독립 리뷰 절차 | [pr-review 스킬](../../.agents/skills/pr-review/SKILL.md) |
 
-> PR 본문([pull_request_template.md](../../.github/pull_request_template.md))의 How·확인 방법에
+> PR 본문([pull_request_template.md](../../.github/pull_request_template.md))의 요약·변경 내용·확인 방법에
 > 작성자가 짚은 위험이 있으면 그 항목을 함께 점검하고, 발견이 어느 항목인지 적습니다.
 > 확인만 한 항목은 근거(읽은 파일·검색 결과)를 코멘트에 남깁니다.
 
